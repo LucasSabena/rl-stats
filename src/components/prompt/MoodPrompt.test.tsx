@@ -122,4 +122,24 @@ describe("MoodPrompt", () => {
     expect(mutateMock).not.toHaveBeenCalled();
     expect(onDone).toHaveBeenCalled();
   });
+
+  it("waits for a save at the deadline and keeps the prompt available if it fails", () => {
+    const onDone = vi.fn();
+    mutateMock.mockImplementationOnce(() => undefined);
+    render(<MoodPrompt matchId={21} timeoutSecs={5} onDone={onDone} />);
+
+    act(() => vi.advanceTimersByTime(4_950));
+    const face = screen.getByRole("radio", { name: "mood:options.happy" });
+    fireEvent.click(face);
+    fireEvent.click(face);
+    expect(mutateMock).toHaveBeenCalledTimes(1);
+
+    act(() => vi.advanceTimersByTime(1_000));
+    expect(onDone).not.toHaveBeenCalled();
+    act(() => mutateMock.mock.calls[0][1]?.onError?.(new Error("Test failure")));
+    expect(screen.getByRole("alert").textContent).toContain("Test failure");
+    fireEvent.click(face);
+    expect(onDone).toHaveBeenCalledOnce();
+    expect(onDone).toHaveBeenCalledWith(21);
+  });
 });

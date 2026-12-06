@@ -1068,8 +1068,11 @@ pub fn normalize_mood(mood: Option<&str>) -> AppResult<Option<String>> {
 /// Set (or clear) the self-reported mood of a match.
 pub fn set_match_mood(pool: &DbPool, match_id: i64, mood: Option<&str>) -> AppResult<()> {
     let mood = normalize_mood(mood)?;
-    let conn = get_conn(pool)?;
-    let updated = conn
+    let mut conn = get_conn(pool)?;
+    let tx = conn
+        .transaction()
+        .map_err(|e| AppError::StorageError(e.to_string()))?;
+    let updated = tx
         .execute(
             "UPDATE matches SET mood = ?1 WHERE id = ?2",
             params![mood, match_id],
@@ -1080,8 +1083,9 @@ pub fn set_match_mood(pool: &DbPool, match_id: i64, mood: Option<&str>) -> AppRe
             "Match {match_id} not found"
         )));
     }
-    enqueue_match_upsert_conn(&conn, match_id)?;
-    Ok(())
+    enqueue_match_upsert_conn(&tx, match_id)?;
+    tx.commit()
+        .map_err(|e| AppError::StorageError(e.to_string()))
 }
 
 /// Delete a match and all related data (cascade), then rebuild daily rollups.

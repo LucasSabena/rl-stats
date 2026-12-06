@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { useCallback, useEffect, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   availableMonitors,
   cursorPosition,
   primaryMonitor,
 } from "@tauri-apps/api/window";
-import { LogicalPosition } from "@tauri-apps/api/dpi";
+import { PhysicalPosition } from "@tauri-apps/api/dpi";
 import { MoodPrompt } from "@/components/prompt/MoodPrompt";
 import { useSettings } from "@/hooks/useSettings";
 import { getPendingPrompt, hidePrompt } from "@/lib/api";
@@ -15,6 +15,10 @@ interface PromptOpenPayload {
   kind: string;
   match_id?: number;
   matchId?: number;
+}
+
+function promptMatchId(payload: PromptOpenPayload | null) {
+  return payload?.match_id ?? payload?.matchId;
 }
 
 /** Prompt window content size (must match the Rust builder). */
@@ -46,9 +50,9 @@ async function placeOnCursorMonitor(): Promise<void> {
       null;
     if (!target) return;
     const scale = target.scaleFactor || 1;
-    const x = target.position.x / scale + (target.size.width / scale - PROMPT_W) / 2;
-    const y = target.position.y / scale + (target.size.height / scale - PROMPT_H) / 2;
-    await getCurrentWindow().setPosition(new LogicalPosition(Math.round(x), Math.round(y)));
+    const x = target.position.x + (target.size.width - PROMPT_W * scale) / 2;
+    const y = target.position.y + (target.size.height - PROMPT_H * scale) / 2;
+    await getCurrentWindow().setPosition(new PhysicalPosition(Math.round(x), Math.round(y)));
     console.info("[prompt] placed on cursor monitor");
   } catch {
     // Best effort: builder center() already gave a sane default.
@@ -68,69 +72,52 @@ export function PromptHost() {
   const { data: settings } = useSettings();
 
   useEffect(() => {
-    let unlistenOpen: UnlistenFn | null = null;
-    let unlistenClose: UnlistenFn | null = null;
     let cancelled = false;
+    let receivedEvent = false;
 
-    async function setup() {
-      try {
-        unlistenOpen = await listen<PromptOpenPayload>("prompt-open", (event) => {
-          if (cancelled) return;
-          console.info("[prompt] opened via push event", event.payload);
-          // Re-center on the monitor the player is looking at (usually the
-          // game monitor): the window is pre-created on the primary display
-          // and stays put otherwise.
-          void placeOnCursorMonitor();
-          setPayload(event.payload);
-        });
-        unlistenClose = await listen("prompt-close", () => {
-          if (cancelled) return;
-          setPayload(null);
-        });
-        // Cold-start pull: events emitted while this webview was still
-        // loading are lost (Tauri drops pre-listener emits), so fetch the
-        // pending payload directly. This is what makes the prompt appear at
-        // all if the window was created on demand.
-        void placeOnCursorMonitor();
-        const pending = await getPendingPrompt().catch(() => null);
-        if (!cancelled && pending && typeof pending.kind === "string") {
-          console.info("[prompt] opened via pending pull", pending);
-          void placeOnCursorMonitor();
-          setPayload(pending);
-        }
-      } catch {
-        // Outside Tauri — nothing to host.
-      }
+    function open(next: PromptOpenPayload) {
+      void placeOnCursorMonitor();
+      setPayload(next);
     }
-    void setup();
+
+    const listeners = [
+      listen<PromptOpenPayload>("prompt-open", ({ payload }) => {
+        if (cancelled) return;
+        receivedEvent = true;
+        open(payload);
+      }),
+      listen<PromptOpenPayload>("prompt-close", ({ payload }) => {
+        if (cancelled) return;
+        receivedEvent = true;
+        setPayload((current) => promptMatchId(current) === promptMatchId(payload) ? null : current);
+      }),
+    ];
+
+    // Recover an open sent before mount without overwriting a newer event.
+    void Promise.all(listeners).then(async () => {
+      if (cancelled || receivedEvent) return;
+      const pending = await getPendingPrompt();
+      if (!cancelled && !receivedEvent && pending) open(pending);
+    }).catch(() => {});
 
     return () => {
       cancelled = true;
-      if (unlistenOpen) unlistenOpen();
-      if (unlistenClose) unlistenClose();
+      for (const listener of listeners) void listener.then((unlisten) => unlisten(), () => {});
     };
   }, []);
 
-  const hide = () => {
-    setPayload(null);
-    // Prefer the backend hide: it also clears the pending payload so a stale
-    // prompt can never be pulled back. Fall back to a direct window hide when
-    // running outside Tauri.
-    void hidePrompt().catch(() => {
-      try {
-        void getCurrentWindow().hide();
-      } catch {
-        // Outside Tauri.
-      }
+  const hide = useCallback((matchId: number) => {
+    void hidePrompt(matchId).catch((error) => {
+      console.error("[prompt] failed to hide", error);
     });
-  };
+  }, []);
 
   if (!payload) {
     return null;
   }
 
   if (payload.kind === "mood") {
-    const matchId = payload.match_id ?? payload.matchId;
+    const matchId = promptMatchId(payload);
     if (typeof matchId !== "number") return null;
     return (
       <MoodPrompt

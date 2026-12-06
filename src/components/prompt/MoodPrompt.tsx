@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePromptNav } from "@/hooks/usePromptNav";
 import { useSetMatchMood } from "@/hooks/useSetMatchMood";
@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 interface MoodPromptProps {
   matchId: number;
   timeoutSecs: number;
-  onDone: () => void;
+  onDone: (matchId: number) => void;
 }
 
 /**
@@ -24,15 +24,24 @@ export function MoodPrompt({ matchId, timeoutSecs, onDone }: MoodPromptProps) {
   const moodMutation = useSetMatchMood();
   const [error, setError] = useState<string | null>(null);
   const [remaining, setRemaining] = useState(timeoutSecs);
+  const saveStarted = useRef(false);
+  const saving = useRef(false);
+  const dismiss = useCallback(() => {
+    if (!saving.current) onDone(matchId);
+  }, [matchId, onDone]);
 
   const save = useCallback(
     (mood: MoodKey) => {
+      if (saving.current) return;
+      saving.current = true;
+      saveStarted.current = true;
       setError(null);
       moodMutation.mutate(
         { matchId, mood },
         {
-          onSuccess: () => onDone(),
+          onSuccess: () => onDone(matchId),
           onError: (e) => {
+            saving.current = false;
             setError(e instanceof Error ? e.message : String(e));
           },
         },
@@ -44,16 +53,19 @@ export function MoodPrompt({ matchId, timeoutSecs, onDone }: MoodPromptProps) {
   const { index, setIndex } = usePromptNav({
     count: MOODS.length,
     onAccept: (i) => save(MOODS[i]),
-    onDismiss: onDone,
+    onDismiss: dismiss,
     disabled: moodMutation.isPending,
   });
 
-  // Auto-dismiss without saving when the timeout expires. The interval also
-  // drives the visible countdown and progress bar.
+  // Once the player responds, leave time for the write or a retry.
   useEffect(() => {
     if (timeoutSecs <= 0) return;
     const startedAt = Date.now();
     const timer = setInterval(() => {
+      if (saveStarted.current) {
+        clearInterval(timer);
+        return;
+      }
       const left = Math.max(
         0,
         timeoutSecs - Math.floor((Date.now() - startedAt) / 1000),
@@ -61,21 +73,22 @@ export function MoodPrompt({ matchId, timeoutSecs, onDone }: MoodPromptProps) {
       setRemaining(left);
       if (left <= 0) {
         clearInterval(timer);
-        onDone();
+        dismiss();
       }
     }, 250);
     return () => clearInterval(timer);
-  }, [timeoutSecs, onDone]);
+  }, [timeoutSecs, dismiss]);
 
   const progress =
     timeoutSecs > 0
       ? Math.max(0, Math.min(100, (remaining / timeoutSecs) * 100))
       : 100;
+  const showCountdown = timeoutSecs > 0 && !moodMutation.isPending && !error;
 
   return (
     <div className="flex h-screen w-screen items-center justify-center bg-transparent p-4">
       <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-border-highlight bg-bg-elevated/95 shadow-level-3 backdrop-blur">
-        {timeoutSecs > 0 && (
+        {showCountdown && (
           <div
             className="h-1 w-full bg-bg-base"
             role="progressbar"
@@ -99,7 +112,7 @@ export function MoodPrompt({ matchId, timeoutSecs, onDone }: MoodPromptProps) {
             <h2 className="font-display text-xl font-bold text-text-primary">
               {t("mood:modal.title")}
             </h2>
-            {timeoutSecs > 0 && (
+            {showCountdown && (
               <span
                 className={cn(
                   "shrink-0 font-mono text-xs tabular",
@@ -170,13 +183,13 @@ export function MoodPrompt({ matchId, timeoutSecs, onDone }: MoodPromptProps) {
           </div>
 
           {error && (
-            <p className="mt-4 text-center text-xs text-accent-danger">
+            <p role="alert" className="mt-4 text-center text-xs text-accent-danger">
               {t("mood:modal.error")} {error}
             </p>
           )}
 
           {moodMutation.isPending && (
-            <p className="mt-4 text-center text-xs text-text-secondary">
+            <p role="status" className="mt-4 text-center text-xs text-text-secondary">
               {t("prompt:saving")}
             </p>
           )}
@@ -184,7 +197,7 @@ export function MoodPrompt({ matchId, timeoutSecs, onDone }: MoodPromptProps) {
           <div className="mt-5 flex flex-col items-center gap-3">
             <button
               type="button"
-              onClick={onDone}
+              onClick={dismiss}
               disabled={moodMutation.isPending}
               className="rounded-md border border-border-subtle px-3 py-1 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary disabled:opacity-50"
             >

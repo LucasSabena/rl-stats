@@ -911,9 +911,9 @@ pub fn run() {
                             if !game_running {
                                 // Game closed: a live training stint ends here,
                                 // and its last-activity timestamp is the best
-                                // available end. Also dismiss any pending prompt.
+                                // available end. Move any pending mood question to the app.
                                 finalize_active_training(&session_manager, &pool, &app_handle).await;
-                                let _ = crate::commands::prompt_window::hide_prompt_window(
+                                let _ = crate::commands::prompt_window::defer_prompt_window(
                                     &app_handle,
                                 );
 
@@ -1268,7 +1268,11 @@ async fn persist_finished_session(
             let prompt_shown = !is_training
                 && !is_cancelled
                 && prompt_settings.prompt_focus_enabled
-                && (!prompt_settings.prompt_only_when_game_running || prompt_settings.game_running)
+                && (!prompt_settings.prompt_only_when_game_running
+                    || app_handle
+                        .state::<AppState>()
+                        .game_running
+                        .load(std::sync::atomic::Ordering::Relaxed))
                 && crate::commands::prompt_window::show_prompt_window(
                     app_handle,
                     crate::commands::prompt_window::PromptPayload {
@@ -1473,13 +1477,11 @@ async fn process_events(
         // Only emit live-update for UpdateState events to avoid flickering
         // from high-frequency non-state events (goals, statfeed, etc.)
         if matches!(&event, RlEvent::UpdateState { .. }) {
-            // The roster reaching two players is the first moment a session is
-            // provably a real match. It is the point where the previous match's
-            // rating prompt must yield: a Free Play hop (one player) leaves the
-            // prompt open so the player still has time to answer.
+            // Yield focus when the incoming session proves it is a real match.
+            // A Free Play hop leaves the prompt open.
             if !real_match_started && session.is_real_match() {
                 real_match_started = true;
-                let _ = crate::commands::prompt_window::hide_prompt_window(&app_handle);
+                let _ = crate::commands::prompt_window::defer_prompt_window(&app_handle);
                 let _ = app_handle.emit(
                     "match-started",
                     serde_json::json!({

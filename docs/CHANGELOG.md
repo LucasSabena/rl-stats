@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [4.1.2] - 2026-12-06
+
+### Fixed
+- Save a post-match mood with a single click in both the desktop and in-game
+  prompts, and refresh the match history after saving from the game.
+- Keep the question available in the desktop app if a new match interrupts
+  the in-game prompt. Wait for an in-flight save and allow retrying on error.
+
 ## [4.1.0] - 2026-09-13
 
 ### Added

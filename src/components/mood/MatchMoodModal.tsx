@@ -1,162 +1,139 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { useQueryClient } from "@tanstack/react-query";
+import { listen } from "@tauri-apps/api/event";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { MoodPicker } from "@/components/mood/MoodPicker";
-import { useSetMatchMood } from "@/hooks/useSetMatchMood";
+import { invalidateMatchMood, useSetMatchMood } from "@/hooks/useSetMatchMood";
 import { useUIStore } from "@/stores/uiStore";
 import { MOODS, type MoodKey } from "@/lib/moods";
 
 interface MatchFinishedPayload {
   matchId: number;
-  guid: string;
   isTraining?: boolean;
-  winner?: number | null;
-  scoreBlue?: number;
-  scoreOrange?: number;
-  /** "completed" | "draw" | "cancelled" (older builds omit it). */
   status?: string;
-  /** True when the backend showed the focus prompt window instead. */
   promptShown?: boolean;
 }
 
-interface PendingMatch {
-  matchId: number;
-  isTraining: boolean;
-}
-
-/**
- * Post-match mood prompt inside the main window, mounted once at the app root.
- *
- * Opens on `match-finished` (training stints excluded) and — unlike the focus
- * prompt window over the game — it does NOT disappear when the next match
- * begins. Rating is optional, so the question waits until the player answers,
- * skips it, or a newer match replaces it. That is the whole point: with a
- * competitive queue there is rarely time to react on the post-game screen.
- */
+/** Hosts the latest unanswered question while focus belongs to the desktop app. */
 export function MatchMoodModal() {
-  const { t } = useTranslation(["mood", "common"]);
-  const [pending, setPending] = useState<PendingMatch | null>(null);
-  const [selected, setSelected] = useState<MoodKey | null>(null);
-
-  const moodMutation = useSetMatchMood();
-  const addToast = useUIStore((state) => state.addToast);
+  const [matchId, setMatchId] = useState<number | null>(null);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
-    let unlistenFinished: UnlistenFn | null = null;
-    let cancelled = false;
+    let disposed = false;
+    let latestMatchId: number | null = null;
+    let deferredMatchId: number | null = null;
+    let savedFocusMatchId: number | null = null;
 
-    async function setup() {
-      try {
-        unlistenFinished = await listen<MatchFinishedPayload>("match-finished", (event) => {
-          if (cancelled) return;
-          const payload = event.payload;
-          if (payload.isTraining) return;
-          // A cancelled lobby never produced a match — no mood to rate.
-          if (payload.status === "cancelled") return;
-          // The focus prompt window handles this match — stand down so the
-          // player is never asked twice.
-          if (payload.promptShown) return;
-          if (typeof payload.matchId !== "number") return;
-          setPending({ matchId: payload.matchId, isTraining: false });
-          setSelected(null);
-        });
-      } catch {
-        // Running outside Tauri (browser dev) — the modal simply never opens.
-      }
-    }
-    void setup();
+    const listeners = [
+      listen<MatchFinishedPayload>("match-finished", ({ payload }) => {
+        if (disposed || payload.isTraining || payload.status === "cancelled") return;
+        if (typeof payload.matchId !== "number") return;
+        latestMatchId = payload.matchId;
+        if (latestMatchId !== savedFocusMatchId && (!payload.promptShown || latestMatchId === deferredMatchId)) {
+          setMatchId(latestMatchId);
+        }
+      }),
+      listen<number>("mood-prompt-deferred", ({ payload }) => {
+        if (disposed || payload === savedFocusMatchId) return;
+        deferredMatchId = payload;
+        if (latestMatchId === null || latestMatchId === payload) setMatchId(payload);
+      }),
+      listen<number>("focus-mood-saved", ({ payload }) => {
+        if (disposed) return;
+        savedFocusMatchId = payload;
+        invalidateMatchMood(queryClient, payload);
+        setMatchId((current) => current === payload ? null : current);
+      }),
+    ];
 
     return () => {
-      cancelled = true;
-      if (unlistenFinished) unlistenFinished();
+      disposed = true;
+      for (const listener of listeners) void listener.then((unlisten) => unlisten(), () => {});
     };
-  }, []);
+  }, [queryClient]);
 
-  const close = useCallback(() => {
-    setPending(null);
-    setSelected(null);
-    moodMutation.reset();
-  }, [moodMutation]);
-
-  const save = useCallback(
-    (mood?: MoodKey) => {
-      const choice = mood ?? selected;
-      if (!pending || !choice) return;
-      setSelected(choice);
-      moodMutation.mutate(
-        { matchId: pending.matchId, mood: choice },
-        {
-          onSuccess: () => {
-            addToast({
-              type: "success",
-              title: t("mood:toast.saved"),
-              message: t("mood:toast.savedMessage"),
-            });
-            close();
-          },
-          onError: (error) => {
-            console.error("[mood] failed to save match mood", error);
-          },
-        },
-      );
-    },
-    [pending, selected, moodMutation, close, addToast, t],
+  if (matchId === null) return null;
+  return (
+    <RateMatch
+      key={matchId}
+      matchId={matchId}
+      onClose={() => setMatchId((current) => current === matchId ? null : current)}
+    />
   );
+}
 
-  // Keyboard shortcuts while the modal is open: 1-5 rate directly, Enter
-  // saves the highlighted face, Escape skips.
+function RateMatch({ matchId, onClose }: { matchId: number; onClose: () => void }) {
+  const { t } = useTranslation(["mood", "prompt"]);
+  const [selected, setSelected] = useState<MoodKey | null>(null);
+  const saving = useRef(false);
+  const { mutate, isPending, error } = useSetMatchMood();
+  const addToast = useUIStore((state) => state.addToast);
+
+  const close = () => {
+    if (!saving.current) onClose();
+  };
+
+  const save = (mood: MoodKey) => {
+    if (saving.current) return;
+    saving.current = true;
+    setSelected(mood);
+    mutate(
+      { matchId, mood },
+      {
+        onSuccess: () => {
+          addToast({
+            type: "success",
+            title: t("mood:toast.saved"),
+            message: t("mood:toast.savedMessage"),
+          });
+          onClose();
+        },
+        onError: (error) => {
+          saving.current = false;
+          console.error("[mood] failed to save match mood", error);
+        },
+      },
+    );
+  };
+
   useEffect(() => {
-    if (!pending) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      const index = Number(event.key) - 1;
-      if (index >= 0 && index < MOODS.length) {
-        event.preventDefault();
-        save(MOODS[index]);
-      } else if (event.key === "Enter" && selected) {
-        event.preventDefault();
-        save();
-      } else if (event.key === "Escape") {
-        event.preventDefault();
-        close();
-      }
+      if (event.defaultPrevented || event.repeat || !/^[1-5]$/.test(event.key)) return;
+      event.preventDefault();
+      save(MOODS[Number(event.key) - 1]);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [pending, selected, save, close]);
+  });
 
   return (
     <Modal
-      isOpen={pending !== null}
+      isOpen
       onClose={close}
       title={t("mood:modal.title")}
       description={t("mood:modal.description")}
       size="sm"
       footer={
-        <div className="flex items-center justify-end gap-2">
-          <Button variant="ghost" onClick={close}>
+        <div className="flex items-center justify-end">
+          <Button variant="ghost" onClick={close} disabled={isPending}>
             {t("mood:modal.skip")}
-          </Button>
-          <Button
-            variant="primary"
-            onClick={() => save()}
-            disabled={!selected}
-            isLoading={moodMutation.isPending}
-          >
-            {t("common:buttons.save")}
           </Button>
         </div>
       }
     >
       <div className="py-2">
-        <MoodPicker value={selected} onChange={setSelected} size="lg" disabled={moodMutation.isPending} />
-        {moodMutation.isError && (
-          <p className="mt-3 text-center text-xs text-accent-danger">
-            {t("mood:modal.error")}
-            {moodMutation.error instanceof Error && moodMutation.error.message
-              ? ` ${moodMutation.error.message}`
-              : ""}
+        <MoodPicker value={selected} onChange={save} size="lg" disabled={isPending} />
+        {isPending && (
+          <p role="status" className="mt-3 text-center text-xs text-text-secondary">
+            {t("prompt:saving")}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="mt-3 text-center text-xs text-accent-danger">
+            {t("mood:modal.error")} {error.message}
           </p>
         )}
       </div>

@@ -106,8 +106,8 @@ export async function getPendingPrompt(): Promise<{
  * after the player answers or skips so a stale payload can never resurrect
  * the prompt.
  */
-export async function hidePrompt(): Promise<void> {
-  return invokeCommand("hide_prompt", {});
+export async function hidePrompt(matchId: number): Promise<void> {
+  return invokeCommand("hide_prompt", { matchId });
 }
 
 export async function exportHistoryCsv(filters?: MatchFilters): Promise<string> {

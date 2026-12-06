@@ -3,7 +3,7 @@ use crate::core::storage::{self, MatchQuery};
 use crate::AppState;
 use serde::Deserialize;
 use serde_json::Value;
-use tauri::State;
+use tauri::{Emitter, State, WebviewWindow};
 use tracing::error;
 
 #[derive(Deserialize)]
@@ -486,6 +486,7 @@ pub async fn update_match_cmd(
 #[tauri::command]
 pub async fn set_match_mood_cmd(
     state: State<'_, AppState>,
+    window: WebviewWindow,
     match_id: i64,
     mood: Option<String>,
 ) -> Result<(), String> {
@@ -500,7 +501,11 @@ pub async fn set_match_mood_cmd(
         }
     })
     .await
-    .map_err(|e| format!("task join error: {e}"))?
+    .map_err(|e| format!("task join error: {e}"))??;
+    if window.label() == super::prompt_window::PROMPT_LABEL {
+        let _ = window.emit_to("main", "focus-mood-saved", match_id);
+    }
+    Ok(())
 }
 
 #[cfg(test)]

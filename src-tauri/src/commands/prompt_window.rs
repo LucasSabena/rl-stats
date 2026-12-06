@@ -68,8 +68,12 @@ impl PendingStore {
         })
     }
 
-    fn clear(&mut self) {
-        self.inner = None;
+    fn take(&mut self, match_id: Option<i64>) -> Option<PromptPayload> {
+        let current_match_id = self.inner.as_ref()?.payload.match_id;
+        if match_id.is_some_and(|expected| expected != current_match_id) {
+            return None;
+        }
+        self.inner.take().map(|pending| pending.payload)
     }
 
     /// Whether the given prompt is already the one on screen. Used to make
@@ -87,6 +91,15 @@ impl PendingStore {
 }
 
 static PENDING: Mutex<PendingStore> = Mutex::new(PendingStore { inner: None });
+// Keep taking the payload and changing native visibility in order across
+// the event processor, game watcher and command handlers.
+static WINDOW_OPERATION: Mutex<()> = Mutex::new(());
+
+fn window_operation_lock() -> std::sync::MutexGuard<'static, ()> {
+    WINDOW_OPERATION
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 fn pending_lock() -> std::sync::MutexGuard<'static, PendingStore> {
     PENDING
@@ -158,6 +171,7 @@ pub fn show_prompt_window(
     payload: PromptPayload,
     timeout_secs: u64,
 ) -> Result<(), String> {
+    let _operation = window_operation_lock();
     let already_visible = app
         .get_webview_window(PROMPT_LABEL)
         .map(|win| win.is_visible().unwrap_or(false))
@@ -178,11 +192,22 @@ pub fn show_prompt_window(
     // Store first: a cold window misses the push emit below, so it pulls
     // the payload on mount instead. Order matters — store before build.
     pending_lock().store(payload.clone(), timeout_secs, Instant::now());
-    let win = ensure_prompt_window(app)?;
-    win.emit("prompt-open", &payload)
-        .map_err(|e| format!("Failed to emit prompt-open: {e}"))?;
-    win.show()
-        .map_err(|e| format!("Failed to show prompt window: {e}"))?;
+    let open = || {
+        let win = ensure_prompt_window(app)?;
+        win.emit("prompt-open", &payload)
+            .map_err(|e| format!("Failed to emit prompt-open: {e}"))?;
+        win.show()
+            .map_err(|e| format!("Failed to show prompt window: {e}"))?;
+        Ok::<_, String>(win)
+    };
+    let win = match open() {
+        Ok(win) => win,
+        Err(error) => {
+            let _ = hide_prompt_window(app, Some(payload.match_id), false);
+            tracing::warn!(%error, match_id = payload.match_id, "Could not show mood prompt");
+            return Err(error);
+        }
+    };
     // Force the native TOPMOST re-insertion; the builder flag is already
     // true so `set_always_on_top(true)` alone would be a no-op.
     force_topmost(&win);
@@ -212,13 +237,28 @@ pub fn keep_prompt_on_top(app: &tauri::AppHandle) {
     }
 }
 
-/// Hide the prompt window, telling its content to reset first.
-pub fn hide_prompt_window(app: &tauri::AppHandle) -> Result<(), String> {
-    pending_lock().clear();
+/// A game transition gives focus back to the game and moves the unanswered
+/// question into the desktop app.
+pub fn defer_prompt_window(app: &tauri::AppHandle) -> Result<(), String> {
+    let _operation = window_operation_lock();
+    hide_prompt_window(app, None, true)
+}
+
+fn hide_prompt_window(
+    app: &tauri::AppHandle,
+    match_id: Option<i64>,
+    defer: bool,
+) -> Result<(), String> {
+    let Some(payload) = pending_lock().take(match_id) else {
+        return Ok(());
+    };
+    if defer && payload.kind == "mood" {
+        let _ = app.emit_to("main", "mood-prompt-deferred", payload.match_id);
+    }
     let Some(win) = app.get_webview_window(PROMPT_LABEL) else {
         return Ok(());
     };
-    let _ = win.emit("prompt-close", serde_json::json!({}));
+    let _ = win.emit("prompt-close", &payload);
     win.hide()
         .map_err(|e| format!("Failed to hide prompt window: {e}"))?;
     Ok(())
@@ -246,8 +286,9 @@ pub async fn get_pending_prompt() -> Result<Option<PromptPayload>, String> {
 }
 
 #[tauri::command]
-pub async fn hide_prompt(app: tauri::AppHandle) -> Result<(), String> {
-    hide_prompt_window(&app)
+pub async fn hide_prompt(app: tauri::AppHandle, match_id: i64) -> Result<(), String> {
+    let _operation = window_operation_lock();
+    hide_prompt_window(&app, Some(match_id), false)
 }
 
 #[tauri::command]
@@ -295,7 +336,7 @@ mod pending_store_tests {
         let mut store = PendingStore::default();
         let shown = Instant::now();
         store.store(payload(), 30, shown);
-        store.clear();
+        assert!(store.take(None).is_some());
         assert!(store.fresh(shown).is_none());
     }
 
@@ -337,7 +378,9 @@ mod pending_store_tests {
             match_id: 42,
         }));
 
-        store.clear();
+        assert!(store.take(Some(43)).is_none());
+        assert!(store.is_current(&payload()));
+        assert!(store.take(Some(42)).is_some());
         assert!(!store.is_current(&payload()));
     }
 }
