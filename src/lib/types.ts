@@ -69,6 +69,8 @@ export interface SessionSummary {
   local_primary_id: string | null;
   local_team_num: number | null;
   match_type?: string | null;
+  /** "completed" | "draw" | "cancelled" (absent on older payloads). */
+  status?: string | null;
   kickoff_goals_scored?: number;
   kickoff_goals_conceded?: number;
   players: {
@@ -911,6 +913,7 @@ export interface AppSettings {
   promptFocusEnabled?: boolean;
   promptTimeoutSecs?: number;
   promptOnlyWhenGameRunning?: boolean;
+  moodPromptEnabled?: boolean;
   trainingTrackingEnabled?: boolean;
   weeklyGoalMatches?: number;
   weeklyGoalWins?: number;

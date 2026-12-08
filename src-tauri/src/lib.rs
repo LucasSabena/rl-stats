@@ -1171,7 +1171,10 @@ async fn persist_finished_session(
         None
     };
 
-    match session.persist_finished_match(db_pool) {
+    // The SQLite write is synchronous: run it with `block_in_place` so it
+    // does not stall the Tokio worker that also drives IPC and overlay tasks.
+    let persisted = tokio::task::block_in_place(|| session.persist_finished_match(db_pool));
+    match persisted {
         Ok(result) => {
             let PersistResult {
                 match_id,
@@ -1265,8 +1268,8 @@ async fn persist_finished_session(
             let prompt_settings = get_settings(db_pool).unwrap_or_default();
             // A cancelled lobby never produced a match — asking for a mood is
             // noise, so the prompt only fires for real finishes.
-            let prompt_shown = !is_training
-                && !is_cancelled
+            let mood_prompt = !is_training && !is_cancelled && prompt_settings.mood_prompt_enabled;
+            let prompt_shown = mood_prompt
                 && prompt_settings.prompt_focus_enabled
                 && (!prompt_settings.prompt_only_when_game_running
                     || app_handle
@@ -1293,6 +1296,10 @@ async fn persist_finished_session(
                     "scoreOrange": summary.score_orange,
                     "status": summary.status,
                     "promptShown": prompt_shown,
+                    // The desktop modal follows the same switch and timeout
+                    // as the focus window.
+                    "moodPrompt": mood_prompt,
+                    "promptTimeoutSecs": prompt_settings.prompt_timeout_secs,
                 }),
             );
             session.handle_event(RlEvent::MatchDestroyed);
@@ -1391,9 +1398,30 @@ async fn process_events(
     let mut idle_tick = tokio::time::interval(tokio::time::Duration::from_secs(IDLE_TICK_SECS));
     idle_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
 
+    // A finished match is persisted after a short grace window (the stream
+    // may still deliver its final stats). The window is a deadline in the
+    // select below instead of an inline sleep, so live events keep flowing to
+    // the dashboard and overlay while it runs.
+    const PERSIST_GRACE: StdDuration = StdDuration::from_secs(2);
+    let mut persist_deadline: Option<tokio::time::Instant> = None;
+
     loop {
         let event = tokio::select! {
             event = ingestor.event_rx.recv() => event,
+            _ = async {
+                match persist_deadline {
+                    Some(deadline) => tokio::time::sleep_until(deadline).await,
+                    None => std::future::pending::<()>().await,
+                }
+            } => {
+                persist_deadline = None;
+                let mut session = session_manager.write().await;
+                if session.phase() == &MatchPhase::Finished {
+                    let mut tally = session_tally.lock().await;
+                    persist_finished_session(&mut session, &db_pool, &app_handle, &mut tally).await;
+                }
+                continue;
+            }
             _ = idle_tick.tick() => {
                 let mut session = session_manager.write().await;
                 let was_finished = session.phase() == &MatchPhase::Finished;
@@ -1433,6 +1461,7 @@ async fn process_events(
                 // Persist it first. The persist consumes the session, so the
                 // new MatchCreated starts from a clean slate.
                 let interrupted = session.phase() == &MatchPhase::Finished;
+                persist_deadline = None;
                 if interrupted {
                     let mut tally = session_tally.lock().await;
                     persist_finished_session(&mut session, &db_pool, &app_handle, &mut tally).await;
@@ -1564,14 +1593,7 @@ async fn process_events(
 
         let is_finished = session.phase() == &MatchPhase::Finished;
         if !was_finished && is_finished {
-            drop(session);
-            tokio::time::sleep(tokio::time::Duration::from_secs(2)).await;
-
-            let mut session = session_manager.write().await;
-            if session.phase() == &MatchPhase::Finished {
-                let mut tally = session_tally.lock().await;
-                persist_finished_session(&mut session, &db_pool, &app_handle, &mut tally).await;
-            }
+            persist_deadline = Some(tokio::time::Instant::now() + PERSIST_GRACE);
         }
     }
 

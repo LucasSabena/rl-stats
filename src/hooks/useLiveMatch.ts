@@ -20,6 +20,8 @@ interface RawSessionSummary {
   winner: number | null;
   local_primary_id?: string | null;
   local_team_num?: number | null;
+  match_type?: string | null;
+  status?: string | null;
   players: {
     id: number;
     primary_id: string;
@@ -41,7 +43,25 @@ function mapSessionSummary(raw: RawSessionSummary): SessionSummary {
     ...raw,
     local_primary_id: raw.local_primary_id ?? null,
     local_team_num: raw.local_team_num ?? null,
+    status: raw.status ?? null,
   };
+}
+
+export type MatchSavedResult = "win" | "loss" | "draw" | "cancelled" | "saved";
+
+/**
+ * Outcome shown in the "match saved" toast. Draws and cancelled lobbies have
+ * no winner, so treating a null winner as a loss mislabelled them; and when
+ * the local player's team is unknown the app cannot claim either result.
+ */
+export function matchSavedResult(
+  summary: Pick<SessionSummary, "winner" | "local_team_num" | "status">,
+): MatchSavedResult {
+  if (summary.status === "cancelled") return "cancelled";
+  if (summary.status === "draw") return "draw";
+  if (summary.winner == null) return "cancelled";
+  if (summary.local_team_num == null) return "saved";
+  return summary.winner === summary.local_team_num ? "win" : "loss";
 }
 
 export function useLiveMatch() {
@@ -107,13 +127,11 @@ export function useLiveMatch() {
           void queryClient.invalidateQueries({ queryKey: ["storageStats"] });
 
           if (summary.match_type !== "training") {
-            const won = summary.winner != null && summary.winner === summary.local_team_num;
+            const result = matchSavedResult(summary);
             pushNotification({
-              type: "success",
+              type: result === "cancelled" ? "info" : "success",
               title: i18n.t("common:notifications.matchSaved.title", {
-                result: won
-                  ? i18n.t("common:notifications.matchSaved.win")
-                  : i18n.t("common:notifications.matchSaved.loss"),
+                result: i18n.t(`common:notifications.matchSaved.${result}`),
                 blue: summary.score_blue,
                 orange: summary.score_orange,
               }),

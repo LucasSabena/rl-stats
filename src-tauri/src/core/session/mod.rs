@@ -1292,6 +1292,19 @@ mod tests {
         }
     }
 
+    /// Free Play and local practice carry no server match guid. (A guid
+    /// marks an online match, which can never be training.)
+    fn offline_update_state_with(time: i32, players: HashMap<String, LivePlayer>) -> RlEvent {
+        match update_state_with(time, players) {
+            RlEvent::UpdateState { game, players, .. } => RlEvent::UpdateState {
+                match_guid: None,
+                game,
+                players,
+            },
+            other => other,
+        }
+    }
+
     fn two_players() -> HashMap<String, LivePlayer> {
         let mut players = HashMap::new();
         players.insert("p1".to_string(), live_player("p1", "Alpha"));
@@ -1640,7 +1653,7 @@ mod tests {
         session.handle_event(RlEvent::MatchCreated);
         let mut players = HashMap::new();
         players.insert("p1".to_string(), live_player("p1", "Alpha"));
-        session.handle_event(update_state_with(0, players));
+        session.handle_event(offline_update_state_with(0, players));
         session
     }
 
@@ -1696,7 +1709,7 @@ mod tests {
         let mut players = HashMap::new();
         players.insert("p1".to_string(), live_player("p1", "Alpha"));
         players.insert("p2".to_string(), live_player("p2", "Beta"));
-        session.handle_event(update_state_with(0, players));
+        session.handle_event(offline_update_state_with(0, players));
 
         assert!(session.is_training_session());
         assert!(!session.is_real_match());

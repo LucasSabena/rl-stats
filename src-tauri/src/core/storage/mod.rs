@@ -195,6 +195,20 @@ fn normalize_player_name(name: &str) -> String {
     name.trim().to_ascii_lowercase()
 }
 
+/// Escapes SQL `LIKE` wildcards so user search text matches literally:
+/// player names such as `jstn_` must not treat `_` as "any character".
+/// Pair with `ESCAPE '\'` in the query.
+pub(crate) fn escape_like(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for ch in text.chars() {
+        if matches!(ch, '\\' | '%' | '_') {
+            escaped.push('\\');
+        }
+        escaped.push(ch);
+    }
+    escaped
+}
+
 // ─── Local-time analytics helpers ────────────────────────────────────────────
 // Match timestamps are persisted in UTC (`Utc::now().to_rfc3339()`), but every
 // user-facing time bucket (best hour, heatmaps, daily rollups) must be
@@ -808,10 +822,10 @@ pub fn get_matches(pool: &DbPool, filters: MatchQuery<'_>) -> AppResult<Vec<Matc
     if let Some(search) = filters.search {
         // Players' names plus the free-form match notes written by the user.
         sql.push_str(
-            " AND (id IN (SELECT match_id FROM match_players mp JOIN players p ON mp.player_id = p.id WHERE p.name LIKE ?)
-               OR LOWER(COALESCE(notes, '')) LIKE LOWER(?))",
+            " AND (id IN (SELECT match_id FROM match_players mp JOIN players p ON mp.player_id = p.id WHERE p.name LIKE ? ESCAPE '\\')
+               OR LOWER(COALESCE(notes, '')) LIKE LOWER(?) ESCAPE '\\')",
         );
-        let pattern = format!("%{}%", search);
+        let pattern = format!("%{}%", escape_like(search));
         args.push(Box::new(pattern.clone()));
         args.push(Box::new(pattern));
     }
@@ -2293,6 +2307,24 @@ pub fn enqueue_existing_history_for_sync(pool: &DbPool) -> AppResult<i64> {
         enqueued += 1;
     }
 
+    // Training packs created before cloud sync was enabled were never queued
+    // (the outbox is a no-op until armed), so they must be backfilled here
+    // too. Hydration reads the live row, so the id is enough.
+    let pack_ids: Vec<String> = {
+        let mut stmt = conn.prepare("SELECT id FROM training_packs ORDER BY created_at ASC")?;
+        let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
+        rows.collect::<Result<_, _>>()?
+    };
+    for pack_id in pack_ids {
+        sync::enqueue_upsert_conn(
+            &conn,
+            training_packs::TRAINING_PACK_ENTITY,
+            &pack_id,
+            serde_json::json!({ "id": pack_id }),
+        )?;
+        enqueued += 1;
+    }
+
     Ok(enqueued)
 }
 
@@ -3647,7 +3679,7 @@ pub fn get_player_directory(
     let local_ph = vec!["?"; local_ids.len()].join(", ");
     let has_search = search.is_some();
     let search_filter = if has_search {
-        "AND (LOWER(p.name) LIKE '%' || LOWER(?) || '%' OR LOWER(p.primary_id) LIKE '%' || LOWER(?) || '%')".to_string()
+        "AND (LOWER(p.name) LIKE '%' || LOWER(?) || '%' ESCAPE '\\' OR LOWER(p.primary_id) LIKE '%' || LOWER(?) || '%' ESCAPE '\\')".to_string()
     } else {
         String::new()
     };
@@ -3713,8 +3745,9 @@ pub fn get_player_directory(
         params.push(Box::new(*id));
     }
     if let Some(s) = search {
-        params.push(Box::new(s.to_string()));
-        params.push(Box::new(s.to_string()));
+        let escaped = escape_like(s);
+        params.push(Box::new(escaped.clone()));
+        params.push(Box::new(escaped));
     }
     params.push(Box::new(limit));
     params.push(Box::new(offset));
@@ -5450,6 +5483,28 @@ pub fn get_career_records(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn escape_like_matches_wildcards_literally() {
+        assert_eq!(escape_like("jstn_"), r"jstn\_");
+        assert_eq!(escape_like("100%"), r"100\%");
+        assert_eq!(escape_like(r"a\b"), r"a\\b");
+        assert_eq!(escape_like("Ñandú"), "Ñandú");
+
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        let hit = |name: &str, search: &str| -> bool {
+            conn.query_row(
+                "SELECT ?1 LIKE ?2 ESCAPE '\\'",
+                params![name, format!("%{}%", escape_like(search))],
+                |row| row.get::<_, bool>(0),
+            )
+            .unwrap()
+        };
+        assert!(hit("jstn_", "jstn_"));
+        assert!(!hit("jstnX", "jstn_"));
+        assert!(hit("50% boost", "50%"));
+        assert!(!hit("50 boost", "50%"));
+    }
 
     #[test]
     fn mood_validation_accepts_the_five_moods_and_clears_on_empty() {

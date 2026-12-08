@@ -256,6 +256,8 @@ mod tests {
     #[test]
     fn upsert_lists_and_enqueues_a_hydrated_change() {
         let pool = temp_pool("roundtrip");
+        // The outbox is a no-op until cloud sync arms it.
+        sync::arm_sync_outbox(&pool).unwrap();
         let record = upsert_training_pack(&pool, input("Aerial Master", "ABC-123")).unwrap();
         assert_eq!(record.name, "Aerial Master");
         assert_eq!(record.tags, vec!["air".to_string(), "car".to_string()]);
@@ -273,6 +275,27 @@ mod tests {
         // Hydration reads the live row, not the enqueue-time snapshot.
         assert_eq!(change.payload_json["code"], "ABC-123");
         assert_eq!(change.payload_json["tags"][0], "air");
+    }
+
+    /// Packs saved before cloud sync was turned on must be uploaded when it
+    /// is: arming the outbox backfills them with the rest of the history.
+    #[test]
+    fn arming_sync_backfills_existing_training_packs() {
+        let pool = temp_pool("backfill");
+        let record = upsert_training_pack(&pool, input("Early Pack", "OLD-001")).unwrap();
+        assert!(sync::get_pending_hydrated_changes(&pool, 10)
+            .unwrap()
+            .is_empty());
+
+        sync::arm_sync_outbox(&pool).unwrap();
+
+        let pending = sync::get_pending_hydrated_changes(&pool, 50).unwrap();
+        let change = pending
+            .iter()
+            .find(|change| change.entity_type == TRAINING_PACK_ENTITY)
+            .expect("existing training pack must be backfilled on arm");
+        assert_eq!(change.entity_key, record.id);
+        assert_eq!(change.payload_json["code"], "OLD-001");
     }
 
     #[test]

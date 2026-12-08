@@ -187,7 +187,10 @@
     "matchSaved": {
       "title": "{{result}} {{blue}}–{{orange}}",
       "win": "Win",
-      "loss": "Loss"
+      "loss": "Loss",
+      "draw": "Draw",
+      "cancelled": "Cancelled",
+      "saved": "Match saved"
     },
     "sessionSaved": {
       "title": "{{count}}-match session",

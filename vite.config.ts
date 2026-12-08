@@ -45,7 +45,13 @@ export default defineConfig(async () => ({
           // Without an explicit home they landed in the charts chunk, which
           // forced every window to preload all of recharts at startup.
           if (id.includes("clsx") || id.includes("tailwind-merge")) return "ui";
-          if (id.includes("react") || id.includes("scheduler")) return "react";
+          // Only the React runtime itself. A bare `includes("react")` also
+          // swept in every `*-react` / `@radix-ui/react-*` package, motion,
+          // lucide and react-hook-form, so the startup chunk carried code
+          // that only lazy pages use. Everything else is split by Rollup
+          // next to the routes that import it.
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/.test(id))
+            return "react";
           return undefined;
         },
       },

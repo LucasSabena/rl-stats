@@ -14,11 +14,18 @@ interface MatchFinishedPayload {
   isTraining?: boolean;
   status?: string;
   promptShown?: boolean;
+  /** False when the mood question is turned off in Settings. */
+  moodPrompt?: boolean;
+  /** Seconds before an unanswered question closes itself. */
+  promptTimeoutSecs?: number;
 }
+
+const DEFAULT_TIMEOUT_SECS = 30;
 
 /** Hosts the latest unanswered question while focus belongs to the desktop app. */
 export function MatchMoodModal() {
   const [matchId, setMatchId] = useState<number | null>(null);
+  const [timeoutSecs, setTimeoutSecs] = useState(DEFAULT_TIMEOUT_SECS);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -32,6 +39,14 @@ export function MatchMoodModal() {
         if (disposed || payload.isTraining || payload.status === "cancelled") return;
         if (typeof payload.matchId !== "number") return;
         latestMatchId = payload.matchId;
+        if (typeof payload.promptTimeoutSecs === "number" && payload.promptTimeoutSecs > 0) {
+          setTimeoutSecs(payload.promptTimeoutSecs);
+        }
+        if (payload.moodPrompt === false) {
+          // Turned off in Settings: drop any question still open, too.
+          setMatchId(null);
+          return;
+        }
         if (latestMatchId !== savedFocusMatchId && (!payload.promptShown || latestMatchId === deferredMatchId)) {
           setMatchId(latestMatchId);
         }
@@ -60,12 +75,21 @@ export function MatchMoodModal() {
     <RateMatch
       key={matchId}
       matchId={matchId}
+      timeoutSecs={timeoutSecs}
       onClose={() => setMatchId((current) => current === matchId ? null : current)}
     />
   );
 }
 
-function RateMatch({ matchId, onClose }: { matchId: number; onClose: () => void }) {
+function RateMatch({
+  matchId,
+  timeoutSecs,
+  onClose,
+}: {
+  matchId: number;
+  timeoutSecs: number;
+  onClose: () => void;
+}) {
   const { t } = useTranslation(["mood", "prompt"]);
   const [selected, setSelected] = useState<MoodKey | null>(null);
   const saving = useRef(false);
@@ -75,6 +99,17 @@ function RateMatch({ matchId, onClose }: { matchId: number; onClose: () => void 
   const close = () => {
     if (!saving.current) onClose();
   };
+
+  // Unanswered questions close themselves (without saving) so they never
+  // stay on top of the live dashboard. A save in flight finishes first.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (!saving.current) onCloseRef.current();
+    }, timeoutSecs * 1000);
+    return () => window.clearTimeout(timer);
+  }, [timeoutSecs]);
 
   const save = (mood: MoodKey) => {
     if (saving.current) return;

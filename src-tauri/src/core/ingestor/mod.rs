@@ -175,7 +175,7 @@ async fn read_events(
 ) -> AppResult<()> {
     let (mut reader, mut writer) = stream.into_split();
     let mut read_buffer = [0u8; 8192];
-    let mut pending = String::new();
+    let mut framer = JsonFramer::default();
 
     loop {
         tokio::select! {
@@ -196,23 +196,11 @@ async fn read_events(
                     break;
                 }
 
-                let chunk = String::from_utf8_lossy(&read_buffer[..bytes_read]);
                 debug!(bytes_read, "Received stats API chunk");
-                pending.push_str(&chunk);
-
-                if pending.len() > MAX_PENDING_BYTES {
-                    warn!(
-                        pending_bytes = pending.len(),
-                        "Discarding oversized incomplete Stats API payload"
-                    );
-                    if let Some(last_object) = pending.rfind('{') {
-                        pending.drain(..last_object);
-                    } else {
-                        pending.clear();
-                    }
-                }
-
-                let messages = extract_json_messages(&mut pending);
+                // Raw bytes, not text: a multi-byte UTF-8 character (accents,
+                // ñ, emoji, CJK names) can straddle two reads, and decoding
+                // each chunk on its own would corrupt it into U+FFFD.
+                let messages = framer.push(&read_buffer[..bytes_read]);
                 for message in messages {
                     match parse_event(&message) {
                         Ok(event) => {
@@ -241,61 +229,131 @@ async fn read_events(
     Ok(())
 }
 
-fn extract_json_messages(buffer: &mut String) -> Vec<String> {
-    let mut messages = Vec::new();
-    let chars: Vec<(usize, char)> = buffer.char_indices().collect();
-    let mut start_index: Option<usize> = None;
-    let mut depth = 0i32;
-    let mut in_string = false;
-    let mut escaped = false;
-    let mut consumed_until = 0usize;
+/// Incremental framer that splits the Stats API byte stream into complete
+/// top-level JSON objects.
+///
+/// It works on bytes: the structural characters it tracks (`{`, `}`, `"`,
+/// `\\`) are ASCII and never occur inside a multi-byte UTF-8 sequence, so a
+/// character split across two socket reads is reassembled intact before the
+/// object is decoded. Scan state survives between pushes, so each byte is
+/// inspected once instead of rescanning the whole pending buffer per read.
+#[derive(Default)]
+struct JsonFramer {
+    buffer: Vec<u8>,
+    /// Next byte of `buffer` to scan.
+    scan_pos: usize,
+    /// Start of the object currently being read, if any.
+    start: Option<usize>,
+    depth: u32,
+    in_string: bool,
+    escaped: bool,
+}
 
-    for (byte_index, ch) in chars {
-        if in_string {
-            if escaped {
-                escaped = false;
+impl JsonFramer {
+    fn push(&mut self, bytes: &[u8]) -> Vec<String> {
+        self.buffer.extend_from_slice(bytes);
+        let mut messages = self.drain_messages();
+
+        if self.buffer.len() > MAX_PENDING_BYTES {
+            warn!(
+                pending_bytes = self.buffer.len(),
+                "Discarding oversized incomplete Stats API payload"
+            );
+            messages.extend(self.resync());
+        }
+
+        messages
+    }
+
+    fn drain_messages(&mut self) -> Vec<String> {
+        let mut messages = Vec::new();
+        let mut consumed_until = 0usize;
+
+        while self.scan_pos < self.buffer.len() {
+            let byte = self.buffer[self.scan_pos];
+            let index = self.scan_pos;
+            self.scan_pos += 1;
+
+            if self.in_string {
+                if self.escaped {
+                    self.escaped = false;
+                } else if byte == b'\\' {
+                    self.escaped = true;
+                } else if byte == b'"' {
+                    self.in_string = false;
+                }
                 continue;
             }
-            match ch {
-                '\\' => escaped = true,
-                '"' => in_string = false,
-                _ => {}
-            }
-            continue;
-        }
 
-        match ch {
-            '"' => in_string = true,
-            '{' => {
-                if depth == 0 {
-                    start_index = Some(byte_index);
+            match byte {
+                // Strings only matter inside an object; a stray quote in
+                // inter-object garbage must not swallow the next object.
+                b'"' if self.depth > 0 => self.in_string = true,
+                b'{' => {
+                    if self.depth == 0 {
+                        self.start = Some(index);
+                    }
+                    self.depth += 1;
                 }
-                depth += 1;
-            }
-            '}' if depth > 0 => {
-                depth -= 1;
-                if depth == 0 {
-                    if let Some(start) = start_index {
-                        let end = byte_index + ch.len_utf8();
-                        messages.push(buffer[start..end].to_string());
-                        consumed_until = end;
-                        start_index = None;
+                b'}' if self.depth > 0 => {
+                    self.depth -= 1;
+                    if self.depth == 0 {
+                        if let Some(start) = self.start.take() {
+                            let end = index + 1;
+                            messages.push(
+                                String::from_utf8_lossy(&self.buffer[start..end]).into_owned(),
+                            );
+                            consumed_until = end;
+                        }
                     }
                 }
+                _ => {}
             }
-            _ => {}
         }
+
+        if self.depth == 0 {
+            // Nothing in flight: everything scanned so far (objects plus any
+            // garbage between them) can go.
+            self.buffer.clear();
+            self.scan_pos = 0;
+            self.start = None;
+        } else if let Some(start) = self.start {
+            // Keep only the object in flight.
+            let drop_until = start.max(consumed_until);
+            if drop_until > 0 {
+                self.buffer.drain(..drop_until);
+                self.scan_pos -= drop_until;
+                self.start = Some(start - drop_until);
+            }
+        }
+
+        messages
     }
 
-    if consumed_until > 0 {
-        buffer.drain(..consumed_until);
+    /// Recover from an object that never closes: keep the most recent `{`
+    /// as a fresh candidate and rescan from there.
+    fn resync(&mut self) -> Vec<String> {
+        let keep_from = self.buffer.iter().rposition(|&b| b == b'{');
+        match keep_from {
+            // The oversized object itself starts at 0: drop it whole.
+            Some(index) if index > 0 => {
+                self.buffer.drain(..index);
+            }
+            _ => self.buffer.clear(),
+        }
+        self.scan_pos = 0;
+        self.start = None;
+        self.depth = 0;
+        self.in_string = false;
+        self.escaped = false;
+        // Rescan what is left to rebuild the in-flight state.
+        self.drain_messages()
     }
 
-    if depth == 0 && buffer.trim().is_empty() {
-        buffer.clear();
+    #[cfg(test)]
+    fn pending(&self) -> &[u8] {
+        &self.buffer
     }
-
-    messages
 }
 
 #[cfg(test)]
@@ -303,74 +361,130 @@ mod tests {
     use super::*;
     use tokio::io::AsyncWriteExt;
 
-    fn feed(buffer: &mut String, chunks: &[&str]) -> Vec<String> {
+    fn feed(chunks: &[&[u8]]) -> (Vec<String>, JsonFramer) {
+        let mut framer = JsonFramer::default();
         let mut messages = Vec::new();
         for chunk in chunks {
-            buffer.push_str(chunk);
-            messages.extend(extract_json_messages(buffer));
+            messages.extend(framer.push(chunk));
         }
-        messages
+        (messages, framer)
+    }
+
+    fn extract(input: &str) -> (Vec<String>, JsonFramer) {
+        feed(&[input.as_bytes()])
     }
 
     #[test]
-    fn extracts_multiple_concatenated_objects_and_keeps_trailing_garbage() {
-        let mut buffer = String::from(r#"{"Event":"A"}{"Event":"B"}tail"#);
-        let messages = extract_json_messages(&mut buffer);
+    fn extracts_multiple_concatenated_objects_and_drops_trailing_garbage() {
+        let (messages, framer) = extract(r#"{"Event":"A"}{"Event":"B"}tail"#);
         assert_eq!(messages, vec![r#"{"Event":"A"}"#, r#"{"Event":"B"}"#]);
-        assert_eq!(buffer, "tail");
+        assert!(framer.pending().is_empty());
     }
 
     #[test]
     fn reassembles_object_split_across_chunks() {
-        let mut buffer = String::new();
-        let messages = feed(&mut buffer, &[r##"{"Event":"Match"##, "Created\"}"]);
+        let (messages, framer) = feed(&[br#"{"Event":"Match"#, b"Created\"}"]);
         assert_eq!(messages, vec![r#"{"Event":"MatchCreated"}"#]);
-        assert!(buffer.is_empty());
+        assert!(framer.pending().is_empty());
     }
 
     #[test]
     fn keeps_incomplete_object_in_buffer() {
-        let mut buffer = String::from(r#"{"Event":"Unfinished"#);
-        let messages = extract_json_messages(&mut buffer);
+        let (messages, framer) = extract(r#"{"Event":"Unfinished"#);
         assert!(messages.is_empty());
-        assert_eq!(buffer, r#"{"Event":"Unfinished"#);
+        assert_eq!(framer.pending(), br#"{"Event":"Unfinished"#);
     }
 
     #[test]
     fn ignores_braces_and_quotes_inside_strings() {
-        let mut buffer = String::from(r#"{"Data":"{\"a\":\"}\"}"}"#);
-        let messages = extract_json_messages(&mut buffer);
+        let (messages, framer) = extract(r#"{"Data":"{\"a\":\"}\"}"}"#);
         assert_eq!(messages, vec![r#"{"Data":"{\"a\":\"}\"}"}"#]);
         assert!(serde_json::from_str::<serde_json::Value>(&messages[0]).is_ok());
-        assert!(buffer.is_empty());
+        assert!(framer.pending().is_empty());
     }
 
     #[test]
     fn handles_escaped_backslashes_before_closing_quote() {
-        let mut buffer = String::from(r#"{"a":"\\"}"#);
-        let messages = extract_json_messages(&mut buffer);
+        let (messages, framer) = extract(r#"{"a":"\\"}"#);
         assert_eq!(messages, vec![r#"{"a":"\\"}"#]);
         assert!(serde_json::from_str::<serde_json::Value>(&messages[0]).is_ok());
-        assert!(buffer.is_empty());
+        assert!(framer.pending().is_empty());
     }
 
     #[test]
     fn empty_and_whitespace_buffers_yield_nothing() {
-        let mut empty = String::new();
-        assert!(extract_json_messages(&mut empty).is_empty());
-        assert!(empty.is_empty());
+        let (messages, framer) = extract("");
+        assert!(messages.is_empty());
+        assert!(framer.pending().is_empty());
 
-        let mut whitespace = String::from("   \n\t ");
-        assert!(extract_json_messages(&mut whitespace).is_empty());
-        assert!(whitespace.is_empty());
+        let (messages, framer) = extract("   \n\t ");
+        assert!(messages.is_empty());
+        assert!(framer.pending().is_empty());
     }
 
     #[test]
     fn skips_garbage_before_and_between_nested_objects() {
-        let mut buffer = String::from(r#"noise{"a":1} junk {"b":{"c":2}}"#);
-        let messages = extract_json_messages(&mut buffer);
+        let (messages, framer) = extract(r#"noise{"a":1} junk {"b":{"c":2}}"#);
         assert_eq!(messages, vec![r#"{"a":1}"#, r#"{"b":{"c":2}}"#]);
-        assert!(buffer.is_empty());
+        assert!(framer.pending().is_empty());
+    }
+
+    #[test]
+    fn stray_quote_between_objects_does_not_swallow_the_next_one() {
+        let (messages, _) = extract(r#"{"a":1}"{"b":2}"#);
+        assert_eq!(messages, vec![r#"{"a":1}"#, r#"{"b":2}"#]);
+    }
+
+    #[test]
+    fn multibyte_character_split_across_reads_survives() {
+        let payload = r#"{"Name":"Ñandú 🚀 日本"}"#.as_bytes();
+        // Split at every byte position, including inside each multi-byte
+        // sequence, and make sure the decoded text is always intact.
+        for split in 1..payload.len() {
+            let (messages, framer) = feed(&[&payload[..split], &payload[split..]]);
+            assert_eq!(
+                messages,
+                vec![r#"{"Name":"Ñandú 🚀 日本"}"#],
+                "split at {split}"
+            );
+            assert!(framer.pending().is_empty());
+        }
+    }
+
+    #[test]
+    fn byte_by_byte_stream_matches_single_push() {
+        let stream = r#"{"Event":"A","Data":{"x":"}{"}}{"Event":"B"}"#.as_bytes();
+        let chunks: Vec<&[u8]> = stream.chunks(1).collect();
+        let (messages, framer) = feed(&chunks);
+        assert_eq!(
+            messages,
+            vec![r#"{"Event":"A","Data":{"x":"}{"}}"#, r#"{"Event":"B"}"#]
+        );
+        assert!(framer.pending().is_empty());
+    }
+
+    #[test]
+    fn in_flight_object_is_kept_after_complete_ones() {
+        let (messages, framer) = feed(&[br#"{"a":1}{"b":"#, br#"2}"#]);
+        assert_eq!(messages, vec![r#"{"a":1}"#, r#"{"b":2}"#]);
+        assert!(framer.pending().is_empty());
+
+        let (messages, framer) = extract(r#"{"a":1}  {"b":"#);
+        assert_eq!(messages, vec![r#"{"a":1}"#]);
+        assert_eq!(framer.pending(), br#"{"b":"#);
+    }
+
+    #[test]
+    fn oversized_unclosed_object_is_discarded_and_stream_recovers() {
+        let mut framer = JsonFramer::default();
+        let mut huge = Vec::from(&b"{\"junk\":\""[..]);
+        huge.resize(MAX_PENDING_BYTES + 16, b'x');
+        assert!(framer.push(&huge).is_empty());
+        assert!(framer.pending().len() <= MAX_PENDING_BYTES);
+        // The broken object started at byte 0, so it was dropped whole and
+        // the next object parses normally.
+        let messages = framer.push(br#"{"Event":"MatchCreated"}"#);
+        assert_eq!(messages, vec![r#"{"Event":"MatchCreated"}"#]);
     }
 
     #[tokio::test]

@@ -110,6 +110,8 @@ pub struct AppSettings {
     pub prompt_focus_enabled: bool,
     pub prompt_timeout_secs: u32,
     pub prompt_only_when_game_running: bool,
+    /// Ask for the post-match mood at all (focus window and desktop modal).
+    pub mood_prompt_enabled: bool,
 }
 
 impl Default for AppSettings {
@@ -197,6 +199,7 @@ impl Default for AppSettings {
             prompt_focus_enabled: false,
             prompt_timeout_secs: 30,
             prompt_only_when_game_running: true,
+            mood_prompt_enabled: true,
         }
     }
 }
@@ -360,6 +363,7 @@ impl AppSettings {
                 "prompt_only_when_game_running",
                 self.prompt_only_when_game_running.to_string(),
             ),
+            ("mood_prompt_enabled", self.mood_prompt_enabled.to_string()),
         ]
     }
 
@@ -634,6 +638,7 @@ fn settings_from_connection(conn: &rusqlite::Connection) -> AppResult<AppSetting
             "prompt_only_when_game_running" => {
                 settings.prompt_only_when_game_running = value.parse().unwrap_or(true)
             }
+            "mood_prompt_enabled" => settings.mood_prompt_enabled = value.parse().unwrap_or(true),
             _ => {}
         }
     }
@@ -1463,6 +1468,7 @@ mod tests {
         assert!(!settings.prompt_focus_enabled);
         assert_eq!(settings.prompt_timeout_secs, 30);
         assert!(settings.prompt_only_when_game_running);
+        assert!(settings.mood_prompt_enabled);
 
         // The new keys must survive a to_kv/from_kv round trip.
         let kv = settings.to_kv();
@@ -1475,6 +1481,7 @@ mod tests {
         assert_eq!(get("prompt_focus_enabled"), "false");
         assert_eq!(get("prompt_timeout_secs"), "30");
         assert_eq!(get("prompt_only_when_game_running"), "true");
+        assert_eq!(get("mood_prompt_enabled"), "true");
     }
 
     #[test]
@@ -1491,6 +1498,7 @@ mod tests {
             prompt_focus_enabled: true,
             prompt_timeout_secs: 60,
             prompt_only_when_game_running: false,
+            mood_prompt_enabled: false,
             ..Default::default()
         };
         super::set_settings(&pool, &settings).expect("save settings");
@@ -1499,6 +1507,7 @@ mod tests {
         assert!(loaded.prompt_focus_enabled);
         assert_eq!(loaded.prompt_timeout_secs, 60);
         assert!(!loaded.prompt_only_when_game_running);
+        assert!(!loaded.mood_prompt_enabled);
     }
 
     #[test]

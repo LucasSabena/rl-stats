@@ -64,6 +64,7 @@ interface RawAppSettings {
   prompt_focus_enabled?: boolean;
   prompt_timeout_secs?: number;
   prompt_only_when_game_running?: boolean;
+  mood_prompt_enabled?: boolean;
   training_tracking_enabled?: boolean;
   weekly_goal_matches?: number;
   weekly_goal_wins?: number;
@@ -153,6 +154,7 @@ export async function getSettings(): Promise<AppSettings> {
     promptFocusEnabled: settings.prompt_focus_enabled ?? false,
     promptTimeoutSecs: settings.prompt_timeout_secs ?? 30,
     promptOnlyWhenGameRunning: settings.prompt_only_when_game_running ?? true,
+    moodPromptEnabled: settings.mood_prompt_enabled ?? true,
     trainingTrackingEnabled: settings.training_tracking_enabled ?? true,
     weeklyGoalMatches: settings.weekly_goal_matches ?? 0,
     weeklyGoalWins: settings.weekly_goal_wins ?? 0,
@@ -217,6 +219,7 @@ export async function setSettings(settings: AppSettings): Promise<void> {
       prompt_focus_enabled: settings.promptFocusEnabled ?? false,
       prompt_timeout_secs: settings.promptTimeoutSecs ?? 30,
       prompt_only_when_game_running: settings.promptOnlyWhenGameRunning ?? true,
+      mood_prompt_enabled: settings.moodPromptEnabled ?? true,
       training_tracking_enabled: settings.trainingTrackingEnabled ?? true,
       weekly_goal_matches: settings.weeklyGoalMatches ?? 0,
       weekly_goal_wins: settings.weeklyGoalWins ?? 0,

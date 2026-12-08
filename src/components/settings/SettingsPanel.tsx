@@ -71,6 +71,7 @@ export function SettingsPanel() {
       promptFocusEnabled: false,
       promptTimeoutSecs: 30,
       promptOnlyWhenGameRunning: true,
+      moodPromptEnabled: true,
       trainingTrackingEnabled: true,
     },
   });
@@ -101,6 +102,7 @@ export function SettingsPanel() {
         promptFocusEnabled: settings.promptFocusEnabled ?? false,
         promptTimeoutSecs: settings.promptTimeoutSecs ?? 30,
         promptOnlyWhenGameRunning: settings.promptOnlyWhenGameRunning ?? true,
+        moodPromptEnabled: settings.moodPromptEnabled ?? true,
         trainingTrackingEnabled: settings.trainingTrackingEnabled ?? true,
       });
     }
@@ -133,6 +135,7 @@ export function SettingsPanel() {
           promptFocusEnabled: data.promptFocusEnabled,
           promptTimeoutSecs: data.promptTimeoutSecs,
           promptOnlyWhenGameRunning: data.promptOnlyWhenGameRunning,
+          moodPromptEnabled: data.moodPromptEnabled,
           trainingTrackingEnabled: data.trainingTrackingEnabled,
         },
         {

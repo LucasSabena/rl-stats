@@ -26,6 +26,19 @@ export function PromptSection({ control, errors }: PromptSectionProps) {
       </div>
 
       <Controller
+        name="moodPromptEnabled"
+        control={control}
+        render={({ field }) => (
+          <ToggleRow
+            label={t("settings:prompt.moodEnabled")}
+            description={t("settings:prompt.moodEnabledHint")}
+            checked={field.value}
+            onChange={() => field.onChange(!field.value)}
+          />
+        )}
+      />
+
+      <Controller
         name="promptFocusEnabled"
         control={control}
         render={({ field }) => (

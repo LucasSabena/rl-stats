@@ -51,7 +51,7 @@ pub fn parse_event(line: &str) -> AppResult<RlEvent> {
                 .get("MatchGuid")
                 .or_else(|| data.get("matchGuid"))
                 .and_then(|v| v.as_str())
-                .map(ToOwned::to_owned);
+                .and_then(normalize_match_guid);
             let game = parse_game_state(data_for_parse);
             let players = parse_players(data_for_parse);
 
@@ -427,6 +427,16 @@ fn sanitize_player(player: &mut LivePlayer) {
     player.car_touches = player.car_touches.max(0);
     player.demos = player.demos.max(0);
     player.speed = player.speed.max(0.0);
+}
+
+/// A match guid only identifies a server match when it carries a value.
+/// An empty or all-zero guid (local Free Play / offline lobbies) must read as
+/// "no guid": the session treats any guid as proof of an online match, which
+/// can never be training.
+fn normalize_match_guid(raw: &str) -> Option<String> {
+    let guid = raw.trim();
+    let meaningful = guid.chars().any(|c| c.is_ascii_alphanumeric() && c != '0');
+    meaningful.then(|| guid.to_string())
 }
 
 #[cfg(test)]
@@ -869,6 +879,24 @@ mod tests {
         } else {
             panic!("Expected UpdateState");
         }
+    }
+
+    #[test]
+    fn empty_or_zero_match_guid_is_treated_as_absent() {
+        for raw in ["", "   ", "00000000-0000-0000-0000-000000000000", "0"] {
+            let json = format!(
+                r#"{{"Event":"UpdateState","Data":{{"MatchGuid":"{raw}","Game":{{}},"Players":[]}}}}"#
+            );
+            let event = parse_event(&json).expect("parse");
+            let RlEvent::UpdateState { match_guid, .. } = event else {
+                panic!("expected UpdateState");
+            };
+            assert!(match_guid.is_none(), "guid {raw:?} must be ignored");
+        }
+        assert_eq!(
+            normalize_match_guid(" abc-123 ").as_deref(),
+            Some("abc-123")
+        );
     }
 
     #[test]

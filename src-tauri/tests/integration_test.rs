@@ -341,7 +341,8 @@ mod session_tests {
         );
         session.handle_event(RlEvent::MatchCreated);
         session.handle_event(RlEvent::UpdateState {
-            match_guid: Some("training-guid".into()),
+            // Free Play carries no server guid.
+            match_guid: None,
             game: GameState::default(),
             players,
         });
@@ -380,7 +381,7 @@ mod session_tests {
         );
         session.handle_event(RlEvent::MatchCreated);
         session.handle_event(RlEvent::UpdateState {
-            match_guid: Some("training-off-guid".into()),
+            match_guid: None,
             game: GameState::default(),
             players,
         });

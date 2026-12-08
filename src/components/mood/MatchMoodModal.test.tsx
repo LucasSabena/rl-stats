@@ -77,6 +77,44 @@ describe("MatchMoodModal", () => {
     expect(screen.queryByText("mood:modal.title")).toBeNull();
   });
 
+  it("stays closed when the mood question is turned off", async () => {
+    renderModal();
+    await flush();
+
+    await act(async () => {
+      handlers["match-finished"]({ payload: { matchId: 7, isTraining: false, moodPrompt: false } });
+    });
+    expect(screen.queryByText("mood:modal.title")).toBeNull();
+  });
+
+  it("closes itself without saving after the configured timeout", async () => {
+    vi.useFakeTimers();
+    try {
+      renderModal();
+      await flush();
+
+      await act(async () => {
+        handlers["match-finished"]({
+          payload: { matchId: 9, isTraining: false, promptTimeoutSecs: 5 },
+        });
+      });
+      expect(screen.getByText("mood:modal.title")).toBeDefined();
+
+      await act(async () => {
+        vi.advanceTimersByTime(4_900);
+      });
+      expect(screen.getByText("mood:modal.title")).toBeDefined();
+
+      await act(async () => {
+        vi.advanceTimersByTime(200);
+      });
+      expect(screen.queryByText("mood:modal.title")).toBeNull();
+      expect(mutateMock).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("ignores training matches", async () => {
     renderModal();
     await flush();
