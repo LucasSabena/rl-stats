@@ -1,5 +1,28 @@
 # Changelog
 
+## v4.2.0 — Correcciones de base y pregunta de ánimo opcional
+
+### Nuevo
+
+- **Interruptor "Preguntar cómo te sentiste"** en Ajustes: apagalo y la
+  pregunta de ánimo no aparece más al terminar un partido (#84).
+
+### Correcciones
+
+- Los nombres con tildes, ñ, emojis o caracteres japoneses ya no se guardan
+  con un símbolo roto cuando los datos del juego llegan partidos en dos.
+- El panel en vivo ya no se congela dos segundos al terminar cada partido.
+- Las partidas canceladas o empatadas ya no se anuncian como "Derrota".
+- La pregunta de ánimo dentro de la app se cierra sola después del tiempo
+  configurado, en lugar de tapar el panel en vivo hasta cerrarla a mano.
+- Buscar nombres con `_` o `%` ya no trae jugadores que no corresponden.
+- Los packs de entrenamiento guardados antes de activar la nube ahora también
+  se suben.
+
+### Rendimiento
+
+- La app abre más rápido: carga cerca de un 21 % menos de código al inicio.
+
 ## v4.1.0 — Formatos de overlay en un clic
 
 ### Nuevo

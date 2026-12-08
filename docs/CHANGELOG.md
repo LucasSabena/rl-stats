@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-08
+
+### Added
+- "Ask how you felt" setting to turn the post-match mood question off
+  completely (#84).
+
+### Fixed
+- Player names with accents, ñ, emoji or non-Latin characters were sometimes
+  saved with a broken character when the game's data arrived in two pieces.
+- The live dashboard no longer freezes for two seconds when a match ends.
+- Cancelled and drawn matches were announced as a loss in the "match saved"
+  notification.
+- The desktop mood question now closes itself after the configured timeout
+  instead of covering the live dashboard until closed by hand.
+- Searching history or players for names with `_` or `%` matched unrelated
+  names.
+- Training packs saved before turning on cloud sync are now uploaded too.
+- An empty match id from the game is no longer taken as an online match.
+
+### Changed
+- Faster startup: about 21% less JavaScript loaded when the app opens.
+- Internal: storage and the live event loop split into focused modules.
+
 ## [4.1.2] - 2026-12-06
 
 ### Fixed

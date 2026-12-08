@@ -41,6 +41,8 @@ pnpm tauri build          # Production bundle; output in src-tauri/target/releas
 - `src-tauri/src/main.rs` — Rust binary entrypoint (just calls `rl_stats_lib::run()`)
 - `src-tauri/src/lib.rs` — Tauri app builder, state initialization, event processing loop
 - `src-tauri/src/core/` — **All domain logic lives here**; command handlers in `src-tauri/src/commands/` must only delegate
+- `src-tauri/src/event_loop.rs` — `process_events()` (live loop), `persist_finished_session`, overlay broadcast and series auto-advance; `src-tauri/src/tracker_refresh.rs` — Tracker/RLStats refresh loop
+- `src-tauri/src/core/storage/` — `mod.rs` keeps the pool, shared types and time helpers; queries live in themed files (`writes`, `matches`, `backup`, `maintenance`, `rollups`, `identity`, `stats`, `transfer`, `sessions`, `mmr`, `friends`, `players`, `analytics`, `presets`, `records`) re-exported with `pub use`, so `storage::xyz` paths are unchanged
 - `src-tauri/src/core/mod.rs` — Module registry: `autostart`, `ingestor`, `metrics`, `mmr`, `models`, `obs_text`, `overlay`, `parser`, `process_watcher`, `profiles`, `rlstats_api`, `session`, `settings`, `storage`, `tracker_api`
 
 **Runtime flow**:
@@ -54,6 +56,7 @@ pnpm tauri build          # Production bundle; output in src-tauri/target/releas
 
 ## Toolchain Quirks
 
+- **Rust tests run natively on Linux**: `cargo test --all-targets --target x86_64-unknown-linux-gnu` (webkit2gtk is installed) runs the whole suite in a few minutes. For Windows clippy use the `1.98.0` toolchain (the one with the MSVC target) + cargo-xwin: `PATH=~/.rustup/toolchains/1.98.0-x86_64-unknown-linux-gnu/bin:~/.cargo/bin:$PATH cargo xwin clippy --all-targets --all-features --target x86_64-pc-windows-msvc -- -D warnings`.
 - **Linux dev box cross-compiles to Windows**: `src-tauri/.cargo/config.toml` pins `x86_64-pc-windows-msvc`, but only the GNU target works here. Run Rust commands as `cargo <cmd> --target x86_64-pc-windows-gnu` with the rustup stable toolchain first in PATH (`~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin`; `/usr/bin` ships an incompatible Rust 1.93). `cargo check`/`clippy`/`fmt` work; `cargo test` cannot run (no wine, and GNU ld hits the cdylib export-ordinal limit), so test suites are verified via `cargo check --all-targets` + CI.
 - **Flaky target resolution after `cargo fmt`**: a `cargo check`/`clippy` chained right after `cargo fmt` can fail with `can't find crate for 'core'` (target reported as not installed). It's transient — just re-run the command alone, don't chain fmt and check in one line.
 - **Tailwind CSS v4** via `@tailwindcss/vite` plugin (not v3)
