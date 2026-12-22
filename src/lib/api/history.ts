@@ -95,8 +95,11 @@ export async function setMatchMood(matchId: number, mood: string | null): Promis
  */
 export async function getPendingPrompt(): Promise<{
   kind: string;
-  match_id?: number;
-  matchId?: number;
+  match_id: number;
+  take_focus: boolean;
+  result: "win" | "loss" | "draw" | null;
+  score_for: number | null;
+  score_against: number | null;
 } | null> {
   return invokeCommand("get_pending_prompt", {});
 }
@@ -108,6 +111,11 @@ export async function getPendingPrompt(): Promise<{
  */
 export async function hidePrompt(matchId: number): Promise<void> {
   return invokeCommand("hide_prompt", { matchId });
+}
+
+/** Opens the post-match card over everything with a sample match (id 0). */
+export async function previewPrompt(): Promise<void> {
+  return invokeCommand("show_prompt", { kind: "mood", matchId: 0 });
 }
 
 export async function exportHistoryCsv(filters?: MatchFilters): Promise<string> {

@@ -35,7 +35,7 @@
   "empty": {
     "noMatches": {
       "title": "Sin partidas capturadas",
-      "description": "Inicia Rocket League, habilita la Stats API y juega una partida. Capturaremos los datos automáticamente."
+      "description": "Iniciá Rocket League, habilitá la Stats API y jugá una partida. Los datos se capturan solos."
     },
     "noTraining": {
       "title": "Sin entrenamientos registrados",

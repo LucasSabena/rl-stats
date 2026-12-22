@@ -11,11 +11,11 @@ const icons = {
   info: Info,
 };
 
-const styles = {
-  success: "border-accent-success/30 bg-accent-success-subtle text-accent-success",
-  error: "border-accent-danger/30 bg-accent-danger-subtle text-accent-danger",
-  warning: "border-accent-warning/30 bg-accent-warning-subtle text-accent-warning",
-  info: "border-accent-info/30 bg-accent-info-subtle text-accent-info",
+const iconColor = {
+  success: "text-accent-success",
+  error: "text-accent-danger",
+  warning: "text-accent-warning",
+  info: "text-accent-info",
 };
 
 export function ToastContainer() {
@@ -23,7 +23,7 @@ export function ToastContainer() {
   const removeToast = useUIStore((state) => state.removeToast);
 
   return (
-    <div className="fixed right-4 top-4 z-50 flex flex-col gap-3" aria-live="polite">
+    <div className="fixed right-4 top-16 z-[70] flex flex-col gap-3" aria-live="polite">
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} onClose={() => removeToast(toast.id)} />
       ))}
@@ -55,16 +55,13 @@ function ToastItem({ toast, onClose }: ToastItemProps) {
 
   return (
     <div
-      className={cn(
-        "flex w-80 items-start gap-3 rounded-xl border p-4 shadow-level-3 animate-slide-in-right",
-        styles[toast.type]
-      )}
+      className="flex w-[340px] items-start gap-3 rounded-xl border border-border-default bg-bg-elevated p-4 shadow-level-4 animate-slide-in-right"
       role={toast.type === "error" ? "alert" : undefined}
     >
-      <Icon size={18} className="mt-0.5 shrink-0" />
-      <div className="flex-1">
+      <Icon size={18} aria-hidden="true" className={cn("mt-0.5 shrink-0", iconColor[toast.type])} />
+      <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-text-primary">{toast.title}</p>
-        {toast.message && <p className="mt-1 text-xs text-text-secondary">{toast.message}</p>}
+        {toast.message && <p className="mt-0.5 break-words text-[13px] leading-snug text-text-secondary">{toast.message}</p>}
         {toast.action && (
           <button
             type="button"
@@ -72,7 +69,7 @@ function ToastItem({ toast, onClose }: ToastItemProps) {
               toast.action?.onClick();
               onClose();
             }}
-            className="mt-2 rounded-md border border-current/30 px-2 py-1 text-[11px] font-semibold transition-colors hover:bg-current/10"
+            className="mt-2.5 rounded-md border border-border-highlight px-2.5 py-1 text-xs font-semibold text-text-primary transition-colors hover:bg-surface-hover"
           >
             {toast.action.label}
           </button>

@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { cn, formatDateTime, formatDuration } from "@/lib/utils";
 import { ContextMenu } from "@/components/ui/ContextMenu";
-import { moodIcon, moodLabelKey, moodTone } from "@/lib/moods";
+import { moodLabelKey } from "@/lib/moods";
+import { MoodFace } from "@/components/mood/MoodFace";
 import type { MatchSummary } from "@/lib/types";
 import { Eye, Pencil, Trash2, ChevronRight, Dumbbell ,
   StickyNote,
@@ -36,7 +37,6 @@ export const MatchCard = memo(function MatchCard({
   const navigate = useNavigate();
   const { t } = useTranslation(["history", "common", "mood"]);
 
-  const MoodGlyph = moodIcon(match.mood);
 
   const hasLocalTeam = match.localTeamNum !== null && match.localTeamNum !== undefined;
   const isTraining = match.matchType === "training";
@@ -207,7 +207,7 @@ export const MatchCard = memo(function MatchCard({
         </span>
 
         <span title={t(moodLabelKey(match.mood))}>
-          <MoodGlyph size={15} className={cn("shrink-0", moodTone(match.mood))} aria-label={t(moodLabelKey(match.mood))} />
+          <MoodFace mood={match.mood} size={16} className="shrink-0 text-text-muted" label={t(moodLabelKey(match.mood))} />
         </span>
 
         {(match.notes || (match.tags && match.tags.length > 0)) && (

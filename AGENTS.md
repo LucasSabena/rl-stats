@@ -42,8 +42,13 @@ pnpm tauri build          # Production bundle; output in src-tauri/target/releas
 - `src-tauri/src/lib.rs` — Tauri app builder, state initialization, event processing loop
 - `src-tauri/src/core/` — **All domain logic lives here**; command handlers in `src-tauri/src/commands/` must only delegate
 - `src-tauri/src/event_loop.rs` — `process_events()` (live loop), `persist_finished_session`, overlay broadcast and series auto-advance; `src-tauri/src/tracker_refresh.rs` — Tracker/RLStats refresh loop
-- `src-tauri/src/core/storage/` — `mod.rs` keeps the pool, shared types and time helpers; queries live in themed files (`writes`, `matches`, `backup`, `maintenance`, `rollups`, `identity`, `stats`, `transfer`, `sessions`, `mmr`, `friends`, `players`, `analytics`, `presets`, `records`) re-exported with `pub use`, so `storage::xyz` paths are unchanged
+- `src-tauri/src/core/storage/` — `mod.rs` keeps the pool, shared types and time helpers; queries live in themed files (`writes`, `matches`, `backup`, `maintenance`, `rollups`, `identity`, `stats`, `transfer`, `sessions`, `mmr`, `friends`, `players`, `analytics`, `presets`, `records`, `recap`) re-exported with `pub use`, so `storage::xyz` paths are unchanged
 - `src-tauri/src/core/mod.rs` — Module registry: `autostart`, `ingestor`, `metrics`, `mmr`, `models`, `obs_text`, `overlay`, `parser`, `process_watcher`, `profiles`, `rlstats_api`, `session`, `settings`, `storage`, `tracker_api`
+
+- `src/lib/settingsSchema.ts` + `src/stores/settingsDraftStore.ts` + `src/lib/settingsSave.ts` — Settings page: sections/rows/ranges, unsaved edits, and saving. `setSettings()` takes a **partial** object and Rust merges it: never send the whole settings back
+- `src/recap/` — yearly recap player ("Resumen", route `/recap`): `story.ts` (which slides and their data), `timing.ts` (choreography shared by 3D and text), `slides/` (React text), `stage/` (three.js, one act per slide), `audio.ts`. `RecapGate` opens it by itself once a year. Keep `three` inside this lazy chunk
+- `src/lib/share/` — share images drawn on canvas (`model.ts` data, `cards/` one layout per kind)
+- `scripts/recap/` — generators of the recap's assets in `src/assets/recap/`: Blender models/cover and the music
 
 **Runtime flow**:
 `Rocket League ──TCP 49123──► Ingestor ──► Parser ──► SessionManager ──► Storage (SQLite)`
@@ -122,7 +127,7 @@ Release is triggered by git tags `v*.*.*`. The release workflow builds the NSIS 
 - **Frontend**: Vitest + React Testing Library + jsdom
 - **Rust**: Unit tests in modules; integration tests with captured event streams
 - **Coverage**: configured in `vite.config.ts`; excludes `dist/`, `src-tauri/`, `src-tauri/target/`, `src-tauri/overlays/`
-- **E2E**: Playwright smoke suite in `e2e/` — `pnpm test:e2e` builds the bundle, serves it with `vite preview` and injects a mocked Tauri host. Run `pnpm exec playwright install chromium` once per machine.
+- **E2E**: Playwright smoke suite in `e2e/` — `pnpm test:e2e` builds the bundle, serves it with `vite preview` and injects a mocked Tauri host. Run `pnpm exec playwright install chromium` once per machine (on Ubuntu 26.04 prefix it with `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64`).
 - **Rust command tests**: `src-tauri/tests/commands_integration.rs` drives real commands through `tauri::test` with a temp SQLite database.
 
 ---

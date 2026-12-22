@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MOODS, isMoodKey, moodIcon, moodLabelKey, moodTone, UnratedIcon } from "./moods";
-import { Laugh, Smile, Meh, Annoyed, Angry } from "lucide-react";
+import { MOOD_COLORS, MOODS, isMoodKey, moodLabelKey } from "./moods";
 
 describe("moods", () => {
   it("exposes the five moods happiest-first", () => {
@@ -14,24 +13,13 @@ describe("moods", () => {
     expect(isMoodKey(undefined)).toBe(false);
   });
 
-  it("maps every mood to a distinct face icon", () => {
-    expect(moodIcon("very_happy")).toBe(Laugh);
-    expect(moodIcon("happy")).toBe(Smile);
-    expect(moodIcon("neutral")).toBe(Meh);
-    expect(moodIcon("angry")).toBe(Annoyed);
-    expect(moodIcon("very_angry")).toBe(Angry);
+  it("gives every mood its own color", () => {
+    expect(new Set(MOODS.map((mood) => MOOD_COLORS[mood])).size).toBe(MOODS.length);
   });
 
-  it("falls back to the unrated placeholder for missing moods", () => {
-    expect(moodIcon(null)).toBe(UnratedIcon);
-    expect(moodIcon("neutral")).not.toBe(UnratedIcon);
+  it("never labels an unrated match as neutral", () => {
     expect(moodLabelKey(null)).toBe("mood:unrated");
+    expect(moodLabelKey("tilted")).toBe("mood:unrated");
     expect(moodLabelKey("happy")).toBe("mood:options.happy");
-  });
-
-  it("grades tones from success to danger", () => {
-    expect(moodTone("very_happy")).toContain("success");
-    expect(moodTone("very_angry")).toContain("danger");
-    expect(moodTone(null)).not.toContain("success");
   });
 });

@@ -4,7 +4,7 @@ use std::time::{Duration as StdDuration, Instant};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Emitter, Listener, Manager, WebviewUrl, WebviewWindowBuilder,
+    Emitter, Listener, Manager,
 };
 #[cfg(not(debug_assertions))]
 use tauri_plugin_updater::UpdaterExt;
@@ -195,6 +195,8 @@ pub fn run() {
             commands::analytics::get_custom_breakdown,
             commands::analytics::get_training_analytics,
             commands::analytics::get_career_records,
+            commands::analytics::get_year_recaps,
+            commands::analytics::mark_recap_seen,
             commands::analytics::recompute_kickoff_goals,
             commands::prompt_window::show_prompt,
             commands::prompt_window::hide_prompt,
@@ -210,7 +212,6 @@ pub fn run() {
             commands::settings::sync_rl_installations_cmd,
             commands::settings::export_data_json,
             commands::settings::import_data_json,
-            commands::settings::set_data_retention_cmd,
             commands::settings::preview_data_retention_cmd,
             commands::settings::apply_data_retention_cmd,
             commands::settings::list_database_backups_cmd,
@@ -876,7 +877,7 @@ pub fn run() {
                     // Only restore overlay if game is currently running
                     let game_running = app_settings.game_running;
                     if app_settings.overlay_enabled && game_running {
-                        if let Err(e) = create_overlay_window_inner(&app_handle, &app_settings).await {
+                        if let Err(e) = commands::overlay_window::show_overlay_window(&app_handle, &app_settings) {
                             tracing::warn!(error = %e, "Failed to restore overlay window on startup");
                         }
                     }
@@ -957,12 +958,8 @@ pub fn run() {
                                     // enabled. Re-assert always-on-top without
                                     // stealing focus — `show()` alone leaves the
                                     // window behind exclusive fullscreen.
-                                    if overlay_win.is_none() {
-                                        if let Err(e) = create_overlay_window_inner(&app_handle, &app_settings).await {
-                                            tracing::warn!(error = %e, "Failed to create overlay window when game started");
-                                        }
-                                    } else if let Some(ref win) = overlay_win {
-                                        crate::commands::overlay_window::bring_overlay_to_front(win);
+                                    if let Err(e) = commands::overlay_window::show_overlay_window(&app_handle, &app_settings) {
+                                        tracing::warn!(error = %e, "Failed to show the overlay when the game started");
                                     }
                                 } else {
                                     // Game closed: hide overlay
@@ -1082,90 +1079,4 @@ pub(crate) fn apply_tray_language(app: &tauri::AppHandle, language: &str) {
     if let Ok(menu) = Menu::with_items(app, &[&show_item, &quit_item]) {
         let _ = tray_state.tray().set_menu(Some(menu));
     }
-}
-
-/// Internal helper to create the overlay window without going through the command system.
-/// Used during startup restoration.
-async fn create_overlay_window_inner(
-    app: &tauri::AppHandle,
-    settings: &crate::core::settings::AppSettings,
-) -> Result<(), String> {
-    let url = WebviewUrl::App("index.html".into());
-
-    #[cfg(target_os = "windows")]
-    let builder = WebviewWindowBuilder::new(app, "overlay", url)
-        .title("RL Overlay")
-        .inner_size(
-            settings.overlay_width as f64,
-            settings.overlay_height as f64,
-        )
-        .position(
-            settings.overlay_position_x as f64,
-            settings.overlay_position_y as f64,
-        )
-        .transparent(true)
-        .decorations(false)
-        .always_on_top(true)
-        .skip_taskbar(true)
-        .resizable(false)
-        .minimizable(false)
-        .maximizable(false)
-        .shadow(false)
-        .visible_on_all_workspaces(true);
-
-    #[cfg(not(target_os = "windows"))]
-    let builder = WebviewWindowBuilder::new(app, "overlay", url)
-        .title("RL Overlay")
-        .inner_size(
-            settings.overlay_width as f64,
-            settings.overlay_height as f64,
-        )
-        .position(
-            settings.overlay_position_x as f64,
-            settings.overlay_position_y as f64,
-        )
-        .decorations(false)
-        .always_on_top(true)
-        .skip_taskbar(true)
-        .resizable(false)
-        .minimizable(false)
-        .maximizable(false)
-        .shadow(false)
-        .visible_on_all_workspaces(true);
-
-    let win = builder
-        .build()
-        .map_err(|e| format!("Failed to create overlay window: {}", e))?;
-
-    win.set_ignore_cursor_events(settings.overlay_clickthrough)
-        .map_err(|e| e.to_string())?;
-
-    let _ = win.emit(
-        "overlay-settings-updated",
-        serde_json::json!({
-            "showScore": settings.overlay_show_score,
-            "showPlayers": settings.overlay_show_players,
-            "showStats": settings.overlay_show_stats,
-            "showTimer": settings.overlay_show_timer,
-            "fontScale": settings.overlay_font_scale,
-            "opacity": settings.overlay_opacity,
-            "playerScope": settings.overlay_player_scope,
-            "showNames": settings.overlay_show_names,
-            "showPlayerScore": settings.overlay_show_player_score,
-            "showBoost": settings.overlay_show_boost,
-            "showMmr": settings.overlay_show_mmr,
-            "showSpeed": settings.overlay_show_speed,
-        }),
-    );
-    let _ = win.emit("overlay-opacity-changed", settings.overlay_opacity);
-    let _ = win.emit(
-        "overlay-clickthrough-changed",
-        settings.overlay_clickthrough,
-    );
-
-    // Re-assert TOPMOST without stealing focus (see overlay_window.rs).
-    let _ = win.show();
-    let _ = win.set_always_on_top(true);
-
-    Ok(())
 }

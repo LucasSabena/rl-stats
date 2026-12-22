@@ -9,16 +9,15 @@ import { Button } from "@/components/ui/Button";
 import { ShareModal } from "@/components/share/ShareModal";
 import { SessionMatchDetail } from "@/components/analytics/SessionMatchDetail";
 import { useSessionList, useSessionMatches } from "@/hooks/useAnalytics";
-import { useFriends } from "@/hooks/useFriends";
 import { useSettings } from "@/hooks/useSettings";
-import { buildSessionShareContext } from "@/lib/shareContext";
+import { sessionCard, shareIdentity } from "@/lib/share/build";
 import { cn, formatDuration } from "@/lib/utils";
 import { ArrowLeft, Share2, Trophy, Swords, Target, Clock } from "lucide-react";
-import type { ShareContext } from "@/lib/types";
+import type { ShareCard } from "@/lib/share/model";
 
 export function SessionDetailPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
-  const { t, i18n } = useTranslation(["sessions", "common"]);
+  const { t, i18n } = useTranslation(["sessions", "common", "share"]);
   const navigate = useNavigate();
 
   const { data: sessions, isLoading } = useSessionList({});
@@ -34,23 +33,14 @@ export function SessionDetailPage() {
     refetch: refetchMatches,
   } = useSessionMatches(session?.start_time, session?.end_time);
 
-  const { data: friends } = useFriends();
   const { data: settings } = useSettings();
-  const [shareContext, setShareContext] = useState<ShareContext | null>(null);
-
-  const username = settings?.playerName ?? t("common:self");
+  const [shareCard, setShareCard] = useState<ShareCard | null>(null);
 
   const handleShare = useCallback(() => {
     if (!session) return;
-    setShareContext(
-      buildSessionShareContext(
-        session,
-        (friends ?? []).map((friend) => friend.name),
-        username,
-        i18n.language
-      )
-    );
-  }, [friends, i18n.language, session, username]);
+    const who = shareIdentity(settings, t("common:self"));
+    setShareCard(sessionCard(session, matches ?? [], who, t, i18n.language));
+  }, [i18n.language, matches, session, settings, t]);
 
   if (isLoading) {
     return (
@@ -118,7 +108,7 @@ export function SessionDetailPage() {
               </p>
             </div>
           </div>
-          <Button variant="secondary" size="sm" leftIcon={Share2} onClick={handleShare}>
+          <Button variant="secondary" size="sm" leftIcon={Share2} onClick={handleShare} disabled={matchesLoading}>
             {t("common:buttons.share", { defaultValue: "Compartir" })}
           </Button>
         </div>
@@ -179,9 +169,9 @@ export function SessionDetailPage() {
       </div>
 
       <ShareModal
-        isOpen={shareContext !== null}
-        onClose={() => setShareContext(null)}
-        context={shareContext}
+        isOpen={shareCard !== null}
+        onClose={() => setShareCard(null)}
+        card={shareCard}
       />
     </PageContainer>
   );

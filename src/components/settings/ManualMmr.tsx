@@ -7,7 +7,7 @@ import { useUIStore } from "@/stores/uiStore";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import { cn } from "@/lib/utils";
-import { Gauge } from "lucide-react";
+import { fieldClass, SettingRow } from "./form";
 
 const PLAYLISTS = [
   "duel",
@@ -60,98 +60,60 @@ export function ManualMmr() {
   });
 
   const mmrNum = Number(mmr);
-  const valid = Number.isFinite(mmrNum) && mmrNum >= 0 && mmrNum <= 3000;
+  const valid = mmr.trim() !== "" && Number.isInteger(mmrNum) && mmrNum >= 0 && mmrNum <= 3000;
+
+  if (!hasProfile) {
+    return <SettingRow name="manualMmr" hint={t("settings:manualMmr.noProfile")} />;
+  }
 
   return (
-    <section className="group rounded-xl border border-border-subtle bg-bg-surface/60 p-5 transition-all duration-200 hover:border-border-default hover:bg-bg-surface/80">
-      <div className="mb-4 flex items-center gap-2.5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-primary-subtle transition-colors group-hover:bg-accent-primary/20">
-          <Gauge className="h-4 w-4 text-accent-primary" />
-        </div>
-        <div>
-          <h3 className="text-sm font-semibold tracking-wide text-text-secondary">
-            {t("settings:manualMmr.title")}
-          </h3>
-          <p className="text-xs text-text-muted">
-            {t("settings:manualMmr.description")}
-          </p>
-        </div>
-      </div>
-
-      {!hasProfile ? (
-        <p className="text-xs text-accent-warning">
-          {t("settings:manualMmr.noProfile")}
-        </p>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="flex min-w-40 flex-1 flex-col gap-1.5">
-              <label className="text-[13px] font-medium text-text-secondary">
-                {t("settings:manualMmr.playlist")}
-              </label>
-              <Select
-                value={playlist}
-                onChange={setPlaylist}
-                options={PLAYLISTS.map((key) => ({
-                  value: key,
-                  label: t(`settings:playlistNames.${key}`),
-                }))}
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium text-text-secondary">
-                {t("settings:manualMmr.mmr")}
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={3000}
-                value={mmr}
-                onChange={(e) => setMmr(e.target.value)}
-                placeholder={current ? String(current.mmr) : "1363"}
-                aria-label={t("settings:manualMmr.mmr")}
-                className={cn(
-                  "h-9 w-28 rounded-md border border-border-default bg-bg-surface px-2.5 text-sm text-text-primary",
-                  "placeholder:text-text-muted focus:border-accent-primary focus:outline-none focus:ring-2 focus:ring-accent-primary/20",
-                )}
-              />
-            </div>
-
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              disabled={!valid}
-              isLoading={mutation.isPending}
-              onClick={() => mutation.mutate()}
-            >
-              {t("settings:manualMmr.save")}
-            </Button>
-          </div>
-
-          {current ? (
-            <p className="text-xs text-text-muted">
-              {t("settings:manualMmr.current")}{" "}
-              <span className="font-semibold text-text-primary">
-                {current.mmr}
-              </span>
-              {" · "}
-              {current.estimated
-                ? t("settings:manualMmr.estimated", {
-                    count: current.matchesSinceRefresh,
-                  })
-                : t("settings:manualMmr.trusted")}
-              {current.updatedAt &&
-                ` · ${new Date(current.updatedAt).toLocaleDateString(i18n.language)}`}
-            </p>
-          ) : (
-            <p className="text-xs text-text-muted">
-              {t("settings:manualMmr.noEntry")}
-            </p>
-          )}
-        </div>
-      )}
-    </section>
+    <SettingRow
+      name="manualMmr"
+      hint={
+        current
+          ? [
+              `${t("settings:manualMmr.current")} ${current.mmr}`,
+              current.estimated
+                ? t("settings:manualMmr.estimated", { count: current.matchesSinceRefresh })
+                : t("settings:manualMmr.trusted"),
+              current.updatedAt && new Date(current.updatedAt).toLocaleDateString(i18n.language),
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : t("settings:manualMmr.noEntry")
+      }
+    >
+      <form
+        className="flex items-center gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (valid) mutation.mutate();
+        }}
+      >
+        <Select
+          className="w-44"
+          value={playlist}
+          onChange={setPlaylist}
+          aria-label={t("settings:manualMmr.playlist")}
+          options={PLAYLISTS.map((key) => ({
+            value: key,
+            label: t(`settings:playlistNames.${key}`),
+          }))}
+        />
+        <input
+          type="number"
+          min={0}
+          max={3000}
+          value={mmr}
+          onChange={(event) => setMmr(event.target.value)}
+          placeholder={current ? String(current.mmr) : "1363"}
+          aria-label={t("settings:manualMmr.mmr")}
+          className={cn(fieldClass, "w-24 text-right tabular-nums")}
+        />
+        <Button type="submit" variant="secondary" disabled={!valid} isLoading={mutation.isPending}>
+          {t("settings:manualMmr.save")}
+        </Button>
+      </form>
+    </SettingRow>
   );
 }

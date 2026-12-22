@@ -57,20 +57,20 @@ export function useObsController(activeState: string): ObsController {
 
   const saveConfig = useCallback(async (patch: Partial<ObsConfig>) => {
     setConfig((current) => ({ ...current, ...patch }));
-    const settings = await getSettings();
-    const next: AppSettings = {
-      ...settings,
-      obsWsEnabled: patch.enabled ?? config.enabled,
-      obsWsUrl: patch.url ?? config.url,
-      obsWsPassword: patch.password ?? config.password,
-      obsAutoSwitch: patch.autoSwitch ?? config.autoSwitch,
-      obsSceneWaiting: patch.scenes?.waiting ?? config.scenes.waiting,
-      obsSceneLive: patch.scenes?.live ?? config.scenes.live,
-      obsSceneReplay: patch.scenes?.replay ?? config.scenes.replay,
-      obsScenePost: patch.scenes?.post ?? config.scenes.post,
+    // Only what changed: sending the rest back would undo whatever another
+    // screen saved in the meantime.
+    const next: Partial<AppSettings> = {
+      obsWsEnabled: patch.enabled,
+      obsWsUrl: patch.url,
+      obsWsPassword: patch.password,
+      obsAutoSwitch: patch.autoSwitch,
+      obsSceneWaiting: patch.scenes?.waiting,
+      obsSceneLive: patch.scenes?.live,
+      obsSceneReplay: patch.scenes?.replay,
+      obsScenePost: patch.scenes?.post,
     };
     await setSettings(next);
-  }, [config]);
+  }, []);
 
   const disconnect = useCallback(async () => {
     if (clientRef.current) {

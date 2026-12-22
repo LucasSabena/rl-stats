@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ShareModal } from "@/components/share/ShareModal";
-import { buildCustomShareContext } from "@/lib/shareContext";
+import { metricCard, winRateCard } from "@/lib/share/build";
 import { useCustomBreakdown } from "@/hooks/useAnalytics";
 import { moodLabelKey } from "@/lib/moods";
 import type {
@@ -27,7 +27,6 @@ import type {
   DateRange,
   MatchTypeFilter,
   PlaylistFilter,
-  ShareContext,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +37,6 @@ interface CustomBuilderPanelProps {
   scope: DataScope;
   playerId: string | null;
   username: string;
-  friendsPresent: string[];
   dateLabel: string;
   dateRange?: DateRange;
 }
@@ -112,11 +110,10 @@ export const CustomBuilderPanel = memo(function CustomBuilderPanel({
   scope,
   playerId,
   username,
-  friendsPresent,
   dateLabel,
   dateRange,
 }: CustomBuilderPanelProps) {
-  const { t } = useTranslation(["analytics", "common", "mood"]);
+  const { t, i18n } = useTranslation(["analytics", "common", "mood", "share"]);
   const [dimension, setDimension] = useState<BreakdownDimension>("hour");
   const [metric, setMetric] = useState<BuilderMetric>("winRate");
   const [kind, setKind] = useState<ChartKind>("bars");
@@ -177,16 +174,31 @@ export const CustomBuilderPanel = memo(function CustomBuilderPanel({
     [data, dimension, t],
   );
 
-  const shareContext: ShareContext | null = useMemo(() => {
-    if (!data?.available || !data.buckets || data.buckets.length === 0) return null;
-    const top = [...data.buckets]
-      .sort((a, b) => b.played - a.played)
-      .slice(0, 4)
-      .map((b) => ({ label: displayLabel({ label: b.label }), played: b.played, winRate: b.winRate }));
-    const title = `${t(`analytics:builder.dimensions.${dimension}`)} · ${t(`analytics:builder.metrics.${metric}`)}`;
-    return buildCustomShareContext(title, top, friendsPresent, username, dateLabel);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, dimension, metric, friendsPresent, username, dateLabel, t]);
+  const shareCard = useMemo(() => {
+    if (!data?.available || chartData.length === 0) return null;
+    const who = { name: username, ids: new Set<string>() };
+    const title = t(`analytics:builder.dimensions.${dimension}`);
+    if (metric === "winRate") {
+      const buckets = chartData.map(({ label, played, winRate }) => ({ label, played, winRate }));
+      return winRateCard(
+        { slug: "analisis", title, buckets, minSample: data.minSample ?? 3 },
+        who,
+        dateLabel,
+        t,
+      );
+    }
+    return metricCard(
+      {
+        title,
+        metric: t(`analytics:builder.metrics.${metric}`),
+        rows: chartData.map((row) => ({ label: row.label, played: row.played, value: row[metric] })),
+      },
+      who,
+      dateLabel,
+      t,
+      i18n.language,
+    );
+  }, [data, chartData, dimension, metric, username, dateLabel, t, i18n.language]);
 
   const saveCurrent = () => {
     const name = configName.trim();
@@ -213,7 +225,7 @@ export const CustomBuilderPanel = memo(function CustomBuilderPanel({
           size="sm"
           leftIcon={Share2}
           onClick={() => setShareOpen(true)}
-          disabled={!shareContext}
+          disabled={!shareCard}
           aria-label={t("common:buttons.share")}
         />
       </div>
@@ -402,7 +414,7 @@ export const CustomBuilderPanel = memo(function CustomBuilderPanel({
       <ShareModal
         isOpen={shareOpen}
         onClose={() => setShareOpen(false)}
-        context={shareContext}
+        card={shareCard}
       />
     </Card>
   );

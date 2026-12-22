@@ -10,6 +10,7 @@ export * from "./api/live";
 export * from "./api/history";
 export * from "./api/analytics";
 export * from "./api/players";
+export * from "./api/recap";
 export * from "./api/settings";
 export * from "./api/cloud";
 export * from "./api/overlay";

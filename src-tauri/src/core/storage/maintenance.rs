@@ -72,6 +72,9 @@ pub fn apply_data_retention(pool: &DbPool, retention_days: i64) -> AppResult<usi
             serde_json::json!({ "guid": guid, "retention": retention_days }),
         )?;
     }
+    let settings = crate::core::settings::get_settings(pool).unwrap_or_default();
+    let identity = settings.local_identity_ids();
+    recap::archive_for_recap(&tx, &identity, &cutoff)?;
     tx.execute("DELETE FROM matches WHERE start_time < ?1", params![cutoff])
         .map_err(|e| AppError::StorageError(e.to_string()))?;
     // Players with no remaining matches are dead weight; friends keep theirs.
@@ -85,10 +88,8 @@ pub fn apply_data_retention(pool: &DbPool, retention_days: i64) -> AppResult<usi
     tx.commit()
         .map_err(|e| AppError::StorageError(e.to_string()))?;
 
-    let settings = crate::core::settings::get_settings(pool).unwrap_or_default();
     let names = identity_candidate_names(&settings);
-    if let Err(e) = rebuild_daily_rollups_for_identity(pool, &settings.local_identity_ids(), &names)
-    {
+    if let Err(e) = rebuild_daily_rollups_for_identity(pool, &identity, &names) {
         tracing::warn!(error = %e, "Failed to rebuild rollups after retention prune");
     }
 

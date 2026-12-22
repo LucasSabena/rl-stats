@@ -16,7 +16,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ShareModal } from "@/components/share/ShareModal";
-import { buildFatigueShareContext } from "@/lib/shareContext";
+import { fatigueCard } from "@/lib/share/build";
 import { useSessionCurve } from "@/hooks/useAnalytics";
 import type {
   AnalyticsPeriod,
@@ -24,7 +24,6 @@ import type {
   DateRange,
   MatchTypeFilter,
   PlaylistFilter,
-  ShareContext,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +34,6 @@ interface FatiguePanelProps {
   scope: DataScope;
   playerId: string | null;
   username: string;
-  friendsPresent: string[];
   dateLabel: string;
   dateRange?: DateRange;
 }
@@ -54,11 +52,10 @@ export const FatiguePanel = memo(function FatiguePanel({
   scope,
   playerId,
   username,
-  friendsPresent,
   dateLabel,
   dateRange,
 }: FatiguePanelProps) {
-  const { t } = useTranslation(["analytics", "common"]);
+  const { t } = useTranslation(["analytics", "common", "share"]);
   const [tab, setTab] = useState<"game" | "minutes">("game");
   const [shareOpen, setShareOpen] = useState(false);
 
@@ -68,20 +65,13 @@ export const FatiguePanel = memo(function FatiguePanel({
   );
   const { data: curve, isLoading, isError, refetch } = useSessionCurve(period, filters);
 
-  const shareContext: ShareContext | null = useMemo(() => {
-    if (!curve?.available || !curve.byGameNumber) return null;
-    return buildFatigueShareContext(
-      {
-        totalMatches: curve.totalMatches ?? 0,
-        byGameNumber: curve.byGameNumber,
-        breakpointGame: curve.breakpointGame,
-        breakpointMinute: curve.breakpointMinute,
-      },
-      friendsPresent,
-      username,
-      dateLabel,
-    );
-  }, [curve, friendsPresent, username, dateLabel]);
+  const shareCard = useMemo(
+    () =>
+      curve?.available
+        ? fatigueCard(curve, { name: username, ids: new Set() }, dateLabel, t)
+        : null,
+    [curve, username, dateLabel, t],
+  );
 
   if (isLoading) {
     return <Skeleton className="h-96 w-full rounded-lg" />;
@@ -148,7 +138,7 @@ export const FatiguePanel = memo(function FatiguePanel({
             size="sm"
             leftIcon={Share2}
             onClick={() => setShareOpen(true)}
-            disabled={!shareContext}
+            disabled={!shareCard}
             aria-label={t("common:buttons.share")}
           />
         </div>
@@ -273,7 +263,7 @@ export const FatiguePanel = memo(function FatiguePanel({
       <ShareModal
         isOpen={shareOpen}
         onClose={() => setShareOpen(false)}
-        context={shareContext}
+        card={shareCard}
       />
     </Card>
   );

@@ -2,15 +2,17 @@
   "pickerLabel": "Match mood",
   "editLabel": "Mood",
   "unrated": "Unrated",
-  "modal": {
-    "title": "How did this match feel?",
-    "description": "Log your mood to discover how it affects your performance.",
-    "skip": "Not now",
-    "error": "Could not save. Try again."
-  },
-  "toast": {
-    "saved": "Mood saved",
-    "savedMessage": "You will see it in the match detail."
+  "question": "How did that feel?",
+  "skip": "Not now",
+  "skipAll": "Skip all",
+  "error": "It wasn't saved. Try again.",
+  "waiting_one": "1 more match waiting",
+  "waiting_other": "{{count}} more matches waiting",
+  "result": {
+    "win": "You won {{score}}",
+    "loss": "You lost {{score}}",
+    "draw": "You drew {{score}}",
+    "unknown": "Your last match"
   },
   "options": {
     "very_happy": "Amazing",

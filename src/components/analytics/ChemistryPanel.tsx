@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ShareModal } from "@/components/share/ShareModal";
-import { buildChemistryShareContext } from "@/lib/shareContext";
+import { chemistryCard } from "@/lib/share/build";
 import { useTeammateStats } from "@/hooks/useAnalytics";
 import type {
   AnalyticsPeriod,
@@ -13,7 +13,6 @@ import type {
   DateRange,
   MatchTypeFilter,
   PlaylistFilter,
-  ShareContext,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +23,6 @@ interface ChemistryPanelProps {
   scope: DataScope;
   playerId: string | null;
   username: string;
-  friendsPresent: string[];
   dateLabel: string;
   dateRange?: DateRange;
 }
@@ -36,11 +34,10 @@ export const ChemistryPanel = memo(function ChemistryPanel({
   scope,
   playerId,
   username,
-  friendsPresent,
   dateLabel,
   dateRange,
 }: ChemistryPanelProps) {
-  const { t } = useTranslation(["analytics", "common"]);
+  const { t } = useTranslation(["analytics", "common", "share"]);
   const [shareOpen, setShareOpen] = useState(false);
 
   const filters = useMemo(
@@ -52,12 +49,13 @@ export const ChemistryPanel = memo(function ChemistryPanel({
 
   const teammates = useMemo(() => (data?.teammates ?? []).slice(0, 8), [data]);
 
-  const shareContext: ShareContext | null = useMemo(() => {
-    if (!data?.available || teammates.length === 0) return null;
-    const eligible = teammates.filter((m) => m.played >= minSample);
-    const best = eligible.length > 0 ? eligible.reduce((a, b) => (b.winRate > a.winRate ? b : a)) : teammates[0];
-    return buildChemistryShareContext(best, data.teammates?.length ?? 0, friendsPresent, username, dateLabel);
-  }, [data, teammates, minSample, friendsPresent, username, dateLabel]);
+  const shareCard = useMemo(
+    () =>
+      data?.available
+        ? chemistryCard(teammates, minSample, { name: username, ids: new Set() }, dateLabel, t)
+        : null,
+    [data, teammates, minSample, username, dateLabel, t],
+  );
 
   if (isLoading) {
     return <Skeleton className="h-64 w-full rounded-lg" />;
@@ -90,7 +88,7 @@ export const ChemistryPanel = memo(function ChemistryPanel({
           size="sm"
           leftIcon={Share2}
           onClick={() => setShareOpen(true)}
-          disabled={!shareContext}
+          disabled={!shareCard}
           aria-label={t("common:buttons.share")}
         />
       </div>
@@ -167,7 +165,7 @@ export const ChemistryPanel = memo(function ChemistryPanel({
       <ShareModal
         isOpen={shareOpen}
         onClose={() => setShareOpen(false)}
-        context={shareContext}
+        card={shareCard}
       />
     </Card>
   );

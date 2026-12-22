@@ -1,13 +1,14 @@
 import { useTranslation } from "react-i18next";
-import { moodIcon, moodLabelKey, moodTone } from "@/lib/moods";
+import { MoodFace } from "@/components/mood/MoodFace";
+import { moodLabelKey } from "@/lib/moods";
 
 export function MoodGlyph({ mood }: { mood?: string | null }) {
-  const { t } = useTranslation(['mood']);
-  const Icon = moodIcon(mood);
+  const { t } = useTranslation("mood");
   if (!mood) return null;
+  const label = t(moodLabelKey(mood));
   return (
-    <span title={t(moodLabelKey(mood))}>
-      <Icon size={13} className={moodTone(mood)} aria-label={t(moodLabelKey(mood))} />
+    <span title={label}>
+      <MoodFace mood={mood} size={15} label={label} />
     </span>
   );
 }

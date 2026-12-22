@@ -27,71 +27,72 @@ pub async fn create_overlay_window(
         crate::core::settings::get_settings(pool).unwrap_or_default()
     };
 
-    // If already exists, just show and update it.
-    // NOTE: intentionally no `set_focus()` here — stealing focus from a
-    // fullscreen game causes alt-tab-like hitches. Re-asserting
-    // `always_on_top` is enough to restore TOPMOST z-order when Rocket
-    // League was relaunched from another launcher (Steam <-> Epic) while
-    // the window was only hidden.
-    if let Some(win) = app.get_webview_window(OVERLAY_LABEL) {
-        apply_overlay_settings(&win, &app_settings)?;
-        bring_overlay_to_front(&win);
+    show_overlay_window(&app, &app_settings)?;
+    Ok(build_state(&app_settings, true))
+}
 
-        return Ok(build_state(&app_settings, true));
-    }
+/// Show the overlay, creating the window the first time.
+///
+/// Single entry point for the command and the process watcher. It never calls
+/// `set_focus()`: stealing focus from a fullscreen game causes alt-tab-like
+/// hitches, and re-asserting TOPMOST is enough to restore the z-order when
+/// Rocket League was relaunched while the overlay was hidden.
+pub fn show_overlay_window(app: &tauri::AppHandle, settings: &AppSettings) -> Result<(), String> {
+    let win = match app.get_webview_window(OVERLAY_LABEL) {
+        Some(win) => win,
+        None => build_overlay_window(app, settings)?,
+    };
+    apply_overlay_settings(&win, settings)?;
+    bring_overlay_to_front(&win);
+    Ok(())
+}
 
-    let url = WebviewUrl::App("index.html".into());
+fn build_overlay_window(
+    app: &tauri::AppHandle,
+    settings: &AppSettings,
+) -> Result<tauri::WebviewWindow, String> {
+    let builder =
+        WebviewWindowBuilder::new(app, OVERLAY_LABEL, WebviewUrl::App("index.html".into()))
+            .title("RL Overlay")
+            .inner_size(
+                f64::from(settings.overlay_width),
+                f64::from(settings.overlay_height),
+            )
+            .position(
+                f64::from(settings.overlay_position_x),
+                f64::from(settings.overlay_position_y),
+            )
+            .decorations(false)
+            // `show()` activates the window unless it was built unfocused,
+            // which pulled the player out of the game when the overlay came
+            // back.
+            .focused(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .resizable(false)
+            .minimizable(false)
+            .maximizable(false)
+            .shadow(false)
+            .visible_on_all_workspaces(true);
 
     #[cfg(target_os = "windows")]
-    let builder = WebviewWindowBuilder::new(&app, OVERLAY_LABEL, url)
-        .title("RL Overlay")
-        .inner_size(
-            app_settings.overlay_width as f64,
-            app_settings.overlay_height as f64,
-        )
-        .position(
-            app_settings.overlay_position_x as f64,
-            app_settings.overlay_position_y as f64,
-        )
-        .transparent(true)
-        .decorations(false)
-        .always_on_top(true)
-        .skip_taskbar(true)
-        .resizable(false)
-        .minimizable(false)
-        .maximizable(false)
-        .shadow(false)
-        .visible_on_all_workspaces(true);
-
-    #[cfg(not(target_os = "windows"))]
-    let builder = WebviewWindowBuilder::new(&app, OVERLAY_LABEL, url)
-        .title("RL Overlay")
-        .inner_size(
-            app_settings.overlay_width as f64,
-            app_settings.overlay_height as f64,
-        )
-        .position(
-            app_settings.overlay_position_x as f64,
-            app_settings.overlay_position_y as f64,
-        )
-        .decorations(false)
-        .always_on_top(true)
-        .skip_taskbar(true)
-        .resizable(false)
-        .minimizable(false)
-        .maximizable(false)
-        .shadow(false)
-        .visible_on_all_workspaces(true);
+    let builder = builder.transparent(true);
 
     let win = builder
         .build()
-        .map_err(|e| format!("Failed to create overlay window: {}", e))?;
+        .map_err(|e| format!("Failed to create overlay window: {e}"))?;
 
-    apply_overlay_settings(&win, &app_settings)?;
-
-    bring_overlay_to_front(&win);
-
-    Ok(build_state(&app_settings, true))
+    // The builder takes logical units but the stored geometry is physical, so
+    // on a scaled display the overlay reopened somewhere else.
+    let _ = win.set_position(tauri::PhysicalPosition::new(
+        settings.overlay_position_x,
+        settings.overlay_position_y,
+    ));
+    let _ = win.set_size(tauri::PhysicalSize::new(
+        settings.overlay_width.max(1) as u32,
+        settings.overlay_height.max(1) as u32,
+    ));
+    Ok(win)
 }
 
 /// Hide the overlay window without destroying its WebView.
@@ -307,12 +308,10 @@ pub async fn set_overlay_interactive(
             .map_err(|e| e.to_string())?;
         let _ = win.emit("overlay-interactive-mode", true);
 
-        let win_clone = win.clone();
         tokio::spawn(async move {
             tokio::time::sleep(tokio::time::Duration::from_secs(duration_secs)).await;
-            if win_clone.is_visible().unwrap_or(false) {
-                let _ = win_clone.set_ignore_cursor_events(true);
-                let _ = win_clone.emit("overlay-interactive-mode", false);
+            if win.is_visible().unwrap_or(false) {
+                finish_overlay_interaction(&win);
             }
         });
     }
@@ -321,6 +320,29 @@ pub async fn set_overlay_interactive(
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
+
+/// End the reposition window: keep the spot the user dragged the overlay to
+/// (it used to be forgotten on the next launch) and go back to the stored
+/// click-through setting instead of forcing it on.
+fn finish_overlay_interaction(win: &tauri::WebviewWindow) {
+    let pool = win.state::<crate::AppState>().db_pool.clone();
+    let clickthrough = match crate::core::settings::get_settings(&pool) {
+        Ok(mut settings) => {
+            if let Ok(position) = win.outer_position() {
+                settings.overlay_position_x = position.x;
+                settings.overlay_position_y = position.y;
+                if let Err(e) = crate::core::settings::set_settings(&pool, &settings) {
+                    tracing::warn!(error = %e, "Failed to save the overlay position");
+                }
+            }
+            settings.overlay_clickthrough
+        }
+        Err(_) => true,
+    };
+    let _ = win.set_ignore_cursor_events(clickthrough);
+    let _ = win.emit("overlay-interactive-mode", !clickthrough);
+    let _ = win.app_handle().emit("overlay-position-saved", ());
+}
 
 /// Show the overlay and re-assert TOPMOST without stealing keyboard focus.
 ///

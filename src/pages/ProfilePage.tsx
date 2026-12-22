@@ -21,12 +21,14 @@ import {
 } from "@/hooks/useUserPresets";
 import { User, Plus, Upload, RefreshCw, AlertTriangle } from "lucide-react";
 import { useUIStore } from "@/stores/uiStore";
-import type { UserPreset, UserPresetInput, ShareContext, ShareStat } from "@/lib/types";
+import { configCard } from "@/lib/share/build";
+import type { ShareCard } from "@/lib/share/model";
+import type { UserPreset, UserPresetInput } from "@/lib/types";
 
 type TabValue = "profile" | "configs";
 
 export function ProfilePage() {
-  const { t, i18n } = useTranslation(["profiles", "presets", "common"]);
+  const { t, i18n } = useTranslation(["profiles", "presets", "common", "share"]);
   // Cached tracker data only; nothing re-fetches it now that the API key
   // can no longer be obtained.
   const { data: profile } = useTrackerProfile();
@@ -55,8 +57,7 @@ export function ProfilePage() {
   const [isCreating, setIsCreating] = useState(false);
   const [presetToDelete, setPresetToDelete] = useState<UserPreset | null>(null);
 
-  const [shareContext, setShareContext] = useState<ShareContext | null>(null);
-  const [shareOpen, setShareOpen] = useState(false);
+  const [shareCard, setShareCard] = useState<ShareCard | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -105,48 +106,8 @@ export function ProfilePage() {
   }, [presetToDelete, deletePreset, addToast, t]);
 
   const handleShare = useCallback(
-    (preset: UserPreset) => {
-      const stats: ShareStat[] = [];
-      if (preset.camera) {
-        stats.push({ label: t("presets:fields.fov"), value: String(preset.camera.fov) });
-        stats.push({ label: t("presets:fields.height"), value: String(preset.camera.height) });
-        stats.push({ label: t("presets:fields.distance"), value: String(preset.camera.distance) });
-        stats.push({ label: t("presets:fields.stiffness"), value: String(preset.camera.stiffness) });
-        stats.push({ label: t("presets:fields.swivelSpeed"), value: String(preset.camera.swivelSpeed) });
-        stats.push({ label: t("presets:fields.transitionSpeed"), value: String(preset.camera.transitionSpeed) });
-        stats.push({ label: t("presets:fields.ballCam"), value: preset.camera.ballCamera });
-        stats.push({ label: t("presets:fields.cameraShake"), value: preset.camera.cameraShake });
-      }
-      if (preset.deadzone) {
-        stats.push({ label: t("presets:fields.deadzoneShape"), value: preset.deadzone.deadzoneShape });
-        stats.push({ label: t("presets:fields.deadzone"), value: String(preset.deadzone.deadzone) });
-        stats.push({ label: t("presets:fields.dodgeDeadzone"), value: String(preset.deadzone.dodgeDeadzone) });
-        stats.push({ label: t("presets:fields.aerialSensitivity"), value: String(preset.deadzone.aerialSensitivity) });
-        stats.push({ label: t("presets:fields.steeringSensitivity"), value: String(preset.deadzone.steeringSensitivity) });
-      }
-      if (preset.controls) {
-        stats.push({ label: t("presets:fields.powerslide"), value: preset.controls.powerslide });
-        stats.push({ label: t("presets:fields.boost"), value: preset.controls.boost });
-        stats.push({ label: t("presets:fields.airRollLeft"), value: preset.controls.airRollLeft });
-        stats.push({ label: t("presets:fields.airRollRight"), value: preset.controls.airRollRight });
-      }
-      if (preset.hardware) {
-        stats.push({ label: t("presets:fields.controller"), value: preset.hardware.controller });
-        stats.push({ label: t("presets:fields.monitor"), value: preset.hardware.monitor });
-        stats.push({ label: t("presets:fields.headset"), value: preset.hardware.headset });
-      }
-
-      const ctx: ShareContext = {
-        type: "config",
-        title: preset.name,
-        subtitle: preset.description || undefined,
-        stats,
-        dateLabel: new Date().toLocaleDateString(i18n.language || "es", { dateStyle: "long" }),
-      };
-      setShareContext(ctx);
-      setShareOpen(true);
-    },
-    [i18n.language, t]
+    (preset: UserPreset) => setShareCard(configCard(preset, t, i18n.language)),
+    [i18n.language, t],
   );
 
   const handleExport = useCallback(
@@ -313,7 +274,7 @@ export function ProfilePage() {
         </TabsContent>
       </Tabs>
 
-      <ShareModal isOpen={shareOpen} onClose={() => setShareOpen(false)} context={shareContext} />
+      <ShareModal isOpen={shareCard !== null} onClose={() => setShareCard(null)} card={shareCard} />
 
       <Modal
         isOpen={!!presetToDelete}

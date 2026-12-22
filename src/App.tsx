@@ -13,12 +13,14 @@ import i18n from "@/i18n";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { AccountMismatchDialog } from "@/components/AccountMismatchDialog";
-import { MatchMoodModal } from "@/components/mood/MatchMoodModal";
+import { useLanguageSetting } from "@/hooks/useLanguageSetting";
+import { useMoodInboxEvents } from "@/components/mood/MoodInbox";
 import { SessionSummaryModal } from "@/components/analytics/SessionSummaryModal";
 import { CommandPaletteHost } from "@/components/CommandPaletteHost";
 import { GlobalShortcuts } from "@/components/GlobalShortcuts";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PromptHost } from "@/components/prompt/PromptHost";
+import { RecapGate } from "@/recap/RecapGate";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { CURRENT_ONBOARDING_VERSION } from "@/stores/settingsStore";
 import { useAutoUpdateCheck } from "@/hooks/useAutoUpdateCheck";
@@ -95,6 +97,11 @@ const RecordsPage = lazy(() =>
     default: module.RecordsPage,
   })),
 );
+const RecapPage = lazy(() =>
+  import("@/pages/RecapPage").then((module) => ({
+    default: module.RecapPage,
+  })),
+);
 const StudioPage = lazy(() =>
   import("@/pages/StudioPage").then((module) => ({
     default: module.StudioPage,
@@ -135,6 +142,8 @@ function AppFallback({ transparent = false }: { transparent?: boolean }) {
 function MainWindowHooks() {
   useAutoUpdateCheck();
   useCloudAutoSync();
+  useMoodInboxEvents();
+  useLanguageSetting();
   const queryClient = useQueryClient();
 
   // The backend fills missing per-match MMR after persistence; refresh the
@@ -290,6 +299,7 @@ function AppContent() {
               <Route path="/sessions" element={<SessionsPage />} />
               <Route path="/sessions/:sessionId" element={<SessionDetailPage />} />
               <Route path="/records" element={<RecordsPage />} />
+              <Route path="/recap" element={<RecapPage />} />
               <Route path="/studio" element={<StudioPage />} />
               <Route path="/broadcast" element={<BroadcastPage />} />
               <Route path="/profile" element={<ProfilePage />} />
@@ -312,9 +322,9 @@ function AppContent() {
         )}
 
         <AccountMismatchDialog />
-        <MatchMoodModal />
         <SessionSummaryModal />
         <CommandPaletteHost />
+        <RecapGate canOpen={hasCompletedOnboarding} />
       </>
     </BrowserRouter>
   );

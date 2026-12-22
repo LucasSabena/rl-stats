@@ -1,7 +1,7 @@
 {
   "setup": {
     "title": "Tracker Network",
-    "description": "Vincula tu perfil de tracker.network para ver MMR, rangos y estadisticas.",
+    "description": "Vinculá tu perfil de tracker.network para ver MMR, rangos y estadísticas.",
     "connected": "Conectado",
     "error": "Error",
     "profileUrlLabel": "Link del perfil",
@@ -20,16 +20,16 @@
     "step1": "Anda a {{link}}",
     "step2": "Hace clic en {{strong}}",
     "step2Strong": "Create an app",
-    "step3": "Completa nombre, descripcion y URL del proyecto",
+    "step3": "Completa nombre, descripción y URL del proyecto",
     "step4": "Copia la API Key generada",
-    "step5": "{{strong}} si la app aparece como \"not approved\", editala y envia para aprobacion (es gratuito para proyectos hobby/open-source)",
+    "step5": "{{strong}} si la app aparece como \"not approved\", editala y envia para aprobación (es gratuito para proyectos hobby/open-source)",
     "step5Strong": "Importante:",
     "orManual": "o completa manual",
     "platformLabel": "Plataforma",
     "usernameLabel": "Usuario",
     "usernamePlaceholder": "Nombre exacto en el juego",
-    "connectionError": "Error de conexion",
-    "successMessage": "Perfil vinculado. Tus rangos ya estan en la pagina de Perfil.",
+    "connectionError": "Error de conexión",
+    "successMessage": "Perfil vinculado. Tus rangos ya están en la página de Perfil.",
     "searching": "Buscando...",
     "connect": "Conectar",
     "save": "Guardar",
@@ -61,7 +61,7 @@
     "matchesShort": "{{count}} part."
   },
   "career": {
-    "noStats": "Sin estadisticas de carrera disponibles.",
+    "noStats": "Sin estadísticas de carrera disponibles.",
     "wins": "Wins",
     "goals": "Goles",
     "mvps": "MVPs",

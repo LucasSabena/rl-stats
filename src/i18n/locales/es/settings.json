@@ -1,56 +1,32 @@
 {
   "pageTitle": "Configuración",
-  "pageDescription": "Personaliza tu experiencia de RL Stats",
-  "pageSections": {
-    "profiles": "Perfiles",
-    "streamingOBS": "Streaming OBS",
-    "overlayInGame": "Overlay in-game",
-    "general": "General",
-    "game": "Juego",
-    "trackerNetwork": "Tracker Network",
-    "data": "Datos",
-    "updates": "Actualizaciones",
-    "gameConfig": "Configuración de juego",
-    "overlay": "Overlay",
-    "streaming": "Streaming",
-    "cloudSync": "Cloud Sync"
-  },
-  "sections": {
-    "rocketLeague": "Rocket League",
-    "system": "Sistema"
-  },
   "training": {
-    "title": "Entrenamientos",
-    "description": "Registrá el tiempo que pasás en el modo entrenamiento (Free Play) del juego.",
-    "enabled": "Trackear entrenamientos",
-    "enabledHint": "Cuando está activado, cada sesión de entrenamiento se guarda con su duración y aparece en Análisis e Historial."
+    "title": "Entrenamientos"
   },
   "fields": {
     "playerName": "Nombre dentro del juego",
     "playerNamePlaceholder": "Ej: Si Locura",
-    "playerNameHelper": "Lo usamos para identificarte la primera vez y guardar tu `PrimaryId` automaticamente.",
-    "installPath": "Rutas de instalacion",
+    "playerNameHelper": "Lo usamos para identificarte la primera vez y guardar tu `PrimaryId` automáticamente.",
+    "installPath": "Rutas de instalación",
     "installPathPlaceholder": "Agregar ruta manualmente...",
     "detectPath": "Buscar",
     "addPath": "Agregar",
     "removePath": "Quitar ruta",
-    "noPaths": "Todavia no hay rutas configuradas. Presiona Buscar para detectar todas las instalaciones (Steam y Epic Games) automaticamente.",
-    "installPathsHelper": "Se detectan automaticamente todas las instalaciones. Podés agregar rutas manuales si el juego esta en un lugar poco comun.",
+    "noPaths": "Todavía no hay rutas configuradas. Presioná Buscar para detectar todas las instalaciones (Steam y Epic Games) automáticamente.",
+    "installPathsHelper": "Se detectan automáticamente todas las instalaciones. Podés agregar rutas manuales si el juego está en un lugar poco común.",
     "activePlatform": "Activa",
     "platform": "Plataforma",
-    "platformAutoDetect": "Detectar automaticamente",
-    "platformHelper": "La plataforma en uso se detecta automaticamente segun el juego lanzado (Steam o Epic Games).",
+    "platformAutoDetect": "Detectar automáticamente",
+    "platformHelper": "La plataforma en uso se detecta automáticamente según el juego lanzado (Steam o Epic Games).",
     "defaultMatchType": "Tipo de partida por defecto",
     "autoStart": "Iniciar con Windows",
     "autoStartDescription": "Arrancar RL Stats al encender el equipo",
     "sessionGap": "Brecha entre sesiones (minutos)",
-    "sessionGapHelper": "Minutos entre partidas para considerarlas la misma sesion (5-120, por defecto 30).",
+    "sessionGapHelper": "Minutos entre partidas para considerarlas la misma sesión (5-120, por defecto 30).",
     "kickoffGoalThreshold": "Segundos para gol de saque",
     "kickoffGoalThresholdHelper": "Segundos tras el saque para considerar un gol como gol de saque (1-20, por defecto 7)."
   },
   "manualMmr": {
-    "title": "MMR manual",
-    "description": "Cargá tu MMR real por modo cuando la detección automática falle o muestre un valor incorrecto. Se usa como referencia confiable para tu rango.",
     "playlist": "Modo",
     "mmr": "MMR",
     "save": "Guardar MMR",
@@ -80,58 +56,11 @@
     "tournament": "Torneo",
     "other": "Otro"
   },
-  "buttons": {
-    "saveSettings": "Guardar ajustes"
-  },
-  "toasts": {
-    "saved": {
-      "title": "Ajustes guardados",
-      "message": "Los cambios se aplicaron correctamente."
-    },
-    "saveError": {
-      "title": "Error al guardar",
-      "message": "No se pudieron guardar los ajustes."
-    },
-    "installFound": {
-      "title": "Instalaciones encontradas",
-      "message": "{{platform}}: {{path}}"
-    },
-    "notFound": {
-      "title": "No encontrado",
-      "message": "No se detectó Rocket League. Verificá que esté instalado."
-    },
-    "detectError": {
-      "title": "Error",
-      "message": "Error al detectar la ruta."
-    }
-  },
   "errors": {
     "loadingTitle": "Error cargando ajustes",
     "loadingMessage": "No se pudieron cargar los ajustes."
   },
-  "ini": {
-    "title": "Configurar Stats API",
-    "description": "Activa automaticamente la API de estadisticas de Rocket League editando el archivo de configuracion del juego.",
-    "port": "Puerto",
-    "enable": "Habilitar Stats API",
-    "configureButton": "Configurar RL.ini",
-    "errors": {
-      "noRlPath": "Primero configura la ruta de Rocket League en Ajustes."
-    },
-    "toasts": {
-      "applied": {
-        "title": "Configuración aplicada",
-        "message": "El archivo RL se ha configurado en el puerto {{port}} para {{count}} instalación(es)."
-      },
-      "error": {
-        "title": "Error",
-        "message": "No se pudo configurar el archivo RL."
-      },
-      "restartRequired": "Reiniciá Rocket League y RL Stats para que el nuevo puerto tenga efecto."
-    }
-  },
   "data": {
-    "title": "Almacenamiento",
     "statsTemplate": "{{totalMatches}} partidas · {{size}} MB",
     "loading": "Cargando...",
     "statsError": "No se pudieron cargar los datos de almacenamiento.",
@@ -151,13 +80,7 @@
     "deleteError": "Error al eliminar datos",
     "cancel": "Cancelar",
     "importSuccessMessage": "Archivo: {{file}}",
-    "retention": "Retención de datos",
-    "retentionHint": "Ninguna partida se elimina automáticamente. Si la activás, cada borrado pide una confirmación doble y crea una copia de seguridad antes.",
     "retentionUnit": "días",
-    "retentionZero": "Usá 0 para conservar todo el historial.",
-    "retentionSaved": "Retención actualizada",
-    "retentionSavedMessage": "Se eliminaron {{deleted}} partidos; se conservarán los últimos {{days}} días.",
-    "retentionUnlimited": "El historial se conservará completo.",
     "retentionError": "No se pudo guardar la retención",
     "pull": "Bajar cambios",
     "pullSuccess": "Cambios descargados",
@@ -173,10 +96,6 @@
     "pullError": "No se pudieron descargar los cambios",
     "dataDeletedCloud": "También se borraron las copias en la nube.",
     "dataDeletedLocalOnly": "Se borraron los datos locales; la copia en la nube no pudo eliminarse.",
-    "retentionConfirmTitle": "Eliminar partidas antiguas",
-    "retentionConfirmDescription": "Esta acción borra historial de forma permanente.",
-    "retentionConfirmAction": "Eliminar y guardar",
-    "retentionConfirmWarning": "Se eliminarán TODAS las partidas con más de {{days}} días de antigüedad, también en la nube la próxima vez que sincronices. Se creó una copia de seguridad automática por si necesitás revertirlo.",
     "backups": "Copias de seguridad",
     "backupsHint": "Copias automáticas de la base de datos (una por día, se conservan las últimas 5).",
     "backupsEmpty": "Todavía no hay copias de seguridad.",
@@ -188,9 +107,7 @@
     "restoreConfirmDescription": "Reemplaza la base de datos actual por la copia elegida.",
     "restoreConfirmAction": "Restaurar y reiniciar",
     "restoreConfirmWarning": "Se reemplazará el historial del perfil actual por la copia \"{{name}}\". La base actual se guarda como copia pre-restore, así que podés deshacerlo restaurándola.",
-    "retentionBlockedBadge": "Bloqueada: no se elimina nada",
-    "retentionActiveBadge": "Activa ({{days}} días) — nunca borra sola",
-    "retentionSetupButton": "Borrar partidas antiguas…",
+    "retentionSetupButton": "Elegir cuáles…",
     "retentionSetupTitle": "Paso 1 de 2 · Elegí el límite",
     "retentionSetupDescription": "Vas a ver cuántas partidas se eliminarían antes de confirmar.",
     "retentionContinue": "Continuar",
@@ -203,8 +120,6 @@
     "retentionFinalDescription": "Esta es la última confirmación.",
     "retentionFinalAction": "Eliminar {{count}} partidas",
     "retentionFinalWarning": "Se eliminarán definitivamente {{count}} partidas con más de {{days}} días de antigüedad. Se creó una copia de seguridad antes de hacerlo y podés restaurarla desde esta misma página.",
-    "retentionDisabled": "Retención desactivada",
-    "retentionDisabledMessage": "No se eliminará ninguna partida.",
     "retentionApplied": "Partidas eliminadas",
     "retentionAppliedMessage": "Se eliminaron {{deleted}} partidas; se conservan las de los últimos {{days}} días.",
     "backupPlayer": "Cuenta: {{name}}",
@@ -213,70 +128,18 @@
   },
   "update": {
     "title": "Actualizaciones",
-    "unknownVersion": "desconocida",
-    "installedVersion": "Version instalada: {{version}}",
-    "loadingVersion": "Cargando version...",
     "downloading": "Descargando {{progress}}%",
-    "searching": "Buscando...",
-    "checkButton": "Buscar",
-    "versionAvailable": "{{version}} disponible",
-    "retryDownload": "Reintentar descarga",
-    "errorTitle": "Error al buscar actualizaciones",
-    "commonCauses": "Causas comunes: no hay release publicado en GitHub, estas en modo desarrollo, o falta el archivo latest.json en el release.",
-    "toasts": {
-      "installed": "Actualizacion instalada. Reiniciando...",
-      "available": {
-        "title": "Actualizacion disponible: {{version}}",
-        "message": "Ve a Ajustes > Actualizaciones para instalarla."
-      },
-      "upToDate": "Estas en la ultima version",
-      "downloadError": {
-        "title": "Error al actualizar"
-      },
-      "checkError": {
-        "title": "Error buscando actualizaciones"
-      },
-      "downloadCancelled": "Descarga cancelada"
-    },
     "errors": {
       "invalidSignature": "Firma invalida. Verifica que TAURI_SIGNING_PRIVATE_KEY este configurado en CI.",
-      "updateNotFound": "No se encontro el archivo de actualizacion. Probablemente no se genero el latest.json correctamente.",
-      "connection": "Error de conexion. Verifica tu acceso a internet.",
+      "updateNotFound": "No se encontró el archivo de actualización. Probablemente no se generó el latest.json correctamente.",
+      "connection": "Error de conexión. Verificá tu acceso a internet.",
       "signatureMismatch": "Error de firma. La clave publica en tauri.conf.json podria no coincidir.",
-      "latestJsonNotFound": "No se encontro latest.json. Asegurate de haber ejecutado el release de CI.",
-      "connectionWithDetail": "Error de conexion. Verifica tu acceso a internet.\nDetalle: {{detail}}"
+      "latestJsonNotFound": "No se encontró latest.json. Asegurate de haber ejecutado el release de CI.",
+      "connectionWithDetail": "Error de conexión. Verificá tu acceso a internet.\nDetalle: {{detail}}"
     },
-    "download": "Descargar e instalar",
     "installing": "Instalando…"
   },
-  "prompt": {
-    "title": "Pregunta sobre el juego",
-    "description": "Al terminar cada partido, muestra la pregunta de ánimo encima del juego, controlable con mando, teclado o ratón.",
-    "moodEnabled": "Preguntar cómo te sentiste",
-    "moodEnabledHint": "Desactivalo para no ver nunca la pregunta de ánimo al terminar un partido.",
-    "enabled": "Mostrar sobre el juego",
-    "enabledHint": "Toma el foco al terminar el partido. En pantalla completa exclusiva esto minimiza el juego un momento.",
-    "onlyWhenRunning": "Solo si el juego sigue abierto",
-    "onlyWhenRunningHint": "No molestar si ya cerraste el juego.",
-    "timeout": "Cerrar solo después de (segundos)",
-    "timeoutHint": "Si no respondés, la pregunta se cierra sola sin guardar (también la de la app)."
-  },
-  "language": {
-    "label": "Idioma"
-  },
-  "smartDetection": {
-    "title": "Detección inteligente de perfil",
-    "description": "Detecta cambios de cuenta de Rocket League y mantiene las estadísticas en el perfil correcto.",
-    "warnLabel": "Avisar si el perfil no coincide",
-    "warnDescription": "Muestra una advertencia cuando la cuenta detectada pertenece a otro perfil.",
-    "autoSwitchLabel": "Cambiar automáticamente si coincide exacto",
-    "autoSwitchDescription": "Cuando la cuenta detectada coincide exactamente con otro perfil, cambia de perfil y reinicia automáticamente.",
-    "autoSyncLabel": "Sincronizar automáticamente tras cada partida",
-    "autoSyncDescription": "Si iniciaste sesión con Cloud Sync activado, sube los cambios pendientes después de cada partida."
-  },
   "tour": {
-    "title": "Recorrido interactivo",
-    "description": "Volvé a recorrer las áreas principales y revisá la detección del juego y tu cuenta.",
     "start": "Iniciar guía"
   },
   "cloud": {
@@ -371,62 +234,7 @@
       "autoSyncFailed": "No se pudieron subir los datos de la partida."
     }
   },
-  "mmrSources": {
-    "title": "Fuentes de MMR",
-    "description": "Scraper local con navegador integrado (sin cuenta, sin API key, sin riesgo de ban).",
-    "never": "nunca",
-    "noData": "Sin datos",
-    "ok": "Funcionando",
-    "error": "Con errores",
-    "disabled": "Desactivado",
-    "enableLabel": "Usar el scraper local como proveedor primario de MMR",
-    "providerTitle": "RLStats.net (WebView integrado)",
-    "primaryProvider": "proveedor primario",
-    "lastAttempt": "Último intento: {{timestamp}}",
-    "lastOk": "Último OK: {{timestamp}}",
-    "latency": "Latencia: {{latency}}",
-    "okFailures": "OK / fallos: {{ok}} / {{failures}}",
-    "testing": "Consultando…",
-    "testNow": "Probar ahora",
-    "howItWorks": {
-      "title": "Cómo funciona",
-      "description1": "El scraper navega rlstats.net en una ventana oculta, resuelve el challenge de Cloudflare como un navegador real y extrae los MMR de todos los playlists. Se cachea por 30 minutos y se hace una sola consulta por jugador y partida.",
-      "description2": "RapidAPI y Parse.bot siguen disponibles como proveedores opcionales si configurás credenciales; Tracker Network quedó deshabilitado porque ya no emite API keys para Rocket League."
-    }
-  },
-  "rapidApi": {
-    "title": "RapidAPI Rocket League",
-    "description": "Proveedor comercial recomendado para ranks/MMR cuando no alcanza con caché local.",
-    "active": "Activo",
-    "disabled": "Desactivado",
-    "enableLabel": "Usar RapidAPI como proveedor primario de MMR",
-    "apiKeyLabel": "API Key de RapidAPI",
-    "apiKeyPlaceholder": "Pegá tu X-RapidAPI-Key",
-    "showKey": "Mostrar key",
-    "hideKey": "Ocultar key",
-    "notes": {
-      "title": "Notas de integración",
-      "freePlan": "Plan free detectado: 5 player endpoints por día. No sirve para uso real del live MMR.",
-      "proPlan": "Plan Pro detectado: 1000 player endpoints por día y 10 req/s.",
-      "priority": "La app lo usa antes que Tracker, pero sigue priorizando la estimación local para tu propio jugador."
-    },
-    "saving": "Guardando…",
-    "save": "Guardar RapidAPI"
-  },
   "parseBot": {
-    "title": "Parse.bot",
-    "description": "Scraper configurable con bypass anti-bot. Ideal cuando RLStats o Tracker están detrás de Cloudflare.",
-    "active": "Activo",
-    "disabled": "Desactivado",
-    "enableLabel": "Usar Parse.bot como proveedor de MMR (después de Tracker)",
-    "apiKeyLabel": "API Key de Parse.bot",
-    "apiKeyPlaceholder": "pmx_tu_api_key_aqui",
-    "showKey": "Mostrar key",
-    "hideKey": "Ocultar key",
-    "scraperIdLabel": "Scraper ID",
-    "scraperIdPlaceholder": "scraper-abc123",
-    "endpointLabel": "Endpoint",
-    "endpointPlaceholder": "get_profile",
     "howTo": {
       "title": "Cómo configurar Parse.bot",
       "step1": "1. Creá una cuenta en parse.bot (plan free: 200 créditos, sin tarjeta).",
@@ -434,12 +242,9 @@
       "step3": "3. Copiá el Scraper ID y el nombre del endpoint desde el dashboard de parse.bot.",
       "step4": "4. Generá una API key en Settings > API Keys y pegala acá.",
       "note": "Cada usuario usa su propia cuenta y créditos. La app envía platform e identifier al scraper."
-    },
-    "saving": "Guardando…",
-    "save": "Guardar Parse.bot"
+    }
   },
   "diagnostics": {
-    "title": "Diagnóstico",
     "description": "Logs locales para reportar problemas. Se conservan los últimos 7 días.",
     "openFolder": "Abrir carpeta de logs",
     "copy": "Copiar diagnóstico",
@@ -449,5 +254,420 @@
     "openError": "No se pudo abrir la carpeta de logs",
     "copyError": "No se pudo copiar el diagnóstico",
     "downloadError": "No se pudieron descargar los logs"
+  },
+  "form": {
+    "nav": {
+      "game": "Cuenta y juego",
+      "matches": "Partidas",
+      "mood": "Después del partido",
+      "overlay": "Overlay en el juego",
+      "streaming": "Streaming",
+      "mmr": "MMR y rangos",
+      "profiles": "Perfiles",
+      "cloud": "Nube",
+      "data": "Datos",
+      "app": "Aplicación"
+    },
+    "search": {
+      "placeholder": "Buscar un ajuste",
+      "empty": "Ningún ajuste coincide."
+    },
+    "save": {
+      "clean": "Todo guardado",
+      "dirty_one": "{{count}} cambio sin guardar",
+      "dirty_other": "{{count}} cambios sin guardar",
+      "invalid_one": "Hay un valor para corregir",
+      "invalid_other": "Hay {{count}} valores para corregir",
+      "discard": "Descartar",
+      "save": "Guardar cambios",
+      "saved": "Cambios guardados",
+      "error": "No se pudieron guardar los cambios",
+      "unsavedMark": "Sin guardar",
+      "leftTitle": "Quedaron cambios sin guardar",
+      "leftMessage": "Siguen en Configuración hasta que los guardes o los descartes.",
+      "warnings": {
+        "gameFile": {
+          "title": "No se pudo configurar el juego",
+          "message": "Los ajustes se guardaron, pero el archivo de Rocket League no se pudo escribir. Cerrá el juego y probá «Reparar» en Cuenta y juego."
+        },
+        "overlay": {
+          "title": "El overlay no se actualizó",
+          "message": "Los ajustes se guardaron. Apagá y volvé a prender el overlay para verlos."
+        },
+        "restartForPort": {
+          "title": "Falta reiniciar",
+          "message": "Reiniciá Rocket League y RL Stats para usar el puerto nuevo."
+        }
+      }
+    },
+    "range": "Tiene que ser un número entero entre {{min}} y {{max}}.",
+    "sizeRange": "El ancho va de 240 a 1000 y el alto de 160 a 900.",
+    "units": {
+      "minutes": "minutos",
+      "seconds": "segundos"
+    },
+    "showSecret": "Mostrar",
+    "hideSecret": "Ocultar",
+    "state": {
+      "on": "Activo",
+      "off": "Sin usar"
+    },
+    "playerNamePlaceholder": "Tu nombre en Rocket League",
+    "platformAuto": "Automática",
+    "theme": {
+      "dark": "Oscuro",
+      "light": "Claro"
+    },
+    "installs": {
+      "empty": "Todavía no hay ninguna. Tocá «Buscar en esta PC» para encontrarlas solas.",
+      "detect": "Buscar en esta PC",
+      "manualPlaceholder": "O pegá la carpeta del juego",
+      "add": "Agregar",
+      "remove": "Quitar {{path}}",
+      "inUse": "En uso",
+      "notFound": "No encontramos Rocket League",
+      "notFoundMessage": "Si está instalado en otra carpeta, pegá la ruta a mano.",
+      "upToDate": "Ya están todas en la lista",
+      "detectFailed": "No se pudo buscar el juego",
+      "invalid": "Esa carpeta no es de Rocket League",
+      "invalidMessage": "Tiene que ser la carpeta «rocketleague», la que contiene «TAGame»."
+    },
+    "repair": {
+      "action": "Reparar",
+      "done": "Conexión configurada",
+      "doneMessage": "Si el juego estaba abierto, reinicialo.",
+      "failed": "No se pudo escribir el archivo del juego"
+    },
+    "mood": {
+      "try": "Probar ahora",
+      "tryFailed": "No se pudo mostrar el cartel"
+    },
+    "placement": {
+      "topLeft": "Arriba a la izquierda",
+      "topRight": "Arriba a la derecha",
+      "bottomLeft": "Abajo a la izquierda",
+      "bottomRight": "Abajo a la derecha",
+      "drag": "Overlay: arrastralo o movelo con las flechas",
+      "dragStart": "Mover sobre el juego",
+      "dragging": "Arrastralo ahora…",
+      "dragFailed": "No se pudo soltar el overlay",
+      "needsOverlay": "Prendé el overlay y guardá para poder moverlo en la pantalla real."
+    },
+    "provider": {
+      "test": "Probar",
+      "never": "Todavía no se consultó.",
+      "lastOk": "Última consulta correcta: {{time}}.",
+      "failing": "La última consulta falló. Puede ser que el sitio esté caído; se reintenta solo."
+    },
+    "tracker": {
+      "hint": "Perfil público con tus rangos. Necesita una clave propia.",
+      "connect": "Guardar y conectar"
+    },
+    "rapidApi": {
+      "hint": "Respaldo pago: 20 consultas gratis por día."
+    },
+    "parseBot": {
+      "hint": "Para quien arma su propio lector de rlstats.net."
+    },
+    "updates": {
+      "installed": "RL Stats {{version}}",
+      "app": "RL Stats",
+      "hint": "Se buscan versiones nuevas solas, al abrir y cada seis horas.",
+      "available": "La versión {{version}} está lista para instalar.",
+      "upToDate": "Tenés la última versión. Revisado a las {{time}}.",
+      "check": "Buscar ahora"
+    },
+    "groups": {
+      "account": {
+        "title": "Tu cuenta"
+      },
+      "installs": {
+        "title": "Rocket League",
+        "hint": "RL Stats recibe las partidas directo del juego. Al guardar, deja configuradas las instalaciones de la lista."
+      },
+      "connection": {
+        "title": "Conexión con el juego",
+        "hint": "Solo si las partidas no llegan o usás otro puerto."
+      },
+      "recording": {
+        "title": "Cómo se registran"
+      },
+      "goals": {
+        "title": "Objetivo semanal",
+        "hint": "Poné 0 en lo que no quieras seguir."
+      },
+      "mood": {
+        "title": "¿Cómo te sentiste?",
+        "hint": "Una pregunta corta al terminar cada partido. Con las respuestas, Análisis te muestra cómo juega tu ánimo."
+      },
+      "placement": {
+        "title": "Lugar y tamaño"
+      },
+      "overlayLook": {
+        "title": "Qué muestra"
+      },
+      "mmrAuto": {
+        "title": "Automático"
+      },
+      "mmrManual": {
+        "title": "A mano",
+        "hint": "Para cuando el valor automático falta o está mal."
+      },
+      "mmrOther": {
+        "title": "Otras fuentes",
+        "hint": "Opcionales. Se usan si la automática no responde."
+      },
+      "detection": {
+        "title": "Cambio de cuenta",
+        "hint": "Qué hacer cuando el juego abre con una cuenta de otro perfil."
+      },
+      "storage": {
+        "title": "Tu historial"
+      },
+      "cleanup": {
+        "title": "Borrar"
+      },
+      "diagnostics": {
+        "title": "Si algo anda mal"
+      },
+      "look": {
+        "title": "Aspecto",
+        "hint": "Se aplica al momento."
+      },
+      "startup": {
+        "title": "Inicio"
+      },
+      "updates": {
+        "title": "Versión"
+      },
+      "help": {
+        "title": "Ayuda"
+      }
+    },
+    "rows": {
+      "playerName": {
+        "label": "Nombre en el juego",
+        "hint": "Tiene que ser igual al de Rocket League: así sabemos cuál jugador sos."
+      },
+      "rlPaths": {
+        "label": "Instalaciones",
+        "hint": "Steam y Epic pueden estar las dos."
+      },
+      "platform": {
+        "label": "Plataforma",
+        "hint": "Automática la detecta según el juego que abriste."
+      },
+      "port": {
+        "label": "Puerto",
+        "hint": "El normal es 49123."
+      },
+      "repair": {
+        "label": "Volver a configurar el juego",
+        "hint": "Escribe de nuevo el archivo que activa las estadísticas. Usalo si dejaron de llegar partidas."
+      },
+      "defaultMatchType": {
+        "label": "Tipo por defecto",
+        "hint": "El juego no informa si una partida es competitiva. Se guarda con este tipo y lo podés cambiar después."
+      },
+      "sessionGapMinutes": {
+        "label": "Una sesión termina después de",
+        "hint": "Si pasa ese rato sin jugar, la próxima partida empieza otra sesión."
+      },
+      "kickoffGoalThresholdSeconds": {
+        "label": "Un gol cuenta como de saque hasta",
+        "hint": "Segundos desde el saque."
+      },
+      "trainingTrackingEnabled": {
+        "label": "Registrar el entrenamiento",
+        "hint": "Guarda el tiempo que pasás en Entrenamiento libre."
+      },
+      "weeklyGoalMatches": {
+        "label": "Partidas por semana"
+      },
+      "weeklyGoalWins": {
+        "label": "Victorias por semana"
+      },
+      "moodPromptEnabled": {
+        "label": "Preguntar cómo me sentí",
+        "hint": "Apagado, no aparece nunca."
+      },
+      "promptInGame": {
+        "label": "Mostrarla sobre el juego",
+        "hint": "Aparece arriba de la pantalla sin sacarte el control: seguís manejando el juego. Si lo apagás, te espera acá en la app."
+      },
+      "promptFocusEnabled": {
+        "label": "Responder con todo el mando",
+        "hint": "Mientras está abierta toma el control: elegís con la cruceta o las teclas y el juego no responde. En pantalla completa exclusiva lo minimiza un momento."
+      },
+      "promptTimeoutSecs": {
+        "label": "Se va sola después de",
+        "hint": "Si no la respondés, la partida te queda pendiente en la app."
+      },
+      "promptOnlyWhenGameRunning": {
+        "label": "Solo con el juego abierto",
+        "hint": "Si ya lo cerraste, no aparece sobre el escritorio."
+      },
+      "tryPrompt": {
+        "label": "Ver cómo queda",
+        "hint": "Con una partida de ejemplo: no se guarda nada."
+      },
+      "overlayEnabled": {
+        "label": "Mostrar el overlay",
+        "hint": "Marcador, reloj y jugadores encima de la partida. Necesita el juego en modo «Sin bordes»."
+      },
+      "overlayPlacement": {
+        "label": "Dónde va",
+        "hint": "Arrastralo en la pantalla de ejemplo o elegí una esquina."
+      },
+      "overlayWidth": {
+        "label": "Tamaño en píxeles"
+      },
+      "overlayHeight": {
+        "label": "Alto del overlay"
+      },
+      "overlayDrag": {
+        "label": "Acomodarlo en la pantalla real",
+        "hint": "Durante 15 segundos lo podés agarrar con el mouse. El lugar se guarda solo."
+      },
+      "overlayElements": {
+        "label": "Datos"
+      },
+      "overlayPlayerScope": {
+        "label": "Jugadores"
+      },
+      "overlayOpacity": {
+        "label": "Opacidad"
+      },
+      "overlayFontScale": {
+        "label": "Tamaño de letra"
+      },
+      "overlayPackId": {
+        "label": "Estilo",
+        "hint": "Automático usa el mismo del stream."
+      },
+      "overlayClickthrough": {
+        "label": "Dejar pasar los clics",
+        "hint": "Los clics llegan al juego aunque el overlay esté encima."
+      },
+      "overlayServer": {
+        "label": "Overlays para OBS",
+        "hint": "Servidor local con las escenas para tu stream."
+      },
+      "mmrScraperEnabled": {
+        "label": "Leer mi MMR de rlstats.net",
+        "hint": "Consulta el rango de los jugadores de cada partida. Es lo que llena los gráficos de MMR."
+      },
+      "mmrProvider": {
+        "label": "Estado de rlstats.net"
+      },
+      "manualMmr": {
+        "label": "Cargar mi MMR"
+      },
+      "trackerUrl": {
+        "label": "Link de tu perfil",
+        "hint": "Pegalo y completa solo la plataforma y el usuario."
+      },
+      "trackerPlatform": {
+        "label": "Plataforma"
+      },
+      "trackerUsername": {
+        "label": "Usuario"
+      },
+      "trackerApiKey": {
+        "label": "Clave de Tracker Network",
+        "hint": "Se pide en tracker.gg/developers. Solo la aprueban para algunos proyectos."
+      },
+      "trackerAutoRefresh": {
+        "label": "Actualizar solo"
+      },
+      "trackerRefreshIntervalMin": {
+        "label": "Actualizar cada"
+      },
+      "trackerConnect": {
+        "label": "Traer mi perfil",
+        "hint": "Guarda los cambios y consulta tus rangos."
+      },
+      "rapidApiEnabled": {
+        "label": "Usar RapidAPI"
+      },
+      "rapidApiKey": {
+        "label": "Clave de RapidAPI"
+      },
+      "parsebotEnabled": {
+        "label": "Usar Parse.bot"
+      },
+      "parsebotApiKey": {
+        "label": "Clave de Parse.bot"
+      },
+      "parsebotScraperId": {
+        "label": "ID del lector"
+      },
+      "parsebotEndpoint": {
+        "label": "Endpoint"
+      },
+      "profiles": {
+        "label": "Perfiles",
+        "hint": "Un historial separado por cuenta."
+      },
+      "warnOnProfileMismatch": {
+        "label": "Avisarme",
+        "hint": "Pregunta antes de guardar partidas en el perfil equivocado."
+      },
+      "autoSwitchProfileOnExactMatch": {
+        "label": "Cambiar de perfil solo",
+        "hint": "Si la cuenta es exactamente la de otro perfil, cambia y reinicia la app."
+      },
+      "cloudSync": {
+        "label": "Copia en la nube",
+        "hint": "Cuenta, plan y sincronización."
+      },
+      "autoSyncOnMatchEnd": {
+        "label": "Subir después de cada partida",
+        "hint": "Necesita una sesión iniciada y un plan activo."
+      },
+      "storage": {
+        "label": "Guardado en esta PC"
+      },
+      "exportImport": {
+        "label": "Llevar el historial a otra PC",
+        "hint": "Un archivo con todas las partidas."
+      },
+      "cloudPull": {
+        "label": "Traer cambios de la nube"
+      },
+      "backups": {
+        "label": "Copias de seguridad",
+        "hint": "Volver a una copia anterior de la base."
+      },
+      "retention": {
+        "label": "Borrar partidas viejas",
+        "hint": "Nunca se borra nada solo: cada vez te muestra cuántas son y te pide confirmar. El resumen de cada año se conserva."
+      },
+      "deleteAll": {
+        "label": "Borrar todo el historial",
+        "hint": "Partidas, sesiones y estadísticas de este perfil. Antes se hace una copia."
+      },
+      "diagnostics": {
+        "label": "Registro de la app",
+        "hint": "Para acompañar un reporte. Queda en tu PC salvo que vos lo compartas."
+      },
+      "language": {
+        "label": "Idioma"
+      },
+      "theme": {
+        "label": "Tema"
+      },
+      "autoStart": {
+        "label": "Abrir con Windows",
+        "hint": "Arranca minimizada en la bandeja, así no se pierde ninguna partida."
+      },
+      "updates": {
+        "label": "Actualizaciones"
+      },
+      "tour": {
+        "label": "Recorrido por la app",
+        "hint": "Repasa las pantallas y la detección del juego."
+      }
+    }
   }
 }

@@ -1629,6 +1629,36 @@ pub async fn get_training_analytics(
     .map_err(|e| format!("task join error: {e}"))?
 }
 
+/// Every year with matches, summed up for the "Resumen" page.
+#[tauri::command]
+pub async fn get_year_recaps(
+    state: State<'_, AppState>,
+) -> Result<Vec<storage::YearRecapEntry>, String> {
+    let pool = state.db_pool.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let settings = get_settings(&pool).unwrap_or_default();
+        storage::get_year_recaps(
+            &pool,
+            &settings.local_identity_ids(),
+            settings.session_gap_minutes,
+        )
+        .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| format!("task join error: {e}"))?
+}
+
+/// The player watched the recap of a year: it stops showing up on its own.
+#[tauri::command]
+pub async fn mark_recap_seen(state: State<'_, AppState>, year: i32) -> Result<(), String> {
+    let pool = state.db_pool.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        storage::mark_recap_seen(&pool, year).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| format!("task join error: {e}"))?
+}
+
 /// Career totals, personal records and best sessions for the Records page.
 #[tauri::command]
 pub async fn get_career_records(state: State<'_, AppState>) -> Result<serde_json::Value, String> {

@@ -198,6 +198,8 @@ pub fn clear_all_data(pool: &DbPool) -> AppResult<()> {
          DELETE FROM sessions;
          DELETE FROM daily_rollups;
          DELETE FROM matches;
+         DELETE FROM recap_archive;
+         DELETE FROM recap_views;
          DELETE FROM players;
          DELETE FROM friends;
          DELETE FROM user_presets;

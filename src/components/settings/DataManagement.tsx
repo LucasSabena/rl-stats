@@ -7,7 +7,6 @@ import {
   getStorageStats,
   clearAllData,
   getSettings,
-  setDataRetention,
   previewDataRetention,
   applyDataRetention,
   listDatabaseBackups,
@@ -20,10 +19,10 @@ import { pullCurrentProfileFromCloud, wipeCurrentProfileFromCloud } from "@/lib/
 import { useActiveProfile } from "@/hooks/useProfiles";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import { Switch } from "@/components/ui/Switch";
 import { useUIStore } from "@/stores/uiStore";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Upload, Trash2, Database, FolderOpen, CloudDownload, CalendarClock, RotateCcw } from "lucide-react";
+import { CloudDownload, Download, Trash2, Upload } from "lucide-react";
+import { SettingRow, SettingsGroup } from "./form";
 
 async function invalidateDataQueries(queryClient: ReturnType<typeof useQueryClient>) {
   await Promise.all([
@@ -39,12 +38,11 @@ async function invalidateDataQueries(queryClient: ReturnType<typeof useQueryClie
 }
 
 export function DataManagement() {
-  const { t } = useTranslation(["settings", "common"]);
+  const { t, i18n } = useTranslation(["settings", "common"]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [isPulling, setIsPulling] = useState(false);
   const [retentionDays, setRetentionDays] = useState<number>(365);
-  const [savedRetention, setSavedRetention] = useState<number>(0);
   const [retentionConfigureOpen, setRetentionConfigureOpen] = useState(false);
   const [retentionFinalOpen, setRetentionFinalOpen] = useState(false);
   const [retentionPreview, setRetentionPreview] = useState<RetentionPreview | null>(null);
@@ -75,9 +73,7 @@ export function DataManagement() {
     let cancelled = false;
     void getSettings().then((settings) => {
       if (cancelled) return;
-      // 0 = retention disabled. Nothing is ever deleted automatically.
       const days = settings.dataRetentionDays ?? 0;
-      setSavedRetention(days);
       if (days > 0) setRetentionDays(days);
     });
     void refreshBackups();
@@ -207,20 +203,6 @@ export function DataManagement() {
     void loadRetentionPreview(days);
   }
 
-  async function handleDisableRetention() {
-    try {
-      await setDataRetention(0);
-      setSavedRetention(0);
-      addToast({
-        type: "success",
-        title: t("settings:data.retentionDisabled"),
-        message: t("settings:data.retentionDisabledMessage"),
-      });
-    } catch {
-      addToast({ type: "error", title: t("settings:data.retentionError") });
-    }
-  }
-
   async function handleApplyRetention() {
     setIsApplyingRetention(true);
     try {
@@ -231,7 +213,6 @@ export function DataManagement() {
         // The daily backup still covers this.
       }
       const deleted = await applyDataRetention(retentionDays);
-      setSavedRetention(retentionDays);
       addToast({
         type: "success",
         title: t("settings:data.retentionApplied"),
@@ -271,174 +252,139 @@ export function DataManagement() {
     }
   }
 
-  const retentionEnabled = savedRetention > 0;
 
   return (
-    <div className="space-y-4">
-      {/* ── Storage Stats Card ── */}
-      <div className="group rounded-xl border border-border-subtle bg-bg-surface/60 p-5 transition-all duration-200 hover:border-border-default hover:bg-bg-surface/80">
-        <div className="flex items-center gap-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-primary-subtle transition-colors group-hover:bg-accent-primary/20">
-            <Database size={20} className="text-accent-primary" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-text-primary">{t("settings:data.title")}</p>
-            {isError ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs text-accent-danger">
-                  {t("settings:data.statsError")}
-                </p>
-                <Button variant="ghost" size="sm" onClick={() => void refetch()}>
-                  {t("common:buttons.retry")}
-                </Button>
-              </div>
+    <div className="space-y-7">
+      <SettingsGroup title={t("settings:form.groups.storage.title")}>
+        <SettingRow
+          name="storage"
+          hint={
+            isError ? (
+              t("settings:data.statsError")
+            ) : stats ? (
+              <>
+                {t("settings:data.statsTemplate", {
+                  totalMatches: stats.totalMatches,
+                  size: (stats.databaseSizeBytes / 1024 / 1024).toFixed(1),
+                })}
+                {stats.dbPath && (
+                  <span className="mt-1 block break-all font-mono text-xs">{stats.dbPath}</span>
+                )}
+              </>
             ) : (
-              <p className="text-xs text-text-secondary">
-                {stats
-                  ? t("settings:data.statsTemplate", { totalMatches: stats.totalMatches, size: (stats.databaseSizeBytes / 1024 / 1024).toFixed(1) })
-                  : t("settings:data.loading")}
-              </p>
-            )}
-            {stats?.dbPath && (
-              <p className="mt-1 truncate text-[11px] font-mono text-text-tertiary">
-                {stats.dbPath}
-              </p>
-            )}
-          </div>
-          {stats?.dbPath && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigator.clipboard.writeText(stats.dbPath ?? "")}
-              className="shrink-0"
-            >
-              <FolderOpen size={14} className="mr-1" />
-              {t("settings:data.copyPath")}
+              t("settings:data.loading")
+            )
+          }
+        >
+          {isError ? (
+            <Button variant="secondary" onClick={() => void refetch()}>
+              {t("common:buttons.retry")}
             </Button>
+          ) : (
+            stats?.dbPath && (
+              <Button
+                variant="ghost"
+                onClick={() => void navigator.clipboard.writeText(stats.dbPath ?? "")}
+              >
+                {t("settings:data.copyPath")}
+              </Button>
+            )
           )}
-        </div>
-      </div>
-
-      {/* ── Retention Card (locked unless explicitly armed) ── */}
-      <div className="group rounded-xl border border-border-subtle bg-bg-surface/60 p-5 transition-all duration-200 hover:border-border-default hover:bg-bg-surface/80">
-        <div className="flex items-start gap-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-info/10">
-            <CalendarClock size={20} className="text-accent-info" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-sm font-semibold text-text-primary">
-                {t("settings:data.retention")}
-              </p>
-              <Switch
-                checked={retentionEnabled}
-                onChange={(next) => {
-                  if (next) openRetentionSetup();
-                  else void handleDisableRetention();
-                }}
-                aria-label={t("settings:data.retention")}
-                size="sm"
-              />
-            </div>
-            <p className="mt-0.5 text-xs text-text-secondary">
-              {t("settings:data.retentionHint")}
-            </p>
-            <p
-              className={
-                retentionEnabled
-                  ? "mt-2 inline-flex rounded-full bg-accent-warning/10 px-2.5 py-0.5 text-[11px] font-medium text-accent-warning"
-                  : "mt-2 inline-flex rounded-full bg-accent-success/10 px-2.5 py-0.5 text-[11px] font-medium text-accent-success"
-              }
+        </SettingRow>
+        <SettingRow name="exportImport">
+          <div className="flex gap-2">
+            <Button variant="secondary" leftIcon={Download} onClick={() => void handleExport()}>
+              {t("settings:data.export")}
+            </Button>
+            <Button
+              variant="secondary"
+              leftIcon={Upload}
+              onClick={() => fileInputRef.current?.click()}
+              isLoading={isImporting}
             >
-              {retentionEnabled
-                ? t("settings:data.retentionActiveBadge", { days: savedRetention })
-                : t("settings:data.retentionBlockedBadge")}
-            </p>
-            {retentionEnabled && (
-              <div className="mt-3">
-                <Button
-                  size="sm"
-                  variant="danger"
-                  leftIcon={Trash2}
-                  onClick={openRetentionSetup}
-                >
-                  {t("settings:data.retentionSetupButton")}
-                </Button>
-              </div>
-            )}
+              {t("settings:data.import")}
+            </Button>
           </div>
-        </div>
-      </div>
+        </SettingRow>
+        <SettingRow name="cloudPull">
+          <Button
+            variant="secondary"
+            leftIcon={CloudDownload}
+            onClick={() => void handlePull()}
+            isLoading={isPulling}
+          >
+            {t("settings:data.pull")}
+          </Button>
+        </SettingRow>
+      </SettingsGroup>
 
-      {/* ── Backups Card ── */}
-      <div className="group rounded-xl border border-border-subtle bg-bg-surface/60 p-5 transition-all duration-200 hover:border-border-default hover:bg-bg-surface/80">
-        <div className="flex items-start gap-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-success/10">
-            <RotateCcw size={20} className="text-accent-success" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-text-primary">
-              {t("settings:data.backups")}
-            </p>
-            <p className="mt-0.5 text-xs text-text-secondary">
-              {t("settings:data.backupsHint")}
-            </p>
-            {backups.length === 0 ? (
-              <p className="mt-3 text-xs text-text-muted">
-                {t("settings:data.backupsEmpty")}
-              </p>
-            ) : (
-              <ul className="mt-3 space-y-1.5">
-                {backups.slice(0, 5).map((backup) => {
-                  const belongsToOtherProfile =
-                    !!backup.profileId && backup.profileId !== activeProfile?.id;
-                  return (
-                  <li
-                    key={backup.path}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-border-subtle bg-bg-base px-3 py-2"
-                  >
+      <SettingsGroup
+        title={t("settings:data.backups")}
+        description={t("settings:data.backupsHint")}
+      >
+        <div data-setting="backups" className="scroll-mt-24">
+          {backups.length === 0 ? (
+            <p className="px-4 py-3.5 text-[13px] text-text-muted">{t("settings:data.backupsEmpty")}</p>
+          ) : (
+            <ul className="divide-y divide-border-subtle">
+              {backups.slice(0, 5).map((backup) => {
+                const belongsToOtherProfile =
+                  !!backup.profileId && backup.profileId !== activeProfile?.id;
+                return (
+                  <li key={backup.path} className="flex items-center justify-between gap-4 px-4 py-3">
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-medium text-text-primary">
-                        {backup.name}
-                      </p>
-                      <p className="text-[11px] text-text-tertiary">
-                        {backup.playerName
-                          ? `${t("settings:data.backupPlayer", { name: backup.playerName })} · `
-                          : ""}
-                        {backup.matchCount != null
-                          ? `${t("settings:data.backupMatches", { count: backup.matchCount })} · `
-                          : ""}
+                      <p className="text-sm font-medium text-text-primary">
                         {backup.modifiedAt
-                          ? new Date(backup.modifiedAt).toLocaleString()
-                          : "—"}{" "}
-                        · {(backup.sizeBytes / 1024 / 1024).toFixed(1)} MB
+                          ? new Date(backup.modifiedAt).toLocaleString(i18n.language, {
+                              dateStyle: "long",
+                              timeStyle: "short",
+                            })
+                          : backup.name}
+                      </p>
+                      <p className="mt-0.5 text-[13px] text-text-muted">
+                        {[
+                          backup.playerName &&
+                            t("settings:data.backupPlayer", { name: backup.playerName }),
+                          backup.matchCount != null &&
+                            t("settings:data.backupMatches", { count: backup.matchCount }),
+                          `${(backup.sizeBytes / 1024 / 1024).toFixed(1)} MB`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </p>
                       {belongsToOtherProfile && (
-                        <p className="text-[11px] text-accent-warning">
-                          {t("settings:data.backupOtherProfile", {
-                            profile: backup.profileId ?? "",
-                          })}
+                        <p className="text-[13px] text-accent-warning">
+                          {t("settings:data.backupOtherProfile", { profile: backup.profileId ?? "" })}
                         </p>
                       )}
                     </div>
                     <Button
                       variant="secondary"
-                      size="sm"
-                      leftIcon={RotateCcw}
                       disabled={belongsToOtherProfile}
                       onClick={() => setRestoreTarget(backup)}
-                      className="shrink-0"
                     >
                       {t("settings:data.restore")}
                     </Button>
                   </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
+                );
+              })}
+            </ul>
+          )}
         </div>
-      </div>
+      </SettingsGroup>
+
+      <SettingsGroup title={t("settings:form.groups.cleanup.title")}>
+        <SettingRow name="retention">
+          <Button variant="secondary" onClick={openRetentionSetup}>
+            {t("settings:data.retentionSetupButton")}
+          </Button>
+        </SettingRow>
+        <SettingRow name="deleteAll">
+          <Button variant="danger" leftIcon={Trash2} onClick={() => setConfirmOpen(true)}>
+            {t("settings:data.deleteAll")}
+          </Button>
+        </SettingRow>
+      </SettingsGroup>
 
       {/* ── Hidden file input ── */}
       <input
@@ -455,28 +401,6 @@ export function DataManagement() {
           event.target.value = "";
         }}
       />
-
-      {/* ── Action Buttons ── */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Button variant="secondary" leftIcon={Download} onClick={handleExport} className="justify-center">
-          {t("settings:data.export")}
-        </Button>
-        <Button variant="secondary" leftIcon={Upload} onClick={() => fileInputRef.current?.click()} isLoading={isImporting} className="justify-center">
-          {t("settings:data.import")}
-        </Button>
-        <Button
-          variant="secondary"
-          leftIcon={CloudDownload}
-          onClick={() => void handlePull()}
-          isLoading={isPulling}
-          className="justify-center"
-        >
-          {t("settings:data.pull")}
-        </Button>
-        <Button variant="danger" leftIcon={Trash2} onClick={() => setConfirmOpen(true)} className="justify-center">
-          {t("settings:data.deleteAll")}
-        </Button>
-      </div>
 
       {/* ── Retention step 1: configure + preview ── */}
       <Modal

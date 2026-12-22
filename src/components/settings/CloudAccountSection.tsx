@@ -37,7 +37,7 @@ export function CloudAccountSection({
 
   if (!session) {
     return (
-      <section className="rounded-xl border border-border-subtle bg-bg-surface/60 p-5">
+      <section className="rounded-lg border border-border-subtle bg-bg-surface p-5">
         <div className="mb-4 flex items-center gap-2.5">
           <UserRound className="h-4 w-4 text-accent-primary" />
           <h4 className="text-sm font-semibold text-text-secondary">
@@ -85,7 +85,7 @@ export function CloudAccountSection({
   }
 
   return (
-    <section className="rounded-xl border border-border-subtle bg-bg-surface/60 p-5">
+    <section className="rounded-lg border border-border-subtle bg-bg-surface p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-text-primary">

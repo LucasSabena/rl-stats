@@ -1,44 +1,32 @@
 {
-  "sidebar": {
-    "live": "Ao Vivo",
+  "nav": {
+    "live": "Ao vivo",
     "history": "Histórico",
     "analytics": "Análises",
+    "sessions": "Sessões",
+    "records": "Recordes",
     "players": "Jogadores",
-    "proConfigs": "Configs Pros",
-    "trainingPacks": "Packs de Treino",
+    "recap": "Resumo",
+    "trainingPacks": "Treinos",
+    "proConfigs": "Configs de pros",
+    "broadcast": "Transmissão",
+    "studio": "Overlay Studio",
     "profile": "Perfil",
     "settings": "Configurações",
-    "collapse": "Recolher barra lateral",
-    "expand": "Expandir barra lateral",
+    "matchDetail": "Partida",
+    "sessionDetail": "Sessão",
+    "collapse": "Recolher o menu",
+    "expand": "Expandir o menu",
+    "unsaved": "Alterações não salvas",
     "groups": {
-      "play": "Em jogo",
       "data": "Seus dados",
-      "improve": "Melhorar"
-    },
-    "sessions": "Sessões",
-    "records": "Recordes",
-    "studio": "Overlay Studio",
-    "broadcast": "Broadcast"
-  },
-  "pageTitles": {
-    "live": "Painel ao Vivo",
-    "history": "Histórico de Partidas",
-    "analytics": "Análises de Desempenho",
-    "proConfigs": "Configs de Pros",
-    "trainingPacks": "Packs de Treino",
-    "settings": "Configurações",
-    "fallback": "RL Stats",
-    "players": "Jogadores",
-    "profile": "Minha carreira",
-    "matchDetail": "Detalhe da partida",
-    "sessions": "Sessões",
-    "records": "Recordes",
-    "studio": "Overlay Studio"
+      "improve": "Melhorar",
+      "stream": "Stream"
+    }
   },
   "connection": {
-    "online": "Online",
     "connecting": "Conectando",
-    "offline": "Offline",
+    "offline": "Sem conexão com o jogo",
     "waitingForGame": "Aguardando Rocket League..."
   },
   "profile": {
@@ -63,19 +51,11 @@
     "clear": "Limpar busca",
     "searching": "Buscando…",
     "empty": "Sem resultados",
-    "analytics": "Análises",
-    "history": "Histórico",
-    "players": "Jogadores",
-    "settings": "Configurações",
-    "live": "Ao vivo",
     "playersSection": "Jogadores",
     "matchesSection": "Partidas",
     "hintNavigate": "Navegar",
     "hintOpen": "Abrir",
     "hintClose": "Fechar",
-    "trainingPacks": "Treinos",
-    "proConfigs": "Pro Configs",
-    "profile": "Perfil",
     "navigateSection": "Ir para",
     "actionsSection": "Ações",
     "recentSection": "Recentes",
@@ -93,13 +73,10 @@
     "overlayHidden": "Overlay oculto",
     "overlayHint": "Ative com Ctrl+Shift+O ou em Ajustes → Overlay",
     "exported": "Histórico exportado",
-    "commandFailed": "Não foi possível executar a ação",
-    "sessions": "Sessões",
-    "records": "Recordes",
-    "studio": "Overlay Studio"
+    "commandFailed": "Não foi possível executar a ação"
   },
   "status": {
-    "live": "Ao vivo",
+    "live": "Em partida",
     "active": "Ativo",
     "inactive": "Inativo",
     "loading": "Carregando",
@@ -195,10 +172,61 @@
     "sessionSaved": {
       "title": "Sessão de {{count}} partidas",
       "message": "{{wins}}V · {{losses}}D · {{duration}}"
-    },
-    "updateAvailable": {
-      "title": "Atualização disponível",
-      "message": "v{{version}} — abra em Configurações → Geral"
+    }
+  },
+  "update": {
+    "title": "RL Stats {{version}} chegou",
+    "available": "Atualização disponível",
+    "hint": "Instala e o app reabre sozinho.",
+    "install": "Atualizar agora",
+    "later": "Mais tarde",
+    "pill": "Atualizar para {{version}}",
+    "downloading": "Baixando…",
+    "downloadingProgress": "Baixando: {{progress}}%",
+    "installing": "Instalando. O app fecha e reabre.",
+    "errors": {
+      "network": "Sem conexão com o servidor. Verifique a internet e tente de novo.",
+      "unavailable": "A versão ainda está sendo publicada. Tente em alguns minutos.",
+      "signature": "O arquivo baixado não passou na verificação e não foi instalado.",
+      "unknown": "Não foi possível atualizar. Tente de novo."
+    }
+  },
+  "seasons": {
+    "title": "Temporadas",
+    "all": "Todas as temporadas",
+    "number": "Temporada {{number}}",
+    "short": "T{{number}}",
+    "current": "Em andamento",
+    "hint": "Escolha uma para ver só o que você jogou nessas datas.",
+    "until": "até hoje",
+    "clear": "Remover a temporada",
+    "change": "Trocar",
+    "names": {
+      "1": "O legado",
+      "2": "Neon Fields",
+      "3": "Dia de corrida",
+      "4": "Deadeye Canyon",
+      "5": "Cósmica",
+      "6": "Animada",
+      "7": "Utopia dourada",
+      "8": "Sovereign Heights",
+      "9": "Fogo e gelo",
+      "10": "Oásis",
+      "11": "Estadio Vida",
+      "12": "Zero-Day",
+      "13": "Virada do século",
+      "14": "Salty Shallows",
+      "15": "Salty Fest",
+      "16": "Drift Woods",
+      "17": "Arcade",
+      "18": "Futura Garden",
+      "19": "10.º aniversário",
+      "20": "Boostfield Mall",
+      "21": "Perseguição em Paris",
+      "22": "Rivalidades",
+      "23": "Copa do Mundo",
+      "24": "Às ruas",
+      "25": "As lendas"
     }
   }
 }

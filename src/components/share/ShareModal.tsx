@@ -1,157 +1,241 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AlertTriangle, Check, Copy, Download } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
-import { useShareCard } from "@/hooks/useShareCard";
-import type { ShareContext } from "@/lib/types";
-import { Check, Copy, Download, Image, RefreshCw, Sparkles } from "lucide-react";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { Switch } from "@/components/ui/Switch";
+import { cn } from "@/lib/utils";
+import { SHARE_FORMATS, type ShareCard, type ShareFormat } from "@/lib/share/model";
+import { renderShareCard, toPng } from "@/lib/share/render";
+import { useUIStore } from "@/stores/uiStore";
+
+const FORMAT_KEY = "rl-share-format";
+const FORMATS = Object.keys(SHARE_FORMATS) as ShareFormat[];
+
+function storedFormat(): ShareFormat {
+  const stored = localStorage.getItem(FORMAT_KEY);
+  return FORMATS.find((format) => format === stored) ?? "story";
+}
 
 interface ShareModalProps {
   isOpen: boolean;
   onClose: () => void;
-  context: ShareContext | null;
+  card: ShareCard | null;
 }
 
-export function ShareModal({ isOpen, onClose, context }: ShareModalProps) {
+export function ShareModal({ isOpen, onClose, card }: ShareModalProps) {
+  if (!isOpen || !card) return null;
+  return <ShareDialog card={card} onClose={onClose} />;
+}
+
+function ShareDialog({ card, onClose }: { card: ShareCard; onClose: () => void }) {
   const { t } = useTranslation("share");
-  const { generate, download, copyToClipboard, isGenerating } = useShareCard();
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const addToast = useUIStore((state) => state.addToast);
+  const headlineId = useId();
+  const [format, setFormat] = useState<ShareFormat>(storedFormat);
+  const [hideNames, setHideNames] = useState(false);
+  const [headline, setHeadline] = useState(card.facts[0] ?? "");
+  const [preview, setPreview] = useState<{ url: string; blob: Blob } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-  const buildPreview = useCallback(async () => {
-    if (!context) return;
-    setError(null);
-    try {
-      const canvas = await generate(context, "/brand/logo-256.png");
-      if (!canvas) {
-        throw new Error(t("modal.generationError"));
-      }
-      const blob = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob((value) => value ? resolve(value) : reject(new Error(t("modal.generationError"))), "image/png");
-      });
-      setPreviewUrl((current) => {
-        if (current) URL.revokeObjectURL(current);
-        return URL.createObjectURL(blob);
-      });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("modal.generationError"));
-    }
-  }, [context, generate, t]);
+  // A headline that names someone would defeat hiding the names.
+  const facts = useMemo(
+    () =>
+      card.facts
+        .filter((fact) => !hideNames || !card.names.some((name) => fact.includes(name)))
+        .slice(0, 4),
+    [card, hideNames],
+  );
+  const shownHeadline =
+    hideNames && card.names.some((name) => headline.includes(name)) ? (facts[0] ?? "") : headline;
 
+  // Typing redraws the image; only the latest render may reach the screen.
+  const renderId = useRef(0);
   useEffect(() => {
-    if (isOpen && context) {
-      setPreviewUrl(null);
-      setCopied(false);
-      setError(null);
-      const tm = setTimeout(buildPreview, 100);
-      return () => clearTimeout(tm);
-    }
-    if (!isOpen) {
-      setPreviewUrl((current) => {
-        if (current) URL.revokeObjectURL(current);
-        return null;
-      });
-    }
-    return undefined;
-  }, [isOpen, context, buildPreview]);
-
-  useEffect(() => {
+    const id = ++renderId.current;
+    const timer = window.setTimeout(() => {
+      renderShareCard(card, { format, headline: shownHeadline, hideNames })
+        .then(toPng)
+        .then((blob) => {
+          if (id !== renderId.current) return;
+          setError(null);
+          setPreview({ blob, url: URL.createObjectURL(blob) });
+        })
+        .catch((cause: unknown) => {
+          if (id !== renderId.current) return;
+          console.error("[share] render failed", cause);
+          setError(t("modal.generationError"));
+        });
+    }, 120);
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      window.clearTimeout(timer);
+      renderId.current += 1;
     };
-  }, [previewUrl]);
+  }, [card, format, shownHeadline, hideNames, attempt, t]);
 
-  const handleDownload = () => {
-    if (!context) return;
-    const date = new Date().toISOString().slice(0, 10);
-    download(`rl-stats-${context.type}-${date}.png`);
-  };
+  useEffect(() => {
+    const url = preview?.url;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [preview]);
 
-  const handleCopy = async () => {
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  const copy = async () => {
+    if (!preview) return;
     try {
-      await copyToClipboard();
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": preview.blob })]);
       setCopied(true);
-      setError(null);
-      setTimeout(() => setCopied(false), 2000);
     } catch {
       setError(t("modal.clipboardError"));
     }
   };
 
+  const save = () => {
+    if (!preview) return;
+    const link = document.createElement("a");
+    link.href = preview.url;
+    link.download = `rl-stats-${card.slug}.png`;
+    link.click();
+    addToast({ type: "success", title: t("modal.saved"), message: t("modal.savedMessage") });
+  };
+
+  const { width, height } = SHARE_FORMATS[format];
+
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
-      title={t("modal.title", { defaultValue: "Compartir Resumen" })}
-      description={t("modal.description", { defaultValue: "Generá una imagen lista para compartir en redes." })}
+      title={t("modal.title")}
+      description={t("modal.description")}
       size="xl"
       footer={
-        <div className="flex flex-wrap gap-2 justify-end">
-          <Button variant="ghost" onClick={onClose}>
-            {t("modal.close", { defaultValue: "Cerrar" })}
-          </Button>
+        <>
           <Button
             variant="secondary"
-            onClick={handleCopy}
-            disabled={!previewUrl || isGenerating}
+            onClick={() => void copy()}
+            disabled={!preview}
             leftIcon={copied ? Check : Copy}
           >
-            {copied ? t("modal.copied", { defaultValue: "Copiado!" }) : t("modal.copyClipboard", { defaultValue: "Copiar" })}
+            {copied ? t("modal.copied") : t("modal.copy")}
           </Button>
-          <Button
-            variant="primary"
-            onClick={handleDownload}
-            disabled={!previewUrl || isGenerating}
-            leftIcon={Download}
-          >
-            {t("modal.download", { defaultValue: "Descargar PNG" })}
+          <Button onClick={save} disabled={!preview} leftIcon={Download}>
+            {t("modal.save")}
           </Button>
-        </div>
+        </>
       }
     >
-      <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_240px]">
-        <div className="relative flex min-h-[420px] items-center justify-center overflow-hidden rounded-2xl border border-border-default bg-bg-base p-3 shadow-inner">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,color-mix(in_oklab,var(--accent)_12%,transparent),transparent_45%)]" />
-          {isGenerating && !previewUrl ? (
-            <div className="relative flex flex-col items-center gap-3 text-center text-text-secondary" role="status">
-              <RefreshCw size={24} className="animate-spin text-accent-primary" />
-              <span className="text-sm">{t("modal.generating", { defaultValue: "Generando imagen..." })}</span>
-            </div>
-          ) : null}
-          {previewUrl ? (
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex h-[min(58vh,560px)] items-center justify-center rounded-lg bg-bg-sunken p-4">
+          {preview ? (
             <img
-              src={previewUrl}
+              src={preview.url}
               alt={t("modal.previewAlt")}
-              className="relative max-h-[62vh] w-auto rounded-lg object-contain shadow-level-4"
+              width={width}
+              height={height}
+              className="h-auto max-h-full w-auto max-w-full rounded-md object-contain shadow-level-3"
             />
-          ) : null}
-          {!isGenerating && !previewUrl && !error ? (
-            <Image size={36} className="relative text-text-muted" aria-hidden="true" />
-          ) : null}
+          ) : (
+            !error && (
+              <p role="status" className="text-sm text-text-secondary">
+                {t("modal.generating")}
+              </p>
+            )
+          )}
         </div>
 
-        <aside className="space-y-3" aria-label={t("modal.exportOptions")}>
-          <div className="rounded-xl border border-border-subtle bg-bg-elevated p-4">
-            <div className="flex items-center gap-2 text-sm font-semibold text-text-primary">
-              <Sparkles size={15} className="text-accent-primary" />
-              {t("modal.storyReady")}
-            </div>
-            <dl className="mt-3 space-y-2 text-xs">
-              <div className="flex justify-between gap-3"><dt className="text-text-tertiary">{t("modal.format")}</dt><dd className="font-medium text-text-secondary">PNG</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-text-tertiary">{t("modal.dimensions")}</dt><dd className="font-mono text-text-secondary">1080 × 1920</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-text-tertiary">{t("modal.ratio")}</dt><dd className="font-mono text-text-secondary">9:16</dd></div>
-            </dl>
+        <div className="flex flex-col gap-5">
+          <div>
+            <p className="mb-1.5 text-[13px] font-medium text-text-secondary">{t("modal.format")}</p>
+            <SegmentedControl
+              aria-label={t("modal.format")}
+              value={format}
+              onChange={(next) => {
+                setFormat(next);
+                localStorage.setItem(FORMAT_KEY, next);
+              }}
+              options={FORMATS.map((value) => ({ value, label: t(`modal.formats.${value}`) }))}
+            />
+            <p className="tabular mt-1.5 text-xs text-text-muted">
+              {width} × {height}
+            </p>
           </div>
-          <p className="rounded-xl border border-border-subtle bg-bg-surface p-3 text-xs leading-relaxed text-text-tertiary">
-            {t("modal.tip")}
-          </p>
-          <Button variant="secondary" size="sm" onClick={buildPreview} disabled={isGenerating} leftIcon={RefreshCw} className="w-full">
-            {t("modal.regenerate")}
-          </Button>
-          {copied ? <p className="text-center text-xs font-medium text-accent-success" role="status">{t("modal.copied")}</p> : null}
-          {error ? <p className="rounded-lg border border-accent-danger/20 bg-accent-danger/10 p-3 text-xs leading-relaxed text-accent-danger" role="alert">{error}</p> : null}
-        </aside>
+
+          <div>
+            <label
+              htmlFor={headlineId}
+              className="mb-1.5 block text-[13px] font-medium text-text-secondary"
+            >
+              {t("modal.headline")}
+            </label>
+            <textarea
+              id={headlineId}
+              rows={2}
+              maxLength={90}
+              value={shownHeadline}
+              onChange={(event) => setHeadline(event.target.value)}
+              placeholder={t("modal.headlinePlaceholder")}
+              className="w-full resize-none rounded-md border border-border-default bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted hover:border-border-highlight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            />
+            {facts.length > 1 && (
+              <div className="mt-2 flex flex-col items-start gap-1">
+                {facts.map((fact) => (
+                  <button
+                    key={fact}
+                    type="button"
+                    aria-pressed={fact === shownHeadline}
+                    onClick={() => setHeadline(fact)}
+                    className={cn(
+                      "rounded-md px-2.5 py-1.5 text-left text-xs transition-colors",
+                      fact === shownHeadline
+                        ? "bg-accent-primary-subtle text-accent-primary"
+                        : "text-text-secondary hover:bg-surface-hover hover:text-text-primary",
+                    )}
+                  >
+                    {fact}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {card.names.length > 0 && (
+            <Switch
+              size="sm"
+              checked={hideNames}
+              onChange={setHideNames}
+              label={t("modal.hideNames")}
+              description={card.kind === "match" ? t("modal.hideNamesHint") : undefined}
+            />
+          )}
+
+          {error && (
+            <div role="alert" className="flex items-start gap-2 text-xs text-accent-danger">
+              <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <div>
+                <p>{error}</p>
+                <button
+                  type="button"
+                  className="mt-1 underline"
+                  onClick={() => {
+                    setError(null);
+                    setAttempt((value) => value + 1);
+                  }}
+                >
+                  {t("modal.retry")}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </Modal>
   );

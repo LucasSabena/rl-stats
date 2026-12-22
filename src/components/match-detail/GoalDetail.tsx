@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { cn, formatDuration } from "@/lib/utils";
+import { cn, formatDuration, formatSpeed } from "@/lib/utils";
 import { Zap } from "lucide-react";
 import { useFriends } from "@/hooks/useFriends";
 import type { Goal as GoalType } from "@/lib/types";
@@ -65,7 +65,7 @@ export const GoalDetail = memo(function GoalDetail({ goals }: GoalDetailProps) {
               </span>
               {goal.ballSpeed > 0 && (
                 <span className="tabular hidden w-20 shrink-0 text-right text-[11px] text-text-tertiary sm:block">
-                  {Math.round(goal.ballSpeed)} uu/s
+                  {formatSpeed(goal.ballSpeed)}
                 </span>
               )}
             </div>

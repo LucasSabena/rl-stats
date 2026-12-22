@@ -1,10 +1,6 @@
 {
   "hints": {
-    "gamepad": "Gamepad: ← → move · A accept · B skip",
-    "keyboard": "Keyboard: ← → · Enter · Esc",
-    "mouse": "Mouse: hover + click"
-  },
-  "timeout": "Closes in {{count}}s",
-  "secondsLeft": "{{count}}s",
-  "saving": "Saving…"
+    "inGame": "Right stick: ← → to choose, hold ↑ to save. Or click a face.",
+    "focus": "← → to choose · A or Enter saves · B or Esc skips"
+  }
 }

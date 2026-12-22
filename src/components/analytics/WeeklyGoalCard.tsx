@@ -66,9 +66,7 @@ export function WeeklyGoalCard({ matches, wins }: WeeklyGoalCardProps) {
   }, [editing, goalMatches, goalWins]);
 
   async function save() {
-    if (!settings) return;
     await updateSettings.mutateAsync({
-      ...settings,
       weeklyGoalMatches: Math.max(0, Math.min(200, draftMatches)),
       weeklyGoalWins: Math.max(0, Math.min(200, draftWins)),
     });

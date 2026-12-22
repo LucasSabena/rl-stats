@@ -910,6 +910,9 @@ export interface AppSettings {
   warnOnProfileMismatch?: boolean;
   autoSwitchProfileOnExactMatch?: boolean;
   autoSyncOnMatchEnd?: boolean;
+  /** Post-match card over the game that never takes focus from it. */
+  promptInGame?: boolean;
+  /** Let that card take focus (full gamepad and keyboard). */
   promptFocusEnabled?: boolean;
   promptTimeoutSecs?: number;
   promptOnlyWhenGameRunning?: boolean;
@@ -1342,37 +1345,4 @@ export interface UserPresetInput {
   controls?: ControlSettings | null;
   deadzone?: DeadzoneSettings | null;
   hardware?: HardwareSettings | null;
-}
-
-// ─── Share ───────────────────────────────────────────────────────────────────
-
-export type ShareType = "match" | "session" | "day" | "week" | "config";
-
-export interface ShareContext {
-  type: ShareType;
-  title: string;
-  subtitle?: string;
-  username?: string;
-  stats: ShareStat[];
-  friendsPresent?: string[];
-  teamScore?: number;
-  opponentScore?: number;
-  win?: boolean;
-  dateLabel: string;
-  matchPlayers?: SharePlayer[];
-}
-
-export interface ShareStat {
-  label: string;
-  value: string;
-  highlight?: boolean;
-}
-
-export interface SharePlayer {
-  name: string;
-  score: number;
-  goals: number;
-  assists: number;
-  saves: number;
-  isLocal: boolean;
 }

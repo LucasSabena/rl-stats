@@ -21,14 +21,28 @@ pub async fn get_settings_cmd(state: State<'_, AppState>) -> Result<AppSettings,
     }
 }
 
+/// Saves settings.
+///
+/// `settings` is a patch: only the keys it carries are written, every other
+/// stored value stays as it is. The payload used to be deserialized straight
+/// into `AppSettings`, whose `#[serde(default)]` silently reset whatever the
+/// caller did not send — any save from the Settings page wiped the chat
+/// channels, the OBS connection, the Discord webhook and the stream delay.
 #[tauri::command]
 pub async fn set_settings_cmd(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
-    mut settings: AppSettings,
+    settings: serde_json::Value,
 ) -> Result<(), String> {
     let pool = &state.db_pool;
-    let existing = get_settings(pool).ok();
+    // Without the stored values there is nothing safe to merge onto, so a
+    // failed read must fail the save instead of falling back to defaults.
+    let existing = get_settings(pool).map_err(|e| {
+        error!(error = %e, "Failed to read settings before saving");
+        e.to_string()
+    })?;
+    let mut settings = existing.with_patch(settings).map_err(|e| e.to_string())?;
+    let existing = Some(existing);
     let auto_start_changed = existing
         .as_ref()
         .map(|s| s.auto_start != settings.auto_start)
@@ -37,7 +51,7 @@ pub async fn set_settings_cmd(
         .as_ref()
         .map(|s| s.language != settings.language)
         .unwrap_or(false);
-    // Retention is only written through `set_data_retention_cmd`; a generic
+    // Retention is only written through `apply_data_retention_cmd`; a generic
     // settings save must never re-arm the (previously destructive) prune.
     if let Some(existing) = &existing {
         settings.data_retention_days = existing.data_retention_days;
@@ -118,18 +132,6 @@ fn settings_app_data_dir(app_handle: &tauri::AppHandle) -> Result<std::path::Pat
     app_handle.path().app_data_dir().map_err(|e| e.to_string())
 }
 
-/// Saves the retention window WITHOUT deleting anything.
-///
-/// Deletion only happens through `apply_data_retention_cmd`, after the UI's
-/// double confirmation. There is no automatic pruning anywhere in the app.
-#[tauri::command]
-pub async fn set_data_retention_cmd(state: State<'_, AppState>, days: i32) -> Result<(), String> {
-    let pool = &state.db_pool;
-    let mut settings = get_settings(pool).map_err(|e| e.to_string())?;
-    settings.data_retention_days = days.max(0);
-    set_settings(pool, &settings).map_err(|e| e.to_string())
-}
-
 /// How many matches a retention run would delete, for the confirmation modal.
 #[tauri::command]
 pub async fn preview_data_retention_cmd(
@@ -140,7 +142,8 @@ pub async fn preview_data_retention_cmd(
 }
 
 /// Deletes matches older than `days`. Only called after the two-step
-/// confirmation; a database backup is taken by the UI beforehand.
+/// confirmation; a database backup is taken by the UI beforehand. This is the
+/// only place that deletes by age: nothing in the app prunes on its own.
 #[tauri::command]
 pub async fn apply_data_retention_cmd(
     state: State<'_, AppState>,

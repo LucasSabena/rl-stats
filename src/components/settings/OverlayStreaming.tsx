@@ -106,6 +106,18 @@ function defaultScene(): SceneConfig {
   };
 }
 
+const SCENE_KEY = "rl-overlay-scene";
+
+/** The scene lives in the copied URLs only, so remember it on this machine. */
+function loadScene(): SceneConfig {
+  try {
+    const stored = JSON.parse(localStorage.getItem(SCENE_KEY) ?? "{}") as Partial<SceneConfig>;
+    return { ...defaultScene(), ...stored };
+  } catch {
+    return defaultScene();
+  }
+}
+
 function toScenePayload(scene: SceneConfig) {
   return {
     title: scene.title,
@@ -138,7 +150,7 @@ export function OverlayStreaming() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [isToggling, setIsToggling] = useState(false);
   const [initialLoadDone, setInitialLoadDone] = useState(false);
-  const [scene, setScene] = useState<SceneConfig>(defaultScene);
+  const [scene, setScene] = useState<SceneConfig>(loadScene);
   const [showScene, setShowScene] = useState(false);
   const [showStreamerbot, setShowStreamerbot] = useState(false);
   const [previewId, setPreviewId] = useState<string | null>(null);
@@ -147,6 +159,10 @@ export function OverlayStreaming() {
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
+
+  useEffect(() => {
+    localStorage.setItem(SCENE_KEY, JSON.stringify(scene));
+  }, [scene]);
 
   const isRunning = status?.running ?? false;
 
@@ -354,7 +370,7 @@ export function OverlayStreaming() {
   // -----------------------------------------------------------------------
 
   return (
-    <div className="group rounded-xl border border-border-subtle bg-bg-surface/60 p-5 transition-all duration-200 hover:border-border-default hover:bg-bg-surface/80">
+    <div className="rounded-lg border border-border-subtle bg-bg-surface p-5">
       {/* ── Header ── */}
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1">

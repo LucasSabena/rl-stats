@@ -33,6 +33,11 @@ export default defineConfig(async () => ({
     },
   },
   build: {
+    // Small files are inlined as `data:` URLs, and the CSP of the installed app
+    // blocks those for sounds and fonts.
+    assetsInlineLimit: (file) => (/\.(opus|woff2?)$/.test(file) ? false : undefined),
+    // three.js, in the chunk of the recap: read from disk, only when it plays.
+    chunkSizeWarningLimit: 800,
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -47,7 +52,7 @@ export default defineConfig(async () => ({
           if (id.includes("clsx") || id.includes("tailwind-merge")) return "ui";
           // Only the React runtime itself. A bare `includes("react")` also
           // swept in every `*-react` / `@radix-ui/react-*` package, motion,
-          // lucide and react-hook-form, so the startup chunk carried code
+          // lucide and other libraries, so the startup chunk carried code
           // that only lazy pages use. Everything else is split by Rollup
           // next to the routes that import it.
           if (/[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/.test(id))

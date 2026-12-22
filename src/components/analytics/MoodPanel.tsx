@@ -5,16 +5,16 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ShareModal } from "@/components/share/ShareModal";
-import { buildMoodShareContext } from "@/lib/shareContext";
+import { winRateCard } from "@/lib/share/build";
 import { useCustomBreakdown } from "@/hooks/useAnalytics";
-import { moodIcon, moodLabelKey, moodTone, MOODS } from "@/lib/moods";
+import { moodLabelKey, MOODS } from "@/lib/moods";
+import { MoodFace } from "@/components/mood/MoodFace";
 import type {
   AnalyticsPeriod,
   DataScope,
   DateRange,
   MatchTypeFilter,
   PlaylistFilter,
-  ShareContext,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +25,6 @@ interface MoodPanelProps {
   scope: DataScope;
   playerId: string | null;
   username: string;
-  friendsPresent: string[];
   dateLabel: string;
   dateRange?: DateRange;
 }
@@ -43,11 +42,10 @@ export const MoodPanel = memo(function MoodPanel({
   scope,
   playerId,
   username,
-  friendsPresent,
   dateLabel,
   dateRange,
 }: MoodPanelProps) {
-  const { t } = useTranslation(["analytics", "common", "mood"]);
+  const { t } = useTranslation(["analytics", "common", "mood", "share"]);
   const [shareOpen, setShareOpen] = useState(false);
 
   const filters = useMemo(
@@ -65,27 +63,25 @@ export const MoodPanel = memo(function MoodPanel({
     return list;
   }, [data]);
 
-  const shareContext: ShareContext | null = useMemo(() => {
-    if (!data?.available || buckets.length === 0) return null;
-    const rated = buckets.filter((b) => b.label !== "unrated" && b.played >= minSample);
-    const best = rated.length > 0 ? rated.reduce((a, b) => (b.winRate > a.winRate ? b : a)) : null;
-    const worst = rated.length > 0 ? rated.reduce((a, b) => (b.winRate < a.winRate ? b : a)) : null;
-    const ratedCount = buckets
-      .filter((b) => b.label !== "unrated")
-      .reduce((acc, b) => acc + b.played, 0);
-    const total = buckets.reduce((acc, b) => acc + b.played, 0);
-    const labelOf = (b: { label: string }) =>
-      b.label === "unrated" ? t("mood:unrated") : t(moodLabelKey(b.label));
-    return buildMoodShareContext(
-      best ? { ...best, label: labelOf(best) } : null,
-      worst ? { ...worst, label: labelOf(worst) } : null,
-      ratedCount,
-      total,
-      friendsPresent,
-      username,
-      dateLabel,
-    );
-  }, [data, buckets, minSample, friendsPresent, username, dateLabel, t]);
+  const shareCard = useMemo(
+    () =>
+      data?.available
+        ? winRateCard(
+            {
+              slug: "animo",
+              title: t("share:breakdown.moodTitle"),
+              buckets: buckets
+                .filter((bucket) => bucket.label !== "unrated")
+                .map((bucket) => ({ ...bucket, label: t(moodLabelKey(bucket.label)) })),
+              minSample,
+            },
+            { name: username, ids: new Set() },
+            dateLabel,
+            t,
+          )
+        : null,
+    [data, buckets, minSample, username, dateLabel, t],
+  );
 
   if (isLoading) {
     return <Skeleton className="h-64 w-full rounded-lg" />;
@@ -122,7 +118,7 @@ export const MoodPanel = memo(function MoodPanel({
           size="sm"
           leftIcon={Share2}
           onClick={() => setShareOpen(true)}
-          disabled={!shareContext}
+          disabled={!shareCard}
           aria-label={t("common:buttons.share")}
         />
       </div>
@@ -132,13 +128,12 @@ export const MoodPanel = memo(function MoodPanel({
 
       <div className="space-y-2.5">
         {buckets.map((bucket) => {
-          const Icon = moodIcon(bucket.label === "unrated" ? null : bucket.label);
           const reliable = bucket.played >= minSample;
           return (
             <div key={bucket.key} className={cn(!reliable && "opacity-60")}>
               <div className="mb-0.5 flex items-center justify-between text-xs">
                 <span className="flex items-center gap-1.5 text-text-secondary">
-                  <Icon size={15} className={moodTone(bucket.label === "unrated" ? null : bucket.label)} />
+                  <MoodFace mood={bucket.label} size={17} />
                   <span className="font-medium">
                     {bucket.label === "unrated" ? t("mood:unrated") : t(moodLabelKey(bucket.label))}
                   </span>
@@ -178,7 +173,7 @@ export const MoodPanel = memo(function MoodPanel({
       <ShareModal
         isOpen={shareOpen}
         onClose={() => setShareOpen(false)}
-        context={shareContext}
+        card={shareCard}
       />
     </Card>
   );

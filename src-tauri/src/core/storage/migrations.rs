@@ -502,6 +502,22 @@ pub static MIGRATIONS: &[Migration] = &[
                  AND LOWER(COALESCE(match_type, '')) != 'training'
                  AND status = 'completed';",
     },
+    Migration {
+        version: 32,
+        name: "create_recap_tables",
+        // The archive keeps what the yearly recap needs of a match after data
+        // retention removes the match itself.
+        sql: "CREATE TABLE IF NOT EXISTS recap_archive (
+            guid TEXT PRIMARY KEY,
+            start_time TEXT NOT NULL,
+            row_json TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS recap_views (
+            year INTEGER PRIMARY KEY,
+            seen_at TEXT NOT NULL
+        );",
+    },
 ];
 
 /// Run all pending migrations against the given connection.

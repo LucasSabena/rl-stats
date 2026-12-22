@@ -6,7 +6,6 @@ import { useDeleteMatch } from "@/hooks/useDeleteMatch";
 import { useUpdateMatch } from "@/hooks/useUpdateMatch";
 import { useSetMatchMood } from "@/hooks/useSetMatchMood";
 import { useDailyRollups } from "@/hooks/useAnalytics";
-import { useFriends } from "@/hooks/useFriends";
 import { useSettings } from "@/hooks/useSettings";
 import { MatchList } from "@/components/history/MatchList";
 import { FilterBar } from "@/components/history/FilterBar";
@@ -21,7 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { ShareModal } from "@/components/share/ShareModal";
-import { buildDayShareContext } from "@/lib/shareContext";
+import { dayCard, shareIdentity } from "@/lib/share/build";
 import { exportHistoryCsv } from "@/lib/api";
 import { useUIStore } from "@/stores/uiStore";
 import type { MatchFilters, MatchSummary } from "@/lib/types";
@@ -411,26 +410,17 @@ export function HistoryPage() {
 
   const clearFilters = useCallback(() => handleFiltersChange({}), [handleFiltersChange]);
 
-  const { data: friends, isLoading: friendsLoading } = useFriends();
   const { data: settings } = useSettings();
   const { data: rollupsData } = useDailyRollups("week");
 
-  const friendsPresent = useMemo(() => friends?.map((f) => f.name) ?? [], [friends]);
-  const username = settings?.playerName ?? t("common:self");
-
-  const shareDate = useMemo(() => {
-    if (filters.dateFrom && filters.dateTo && filters.dateFrom === filters.dateTo) {
-      return toISODate(filters.dateFrom);
-    }
-    return toISODate(Date.now());
-  }, [filters]);
-
-  const shareContext = useMemo(() => {
-    if (!rollupsData || rollupsData.length === 0) return null;
-    const rollup = rollupsData.find((r) => r.date === shareDate) || rollupsData[0];
-    if (!rollup) return null;
-    return buildDayShareContext(rollup, friendsPresent, username, i18n.language);
-  }, [rollupsData, shareDate, friendsPresent, username, i18n.language]);
+  // The day being filtered, or the last one with matches.
+  const shareRollup = useMemo(() => {
+    const day = filters.dateFrom ? toISODate(filters.dateFrom) : null;
+    const played = (rollupsData ?? [])
+      .filter((rollup) => rollup.matchesPlayed > 0)
+      .sort((x, y) => y.date.localeCompare(x.date));
+    return played.find((rollup) => rollup.date === day) ?? played[0] ?? null;
+  }, [rollupsData, filters.dateFrom]);
 
   return (
     <PageContainer>
@@ -468,7 +458,7 @@ export function HistoryPage() {
             size="sm"
             leftIcon={Share2}
             onClick={handleShare}
-            disabled={!shareContext || friendsLoading}
+            disabled={!shareRollup}
           >
             {t("common:buttons.share")}
           </Button>
@@ -809,7 +799,17 @@ export function HistoryPage() {
       <ShareModal
         isOpen={shareOpen}
         onClose={closeShare}
-        context={shareContext}
+        card={
+          shareOpen && shareRollup
+            ? dayCard(
+                shareRollup,
+                visibleData,
+                shareIdentity(settings, t("common:self")),
+                t,
+                i18n.language,
+              )
+            : null
+        }
       />
     </PageContainer>
   );

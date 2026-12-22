@@ -1,6 +1,38 @@
 # Changelog
 
-## [Unreleased]
+## [4.3.0] - 2026-12-22
+
+### Added
+- Recap: the year told as an interactive 3D story with original music, sound
+  effects and two guessing games. Opens by itself once, in December or later if
+  it was missed, and never while the game is running. The new Recap page keeps
+  every year to replay or share. Everything is computed and stored locally.
+- Share images rebuilt from scratch: match, session, day, period and year, in
+  three formats, with preview, choice of headline and hidden names.
+- Seasons have their own name, color and emblem.
+
+### Changed
+- Settings rebuilt: ten sections, search, and a save bar that is always on
+  screen. Unsaved edits survive leaving the page; Ctrl+S saves.
+- The update notice installs in place and waits for the match to end.
+- Post-match mood: new faces, answered with mouse, keyboard or gamepad;
+  unanswered matches wait in a corner notice.
+- Sidebar in groups; going back restores the scroll position.
+- Removed `react-hook-form`, `@hookform/resolvers` and `zod`; added `three`
+  (only loaded by the recap player).
+
+### Fixed
+- Wrong season dates.
+- Saving settings erased values the page did not know about and reset the
+  game's port to 49123. The frontend now sends only the changed keys.
+- The mood prompt took focus away from the game.
+- Matches with an unknown local team counted as losses.
+- The overlay lost its position, size and pack when reopened.
+- Stored API keys could not be cleared.
+- The tray menu stayed in Spanish when the app ran in another language.
+- Peak speed was labelled km/h while the value is in uu/s.
+- Data retention no longer takes the yearly recap with it: pruned matches leave
+  a compact row in `recap_archive`.
 
 ## [4.2.0] - 2026-12-08
 

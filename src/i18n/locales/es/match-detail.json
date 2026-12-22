@@ -23,19 +23,19 @@
     "orangeShort": "NAR"
   },
   "header": {
-    "duration": "Duracion",
+    "duration": "Duración",
     "start": "Inicio",
     "end": "Fin",
     "overtime": "Prorroga",
     "arena": "Arena"
   },
   "infoPanel": {
-    "title": "Informacion de la partida",
+    "title": "Información de la partida",
     "result": "Resultado",
     "type": "Tipo",
     "playlist": "Playlist",
     "mode": "Modo",
-    "duration": "Duracion",
+    "duration": "Duración",
     "overtime": "Prorroga",
     "totalGoals": "Goles totales",
     "date": "Fecha",
@@ -47,7 +47,7 @@
     "cancelled": "Cancelado"
   },
   "stats": {
-    "title": "Estadisticas de jugadores",
+    "title": "Estadísticas de jugadores",
     "goals": "Goles",
     "assists": "Asistencias",
     "saves": "Paradas",
@@ -63,7 +63,7 @@
     "tabTable": "Tabla",
     "tabCompare": "Comparar",
     "emptyData": "No hay datos de jugadores",
-    "selectPlayers": "Selecciona al menos 2 jugadores para comparar",
+    "selectPlayers": "Seleccioná al menos 2 jugadores para comparar",
     "selectPlayer": "Seleccionar a {{name}}",
     "mvp": "MVP"
   },

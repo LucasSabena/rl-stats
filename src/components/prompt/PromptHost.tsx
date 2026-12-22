@@ -1,61 +1,50 @@
 import { useCallback, useEffect, useState } from "react";
-import { listen } from "@tauri-apps/api/event";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { emitTo, listen } from "@tauri-apps/api/event";
 import {
   availableMonitors,
   cursorPosition,
+  getCurrentWindow,
   primaryMonitor,
 } from "@tauri-apps/api/window";
 import { PhysicalPosition } from "@tauri-apps/api/dpi";
-import { MoodPrompt } from "@/components/prompt/MoodPrompt";
+import { MoodPrompt, type PromptOutcome } from "@/components/prompt/MoodPrompt";
 import { useSettings } from "@/hooks/useSettings";
 import { getPendingPrompt, hidePrompt } from "@/lib/api";
 
-interface PromptOpenPayload {
-  kind: string;
-  match_id?: number;
-  matchId?: number;
-}
+type PromptOpenPayload = NonNullable<Awaited<ReturnType<typeof getPendingPrompt>>>;
 
-function promptMatchId(payload: PromptOpenPayload | null) {
-  return payload?.match_id ?? payload?.matchId;
-}
-
-/** Prompt window content size (must match the Rust builder). */
-const PROMPT_W = 560;
-const PROMPT_H = 480;
+/** Prompt window width (must match the Rust builder). */
+const PROMPT_W = 600;
+/** Top of the screen: clear of the scoreboard and of the game's own buttons. */
+const TOP_MARGIN = 0.04;
 
 /**
- * Center the window on the monitor holding the mouse cursor (usually the
- * game monitor). Tauri's builder `center()` targets the primary display,
- * which strands the prompt on the wrong screen for multi-monitor players
- * (focus leaves the game, nothing visible where they look).
+ * Put the window at the top of the monitor holding the mouse cursor, which is
+ * usually the one with the game. The builder only knows the primary display.
  */
 async function placeOnCursorMonitor(): Promise<void> {
   try {
     const cursor = await cursorPosition();
     const monitors = await availableMonitors();
     const target =
-      monitors.find((m) => {
-        const px = m.position.x;
-        const py = m.position.y;
+      monitors.find(({ position, size }) => {
         return (
-          cursor.x >= px &&
-          cursor.x < px + m.size.width &&
-          cursor.y >= py &&
-          cursor.y < py + m.size.height
+          cursor.x >= position.x &&
+          cursor.x < position.x + size.width &&
+          cursor.y >= position.y &&
+          cursor.y < position.y + size.height
         );
-      }) ??
-      (await primaryMonitor()) ??
-      null;
+      }) ?? (await primaryMonitor());
     if (!target) return;
-    const scale = target.scaleFactor || 1;
-    const x = target.position.x + (target.size.width - PROMPT_W * scale) / 2;
-    const y = target.position.y + (target.size.height - PROMPT_H * scale) / 2;
-    await getCurrentWindow().setPosition(new PhysicalPosition(Math.round(x), Math.round(y)));
-    console.info("[prompt] placed on cursor monitor");
+    const width = PROMPT_W * (target.scaleFactor || 1);
+    await getCurrentWindow().setPosition(
+      new PhysicalPosition(
+        Math.round(target.position.x + (target.size.width - width) / 2),
+        Math.round(target.position.y + target.size.height * TOP_MARGIN),
+      ),
+    );
   } catch {
-    // Best effort: builder center() already gave a sane default.
+    // Best effort: the builder already left it in a sane place.
   }
 }
 
@@ -89,7 +78,7 @@ export function PromptHost() {
       listen<PromptOpenPayload>("prompt-close", ({ payload }) => {
         if (cancelled) return;
         receivedEvent = true;
-        setPayload((current) => promptMatchId(current) === promptMatchId(payload) ? null : current);
+        setPayload((current) => (current?.match_id === payload.match_id ? null : current));
       }),
     ];
 
@@ -106,28 +95,26 @@ export function PromptHost() {
     };
   }, []);
 
-  const hide = useCallback((matchId: number) => {
+  const finish = useCallback((matchId: number, outcome: PromptOutcome) => {
+    if (outcome === "skipped") void emitTo("main", "mood-skipped", matchId);
     void hidePrompt(matchId).catch((error) => {
       console.error("[prompt] failed to hide", error);
     });
   }, []);
 
-  if (!payload) {
-    return null;
-  }
-
-  if (payload.kind === "mood") {
-    const matchId = promptMatchId(payload);
-    if (typeof matchId !== "number") return null;
-    return (
-      <MoodPrompt
-        key={matchId}
-        matchId={matchId}
-        timeoutSecs={settings?.promptTimeoutSecs ?? 30}
-        onDone={hide}
-      />
-    );
-  }
-
-  return null;
+  if (payload?.kind !== "mood" || typeof payload.match_id !== "number") return null;
+  return (
+    <MoodPrompt
+      key={payload.match_id}
+      match={{
+        matchId: payload.match_id,
+        result: payload.result,
+        scoreFor: payload.score_for,
+        scoreAgainst: payload.score_against,
+      }}
+      takeFocus={payload.take_focus}
+      timeoutSecs={settings?.promptTimeoutSecs ?? 30}
+      onDone={finish}
+    />
+  );
 }

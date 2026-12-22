@@ -1,9 +1,10 @@
 //! Generic post-match prompt window ("prompt").
 //!
-//! Unlike the passive overlay widget, this window is meant to take focus on
-//! top of the game so the player can answer with a gamepad, keyboard or
-//! mouse. It is opt-in (`prompt_focus_enabled`) because on exclusive
-//! fullscreen Windows minimizes the game when another window takes focus.
+//! By default the card sits on top of the game WITHOUT taking focus: the match
+//! flow is never interrupted, and it answers to a mouse click or to the right
+//! stick (inputs Rocket League does not use on the results screen). Taking
+//! focus is opt-in (`prompt_focus_enabled`) because on exclusive fullscreen
+//! Windows minimizes the game when another window takes it.
 //!
 //! The window is created once and reused (hide, never destroy), mirroring the
 //! overlay's teardown-race avoidance. Content is generic: `show_prompt_window`
@@ -19,10 +20,21 @@ use crate::core::window_utils::force_topmost;
 
 pub const PROMPT_LABEL: &str = "prompt";
 
-#[derive(Clone, Debug, Serialize)]
+/// Logical window size; `PromptHost.tsx` positions the card with the same one.
+const PROMPT_WIDTH: f64 = 600.0;
+const PROMPT_HEIGHT: f64 = 260.0;
+
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct PromptPayload {
     pub kind: String,
     pub match_id: i64,
+    /// Whether the window takes focus from the game. The frontend uses it to
+    /// pick the input map: full gamepad/keyboard, or right stick and mouse.
+    pub take_focus: bool,
+    /// `win` / `loss` / `draw`, so the card says which match it asks about.
+    pub result: Option<String>,
+    pub score_for: Option<i32>,
+    pub score_against: Option<i32>,
 }
 
 /// A prompt triggered while its window is still cold-starting.
@@ -117,8 +129,11 @@ fn ensure_prompt_window(app: &tauri::AppHandle) -> Result<tauri::WebviewWindow, 
     let builder =
         WebviewWindowBuilder::new(app, PROMPT_LABEL, WebviewUrl::App("index.html".into()))
             .title("RL Prompt")
-            .inner_size(560.0, 480.0)
+            .inner_size(PROMPT_WIDTH, PROMPT_HEIGHT)
             .center()
+            // Keeps every later `show()` from activating the window, which is
+            // what used to pull the player out of the game.
+            .focused(false)
             .transparent(true)
             .decorations(false)
             .always_on_top(true)
@@ -134,8 +149,11 @@ fn ensure_prompt_window(app: &tauri::AppHandle) -> Result<tauri::WebviewWindow, 
     let builder =
         WebviewWindowBuilder::new(app, PROMPT_LABEL, WebviewUrl::App("index.html".into()))
             .title("RL Prompt")
-            .inner_size(560.0, 480.0)
+            .inner_size(PROMPT_WIDTH, PROMPT_HEIGHT)
             .center()
+            // Keeps every later `show()` from activating the window, which is
+            // what used to pull the player out of the game.
+            .focused(false)
             .decorations(false)
             .always_on_top(true)
             .skip_taskbar(true)
@@ -160,12 +178,12 @@ pub fn prewarm_prompt_window(app: &tauri::AppHandle) {
     }
 }
 
-/// Show the prompt window with a payload and take focus.
+/// Show the prompt window with a payload.
 ///
-/// Callers decide whether stealing focus is appropriate (setting enabled,
-/// game running, not a training match). Hiding the window later returns
-/// focus to the game automatically — never try to re-focus the game
-/// programmatically; Windows foreground rules make that unreliable.
+/// Focus stays in the game unless `payload.take_focus` is set. Hiding the
+/// window later returns focus to the game automatically — never try to
+/// re-focus the game programmatically; Windows foreground rules make that
+/// unreliable.
 pub fn show_prompt_window(
     app: &tauri::AppHandle,
     payload: PromptPayload,
@@ -194,6 +212,9 @@ pub fn show_prompt_window(
     pending_lock().store(payload.clone(), timeout_secs, Instant::now());
     let open = || {
         let win = ensure_prompt_window(app)?;
+        // Must precede `show()`: a non-focusable window cannot be activated
+        // by clicking it either.
+        let _ = win.set_focusable(payload.take_focus);
         win.emit("prompt-open", &payload)
             .map_err(|e| format!("Failed to emit prompt-open: {e}"))?;
         win.show()
@@ -203,7 +224,7 @@ pub fn show_prompt_window(
     let win = match open() {
         Ok(win) => win,
         Err(error) => {
-            let _ = hide_prompt_window(app, Some(payload.match_id), false);
+            let _ = hide_prompt_window(app, Some(payload.match_id));
             tracing::warn!(%error, match_id = payload.match_id, "Could not show mood prompt");
             return Err(error);
         }
@@ -211,13 +232,14 @@ pub fn show_prompt_window(
     // Force the native TOPMOST re-insertion; the builder flag is already
     // true so `set_always_on_top(true)` alone would be a no-op.
     force_topmost(&win);
-    // Best effort: on exclusive fullscreen this minimizes the game (physical
-    // Windows behavior, documented in settings). The prompt stays usable via
-    // mouse/keyboard/gamepad regardless.
-    let _ = win.set_focus();
-    // Focusing can reorder topmost windows (the game may pull itself back to
-    // the top of the band), so re-assert once more after taking focus.
-    force_topmost(&win);
+    if payload.take_focus {
+        // Best effort: on exclusive fullscreen this minimizes the game
+        // (Windows behavior, documented in settings).
+        let _ = win.set_focus();
+        // Focusing can reorder topmost windows (the game may pull itself back
+        // to the top of the band), so re-assert once more.
+        force_topmost(&win);
+    }
     tracing::info!(
         kind = %payload.kind,
         match_id = payload.match_id,
@@ -237,24 +259,17 @@ pub fn keep_prompt_on_top(app: &tauri::AppHandle) {
     }
 }
 
-/// A game transition gives focus back to the game and moves the unanswered
-/// question into the desktop app.
+/// A game transition (next match, game closed) takes the card away. The
+/// question is not lost: it is already waiting in the desktop app.
 pub fn defer_prompt_window(app: &tauri::AppHandle) -> Result<(), String> {
     let _operation = window_operation_lock();
-    hide_prompt_window(app, None, true)
+    hide_prompt_window(app, None)
 }
 
-fn hide_prompt_window(
-    app: &tauri::AppHandle,
-    match_id: Option<i64>,
-    defer: bool,
-) -> Result<(), String> {
+fn hide_prompt_window(app: &tauri::AppHandle, match_id: Option<i64>) -> Result<(), String> {
     let Some(payload) = pending_lock().take(match_id) else {
         return Ok(());
     };
-    if defer && payload.kind == "mood" {
-        let _ = app.emit_to("main", "mood-prompt-deferred", payload.match_id);
-    }
     let Some(win) = app.get_webview_window(PROMPT_LABEL) else {
         return Ok(());
     };
@@ -271,10 +286,21 @@ pub async fn show_prompt(
     kind: String,
     match_id: i64,
 ) -> Result<(), String> {
-    let timeout_secs = crate::core::settings::get_settings(&state.db_pool)
-        .map(|s| u64::from(s.prompt_timeout_secs))
-        .unwrap_or(30);
-    show_prompt_window(&app, PromptPayload { kind, match_id }, timeout_secs)
+    let settings = crate::core::settings::get_settings(&state.db_pool).unwrap_or_default();
+    // Id 0 is the "try it" button in Settings: a made-up match, never saved.
+    let sample = match_id == 0;
+    show_prompt_window(
+        &app,
+        PromptPayload {
+            kind,
+            match_id,
+            take_focus: settings.prompt_focus_enabled,
+            result: sample.then(|| "win".to_string()),
+            score_for: sample.then_some(3),
+            score_against: sample.then_some(2),
+        },
+        u64::from(settings.prompt_timeout_secs),
+    )
 }
 
 /// Pull model for cold windows: returns the pending prompt if it has not
@@ -288,7 +314,7 @@ pub async fn get_pending_prompt() -> Result<Option<PromptPayload>, String> {
 #[tauri::command]
 pub async fn hide_prompt(app: tauri::AppHandle, match_id: i64) -> Result<(), String> {
     let _operation = window_operation_lock();
-    hide_prompt_window(&app, Some(match_id), false)
+    hide_prompt_window(&app, Some(match_id))
 }
 
 #[tauri::command]
@@ -309,6 +335,7 @@ mod pending_store_tests {
         PromptPayload {
             kind: "mood".to_string(),
             match_id: 42,
+            ..PromptPayload::default()
         }
     }
 
@@ -349,6 +376,7 @@ mod pending_store_tests {
             PromptPayload {
                 kind: "mood".to_string(),
                 match_id: 43,
+                ..PromptPayload::default()
             },
             30,
             shown + Duration::from_secs(1),
@@ -372,10 +400,12 @@ mod pending_store_tests {
         assert!(!store.is_current(&PromptPayload {
             kind: "mood".to_string(),
             match_id: 43,
+            ..PromptPayload::default()
         }));
         assert!(!store.is_current(&PromptPayload {
             kind: "other".to_string(),
             match_id: 42,
+            ..PromptPayload::default()
         }));
 
         assert!(store.take(Some(43)).is_none());

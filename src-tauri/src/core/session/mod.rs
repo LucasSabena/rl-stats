@@ -924,8 +924,14 @@ impl SessionManager {
             }
         }
 
-        conn.execute("COMMIT", [])
-            .map_err(|e| crate::error::AppError::StorageError(format!("COMMIT failed: {e}")))?;
+        if let Err(error) = conn.execute("COMMIT", []) {
+            // Give the connection back clean: a pooled connection left inside
+            // a transaction would break every later write that reuses it.
+            let _ = conn.execute("ROLLBACK", []);
+            return Err(crate::error::AppError::StorageError(format!(
+                "COMMIT failed: {error}"
+            )));
+        }
 
         if self.is_online {
             if let (Some((local_primary_id, _)), Some(playlist_label), Some(is_win)) = (

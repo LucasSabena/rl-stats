@@ -25,6 +25,7 @@ After Psyonix disabled BakkesMod for online play with the EAC update, players lo
 - **Match History** — Every match you play, saved locally with full detail: goals, assists, saves, demos, ball hits
 - **Performance Analytics** — Win rates, averages, trends, and streaks over days, weeks, months, and play sessions
 - **OBS Overlay Streaming** — Built-in HTTP/WebSocket server for OBS Studio browser sources with live scoreboards, player stats, and event feeds
+- **Yearly Recap** — Your year as an interactive 3D story with music, kept year by year to replay or share
 - **Session Detection** — Automatic grouping of consecutive matches into play sessions based on configurable time gaps
 - **Privacy First** — All data stays on your PC. No accounts, no cloud, no telemetry.
 

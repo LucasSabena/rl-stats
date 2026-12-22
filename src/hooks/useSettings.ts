@@ -1,4 +1,9 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { getSettings, setSettings } from "@/lib/api";
 import { QUERY_STALE_TIME } from "@/lib/constants";
 
@@ -21,6 +26,13 @@ const SETTINGS_DERIVED_QUERIES = [
   ["match-detail"],
 ] as const;
 
+export function refreshSettingsQueries(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ queryKey: ["settings"] });
+  for (const queryKey of SETTINGS_DERIVED_QUERIES) {
+    void queryClient.invalidateQueries({ queryKey });
+  }
+}
+
 export function useSettings() {
   return useQuery({
     queryKey: ["settings"],
@@ -34,11 +46,6 @@ export function useUpdateSettings() {
 
   return useMutation({
     mutationFn: setSettings,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["settings"] });
-      for (const queryKey of SETTINGS_DERIVED_QUERIES) {
-        queryClient.invalidateQueries({ queryKey });
-      }
-    },
+    onSuccess: () => refreshSettingsQueries(queryClient),
   });
 }

@@ -26,9 +26,11 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { ShareModal } from "@/components/share/ShareModal";
 import { WeeklyGoalCard } from "@/components/analytics/WeeklyGoalCard";
-import { buildDayShareContext, buildWeekShareContext, buildSessionShareContext, buildSummaryShareContext } from "@/lib/shareContext";
-import type { AnalyticsPeriod, MatchSession, PlaylistFilter, MatchTypeFilter, DataScope, ShareContext } from "@/lib/types";
+import { dayCard, periodCard, sessionCard, shareIdentity } from "@/lib/share/build";
+import type { ShareCard } from "@/lib/share/model";
+import type { AnalyticsPeriod, MatchSession, PlaylistFilter, MatchTypeFilter, DataScope } from "@/lib/types";
 import { seasonByNumber, seasonDateRange } from "@/lib/seasons";
+import { SeasonBanner } from "@/components/seasons/SeasonPicker";
 import { BarChart3, X, Share2 } from "lucide-react";
 
 const PERIODS: AnalyticsPeriod[] = ["day", "week", "month", "year", "alltime", "session"];
@@ -58,7 +60,7 @@ function paramOr<T extends string>(value: string | null, allowed: readonly T[], 
 }
 
 export function AnalyticsPage() {
-  const { t, i18n } = useTranslation(["analytics", "common"]);
+  const { t, i18n } = useTranslation(["analytics", "common", "share"]);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [period, setPeriod] = useState<AnalyticsPeriod>(() =>
@@ -81,8 +83,7 @@ export function AnalyticsPage() {
     return seasonByNumber(parsed) ? parsed : null;
   });
   const [selectedSession, setSelectedSession] = useState<MatchSession | null>(null);
-  const [sessionShareOpen, setSessionShareOpen] = useState(false);
-  const [sessionShareContext, setSessionShareContext] = useState<ShareContext | null>(null);
+  const [shareCard, setShareCard] = useState<ShareCard | null>(null);
 
   // Keep the URL shareable/deep-linkable without adding history entries.
   useEffect(() => {
@@ -98,6 +99,7 @@ export function AnalyticsPage() {
 
   // A selected season turns into an explicit date window that overrides the
   // relative period on the backend.
+  const activeSeason = season === null ? undefined : seasonByNumber(season);
   const dateRange = useMemo(() => {
     if (season === null) return undefined;
     const entry = seasonByNumber(season);
@@ -155,11 +157,9 @@ export function AnalyticsPage() {
   const sessions = useMemo(() => result?.sessions ?? [], [result]);
   const analyticsLayout = useAnalyticsLayout();
 
-  const { data: friends, isLoading: friendsLoading } = useFriends();
+  const { data: friends } = useFriends();
   const { data: settings } = useSettings();
   const username = settings?.playerName ?? t("common:self");
-
-  const friendsPresent = useMemo(() => friends?.map((f) => f.name) ?? [], [friends]);
 
   const playerOptions = useMemo(
     () =>
@@ -178,10 +178,9 @@ export function AnalyticsPage() {
 
   const handleShareSession = useCallback(() => {
     if (!selectedSession) return;
-    const ctx = buildSessionShareContext(selectedSession, friendsPresent, username, i18n.language);
-    setSessionShareContext(ctx);
-    setSessionShareOpen(true);
-  }, [selectedSession, friendsPresent, username, i18n.language]);
+    const who = shareIdentity(settings, t("common:self"));
+    setShareCard(sessionCard(selectedSession, sessionMatches ?? [], who, t, i18n.language));
+  }, [selectedSession, sessionMatches, settings, i18n.language, t]);
 
   const clearFilters = useCallback(() => {
     setPlaylist("all");
@@ -191,47 +190,28 @@ export function AnalyticsPage() {
     setSeason(null);
   }, []);
 
-  const activeDateLabel = useMemo(
-    () =>
-      season !== null
-        ? `${t("analytics:filters.season.label")} ${season}`
-        : t(`analytics:periods.${period}`, { defaultValue: period.toUpperCase() }),
-    [season, period, t],
-  );
+  const activeDateLabel =
+    season !== null ? t("share:windows.season", { season }) : t(`share:windows.${period}`);
 
-  const [shareOpen, setShareOpen] = useState(false);
-
-  const shareContext = useMemo(() => {
-    if (!result?.data) return null;
-
-    if (period === "day") {
-      const rollup = result.rollups?.[0];
-      if (rollup) return buildDayShareContext(rollup, friendsPresent, username, i18n.language);
-    }
-
-    if (period === "session") {
-      return buildSummaryShareContext(
-        result.data,
-        friendsPresent,
-        username,
-        t("analytics:sessions.title"),
-        t("analytics:sessions.periodLabel", { defaultValue: "Resumen de Sesiones" })
-      );
-    }
-
-    if (result.rollups && result.rollups.length > 0) {
-      return buildWeekShareContext(result.rollups, result.data, friendsPresent, username, i18n.language);
-    }
-
-    // Fallback to summary context if no rollups available
-    return buildSummaryShareContext(
-      result.data,
-      friendsPresent,
-      username,
-      activeDateLabel,
-      ""
+  const sharePeriod = useCallback(() => {
+    if (!result?.data) return;
+    const who = shareIdentity(settings, t("common:self"));
+    const rollups = result.rollups ?? [];
+    setShareCard(
+      period === "day" && rollups.length === 1
+        ? dayCard(rollups[0], [], who, t, i18n.language)
+        : periodCard(
+            result.data,
+            rollups,
+            season !== null
+              ? t("share:recap.periods.season", { season })
+              : t(`share:recap.periods.${period}`),
+            who,
+            t,
+            i18n.language,
+          ),
     );
-  }, [result, period, friendsPresent, username, i18n.language, t, activeDateLabel]);
+  }, [result, period, season, settings, t, i18n.language]);
 
   const panelNodes: Record<AnalyticsPanelId, React.ReactNode> = {
     primary: result ? <PrimaryStatsRow data={result.data} scope={scope} /> : null,
@@ -282,7 +262,6 @@ export function AnalyticsPage() {
         scope={scope}
         playerId={null}
         username={username}
-        friendsPresent={friendsPresent}
         dateLabel={activeDateLabel}
         dateRange={dateRange}
       />
@@ -345,8 +324,8 @@ export function AnalyticsPage() {
               variant="secondary"
               size="sm"
               leftIcon={Share2}
-              onClick={() => setShareOpen(true)}
-              disabled={!shareContext || friendsLoading}
+              onClick={sharePeriod}
+              disabled={!result?.data || result.data.totalMatches === 0}
             >
               {t("common:buttons.share")}
             </Button>
@@ -372,7 +351,9 @@ export function AnalyticsPage() {
         </div>
       </div>
 
-      {period === "week" && result?.data && (
+      {activeSeason && <SeasonBanner season={activeSeason} onClear={() => setSeason(null)} />}
+
+      {period === "week" && season === null && result?.data && (
         <div className="mb-6">
           <WeeklyGoalCard
             matches={result.data.totalMatches}
@@ -520,7 +501,6 @@ export function AnalyticsPage() {
                 scope={scope}
                 playerId={playerId}
                 username={selectedPlayerName}
-                friendsPresent={friendsPresent}
                 dateLabel={activeDateLabel}
                 dateRange={dateRange}
               />
@@ -585,15 +565,9 @@ export function AnalyticsPage() {
       </Modal>
 
       <ShareModal
-        isOpen={shareOpen}
-        onClose={() => setShareOpen(false)}
-        context={shareContext}
-      />
-
-      <ShareModal
-        isOpen={sessionShareOpen}
-        onClose={() => setSessionShareOpen(false)}
-        context={sessionShareContext}
+        isOpen={shareCard !== null}
+        onClose={() => setShareCard(null)}
+        card={shareCard}
       />
     </PageContainer>
   );

@@ -1,44 +1,32 @@
 {
-  "sidebar": {
+  "nav": {
     "live": "Live",
     "history": "History",
     "analytics": "Analytics",
+    "sessions": "Sessions",
+    "records": "Records",
     "players": "Players",
-    "proConfigs": "Pro Configs",
-    "trainingPacks": "Training Packs",
+    "recap": "Recap",
+    "trainingPacks": "Training packs",
+    "proConfigs": "Pro configs",
+    "broadcast": "Broadcast",
+    "studio": "Overlay Studio",
     "profile": "Profile",
     "settings": "Settings",
-    "collapse": "Collapse sidebar",
-    "expand": "Expand sidebar",
+    "matchDetail": "Match",
+    "sessionDetail": "Session",
+    "collapse": "Collapse the menu",
+    "expand": "Expand the menu",
+    "unsaved": "Unsaved changes",
     "groups": {
-      "play": "In game",
       "data": "Your data",
-      "improve": "Improve"
-    },
-    "sessions": "Sessions",
-    "records": "Records",
-    "studio": "Overlay Studio",
-    "broadcast": "Broadcast"
-  },
-  "pageTitles": {
-    "live": "Live Dashboard",
-    "history": "Match History",
-    "analytics": "Performance Analytics",
-    "proConfigs": "Pro Configs",
-    "trainingPacks": "Training Packs",
-    "settings": "Settings",
-    "fallback": "RL Stats",
-    "players": "Players",
-    "profile": "My career",
-    "matchDetail": "Match detail",
-    "sessions": "Sessions",
-    "records": "Records",
-    "studio": "Overlay Studio"
+      "improve": "Improve",
+      "stream": "Stream"
+    }
   },
   "connection": {
-    "online": "Online",
     "connecting": "Connecting",
-    "offline": "Offline",
+    "offline": "Not connected to the game",
     "waitingForGame": "Waiting for Rocket League..."
   },
   "profile": {
@@ -63,19 +51,11 @@
     "clear": "Clear search",
     "searching": "Searching…",
     "empty": "No results",
-    "analytics": "Analytics",
-    "history": "History",
-    "players": "Players",
-    "settings": "Settings",
-    "live": "Live",
     "playersSection": "Players",
     "matchesSection": "Matches",
     "hintNavigate": "Navigate",
     "hintOpen": "Open",
     "hintClose": "Close",
-    "trainingPacks": "Training",
-    "proConfigs": "Pro Configs",
-    "profile": "Profile",
     "navigateSection": "Go to",
     "actionsSection": "Actions",
     "recentSection": "Recent",
@@ -93,13 +73,10 @@
     "overlayHidden": "Overlay hidden",
     "overlayHint": "Toggle it with Ctrl+Shift+O or in Settings → Overlay",
     "exported": "History exported",
-    "commandFailed": "The action could not be executed",
-    "sessions": "Sessions",
-    "records": "Records",
-    "studio": "Overlay Studio"
+    "commandFailed": "The action could not be executed"
   },
   "status": {
-    "live": "Live",
+    "live": "In a match",
     "active": "Active",
     "inactive": "Inactive",
     "loading": "Loading",
@@ -195,10 +172,61 @@
     "sessionSaved": {
       "title": "{{count}}-match session",
       "message": "{{wins}}W · {{losses}}L · {{duration}}"
-    },
-    "updateAvailable": {
-      "title": "Update available",
-      "message": "v{{version}} — open Settings → General"
+    }
+  },
+  "update": {
+    "title": "RL Stats {{version}} is here",
+    "available": "Update available",
+    "hint": "It installs and the app reopens on its own.",
+    "install": "Update now",
+    "later": "Later",
+    "pill": "Update to {{version}}",
+    "downloading": "Downloading…",
+    "downloadingProgress": "Downloading: {{progress}}%",
+    "installing": "Installing. The app will close and reopen.",
+    "errors": {
+      "network": "The server cannot be reached. Check your connection and try again.",
+      "unavailable": "The version is still being published. Try again in a few minutes.",
+      "signature": "The downloaded file failed verification and was not installed.",
+      "unknown": "The update failed. Try again."
+    }
+  },
+  "seasons": {
+    "title": "Seasons",
+    "all": "All seasons",
+    "number": "Season {{number}}",
+    "short": "S{{number}}",
+    "current": "Running",
+    "hint": "Pick one to see only what you played on those dates.",
+    "until": "until today",
+    "clear": "Clear the season",
+    "change": "Change",
+    "names": {
+      "1": "The legacy",
+      "2": "Neon Fields",
+      "3": "Race day",
+      "4": "Deadeye Canyon",
+      "5": "Cosmic",
+      "6": "Animated",
+      "7": "Gilded Utopia",
+      "8": "Sovereign Heights",
+      "9": "Fire & ice",
+      "10": "Oasis",
+      "11": "Estadio Vida",
+      "12": "Zero-Day",
+      "13": "Turn of the century",
+      "14": "Salty Shallows",
+      "15": "Salty Fest",
+      "16": "Drift Woods",
+      "17": "Arcade",
+      "18": "Futura Garden",
+      "19": "10th anniversary",
+      "20": "Boostfield Mall",
+      "21": "Pursuit in Paris",
+      "22": "Rivalries",
+      "23": "World Cup",
+      "24": "To the streets",
+      "25": "The legends"
     }
   }
 }

@@ -20,7 +20,7 @@ export function CloudSyncSection({
   const { t } = useTranslation("settings");
 
   return (
-    <section className="rounded-xl border border-border-subtle bg-bg-surface/60 p-5">
+    <section className="rounded-lg border border-border-subtle bg-bg-surface p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
           <DatabaseZap className="mt-0.5 h-5 w-5 text-accent-primary" />

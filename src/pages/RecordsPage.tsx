@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PageContainer } from "@/components/layout/PageContainer";
@@ -8,12 +8,11 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { StatCard } from "@/components/ui/StatCard";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useAnalytics, useCareerRecords } from "@/hooks/useAnalytics";
-import { useFriends } from "@/hooks/useFriends";
 import { useSettings } from "@/hooks/useSettings";
 import { ShareModal } from "@/components/share/ShareModal";
-import { buildSummaryShareContext } from "@/lib/shareContext";
+import { periodCard, shareIdentity } from "@/lib/share/build";
+import type { ShareCard } from "@/lib/share/model";
 import { Button } from "@/components/ui/Button";
-import type { ShareContext } from "@/lib/types";
 import { evaluateAchievements } from "@/lib/achievements";
 import { formatDuration, formatNumber } from "@/lib/utils";
 import {
@@ -37,29 +36,28 @@ const RECORD_ICONS: Record<string, typeof Trophy> = {
 };
 
 export function RecordsPage() {
-  const { t, i18n } = useTranslation(["records", "common"]);
+  const { t, i18n } = useTranslation(["records", "common", "share"]);
   const navigate = useNavigate();
   const { data, isLoading, isError, refetch } = useCareerRecords();
   const monthQuery = useAnalytics("month");
-  const { data: friends } = useFriends();
   const { data: settings } = useSettings();
-  const [shareContext, setShareContext] = useState<ShareContext | null>(null);
+  const [shareCard, setShareCard] = useState<ShareCard | null>(null);
 
   const month = monthQuery.data?.data;
-  const monthShareContext = useMemo(() => {
-    if (!month || month.totalMatches === 0) return null;
-    const label = new Intl.DateTimeFormat(i18n.language, {
-      month: "long",
-      year: "numeric",
-    }).format(new Date());
-    return buildSummaryShareContext(
-      month,
-      (friends ?? []).map((friend) => friend.name),
-      settings?.playerName ?? t("common:self"),
-      t("records:recap.title"),
-      label
+  const shareMonth = () => {
+    if (!month) return;
+    const who = shareIdentity(settings, t("common:self"));
+    setShareCard(
+      periodCard(
+        month,
+        monthQuery.data?.rollups ?? [],
+        t("share:recap.periods.month"),
+        who,
+        t,
+        i18n.language,
+      ),
     );
-  }, [friends, i18n.language, month, settings?.playerName, t]);
+  };
 
   const dateFormatter = new Intl.DateTimeFormat(i18n.language, {
     day: "numeric",
@@ -213,10 +211,8 @@ export function RecordsPage() {
                     variant="secondary"
                     size="sm"
                     leftIcon={Share2}
-                    disabled={!monthShareContext}
-                    onClick={() =>
-                      monthShareContext && setShareContext(monthShareContext)
-                    }
+                    disabled={!month || month.totalMatches === 0}
+                    onClick={shareMonth}
                   >
                     {t("common:buttons.share")}
                   </Button>
@@ -473,9 +469,9 @@ export function RecordsPage() {
       </div>
 
       <ShareModal
-        isOpen={shareContext !== null}
-        onClose={() => setShareContext(null)}
-        context={shareContext}
+        isOpen={shareCard !== null}
+        onClose={() => setShareCard(null)}
+        card={shareCard}
       />
     </PageContainer>
   );

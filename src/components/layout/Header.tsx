@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Plus, Moon, Sun, Bell } from "lucide-react";
+import { Plus, Bell } from "lucide-react";
 import { useLiveStore } from "@/stores/liveStore";
-import { useUIStore } from "@/stores/uiStore";
 import { useNotificationStore } from "@/stores/notificationStore";
 import { NotificationCenter } from "@/components/layout/NotificationCenter";
 import { useActiveProfile, useProfiles, useProfileMutations } from "@/hooks/useProfiles";
 import { restartApp } from "@/lib/api";
+import { titleKeyOf } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+import { UpdatePill } from "@/components/updates/UpdatePill";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import {
@@ -16,35 +17,9 @@ import {
   SwitchProfileModal,
 } from "@/components/settings/ProfileModals";
 
-const TITLE_KEYS: Record<string, string> = {
-  "/": "pageTitles.live",
-  "/history": "pageTitles.history",
-  "/analytics": "pageTitles.analytics",
-  "/sessions": "pageTitles.sessions",
-  "/records": "pageTitles.records",
-  "/studio": "pageTitles.studio",
-  "/players": "pageTitles.players",
-  "/pro-configs": "pageTitles.proConfigs",
-  "/training-packs": "pageTitles.trainingPacks",
-  "/profile": "pageTitles.profile",
-  "/settings": "pageTitles.settings",
-};
-
-function resolveTitleKey(pathname: string): string {
-  if (TITLE_KEYS[pathname]) return TITLE_KEYS[pathname];
-  if (pathname.startsWith("/history/")) return "pageTitles.matchDetail";
-  if (pathname.startsWith("/sessions/")) return "pageTitles.sessions";
-  if (pathname.startsWith("/pro-configs/")) return "pageTitles.proConfigs";
-  if (pathname.startsWith("/training-packs/")) return "pageTitles.trainingPacks";
-  if (pathname.startsWith("/players/")) return "pageTitles.players";
-  return "pageTitles.fallback";
-}
-
 export function Header() {
   const { t } = useTranslation("common");
   const location = useLocation();
-  const theme = useUIStore((state) => state.theme);
-  const toggleTheme = useUIStore((state) => state.toggleTheme);
 
   const connectionStatus = useLiveStore((state) => state.connectionStatus);
   // Derive the boolean in the selector: currentMatch is a new object at 20 Hz
@@ -126,7 +101,7 @@ export function Header() {
       <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border-subtle bg-bg-base px-6">
         <div className="flex min-w-0 items-center gap-3">
           <h1 className="truncate text-[15px] font-semibold tracking-tight text-text-primary">
-            {t(resolveTitleKey(location.pathname))}
+            {t(`nav.${titleKeyOf(location.pathname)}`)}
           </h1>
 
           <span
@@ -142,6 +117,7 @@ export function Header() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5" data-tour="profiles">
+          <UpdatePill />
           <button
             type="button"
             onClick={() => setIsNotificationsOpen(true)}
@@ -156,23 +132,6 @@ export function Header() {
               </span>
             )}
           </button>
-          <Button
-            variant="icon"
-            size="sm"
-            onClick={toggleTheme}
-            aria-label={
-              theme === "dark"
-                ? t("theme.switchToLight")
-                : t("theme.switchToDark")
-            }
-            title={theme === "dark" ? t("theme.light") : t("theme.dark")}
-          >
-            {theme === "dark" ? (
-              <Sun size={15} aria-hidden="true" />
-            ) : (
-              <Moon size={15} aria-hidden="true" />
-            )}
-          </Button>
           <Select
             options={profileOptions}
             value={activeProfile?.id ?? ""}

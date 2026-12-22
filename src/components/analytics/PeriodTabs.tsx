@@ -12,7 +12,7 @@ const periodKeys: { value: AnalyticsPeriod; key: string }[] = [
 ];
 
 interface PeriodTabsProps {
-  active: AnalyticsPeriod;
+  active: AnalyticsPeriod | null;
   onChange: (period: AnalyticsPeriod) => void;
 }
 

@@ -80,7 +80,8 @@ export function formatElapsedClock(totalSeconds: number): string {
 }
 
 export function formatSpeed(speed: number): string {
-  return `${Math.round(speed)} uu/s`;
+  // Non-breaking: the unit never ends up alone on the next line.
+  return `${Math.round(speed)}\u00a0uu/s`;
 }
 
 export function formatBoost(amount: number): string {

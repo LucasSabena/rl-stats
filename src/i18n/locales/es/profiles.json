@@ -3,7 +3,7 @@
     "title": "Perfil",
     "notConfigured": {
       "title": "Perfil no configurado",
-      "description": "Para ver tu MMR y estadisticas, configura tu plataforma y nombre de usuario en Ajustes. Despues hace clic en 'Conectar' para cargar tus datos."
+      "description": "Para ver tu MMR y estadísticas, configurá tu plataforma y nombre de usuario en Ajustes. Después hace clic en 'Conectar' para cargar tus datos."
     },
     "connect": "Conectar",
     "connecting": "Conectando...",
@@ -13,7 +13,7 @@
       "ranked": "Ranked",
       "extraModes": "Modos Extra",
       "casual": "Casual",
-      "careerStats": "Estadisticas de carrera",
+      "careerStats": "Estadísticas de carrera",
       "linkedAccounts": "Cuentas vinculadas",
       "seasonRank": "Rango de temporada"
     },
@@ -25,7 +25,7 @@
   "description": "Cada perfil tiene su propio historial y configuración.",
   "activeLabel": "Perfil activo",
   "activeBadge": "Activo",
-  "noProfiles": "No hay perfiles. Crea uno para comenzar.",
+  "noProfiles": "No hay perfiles. Creá uno para empezar.",
   "buttons": {
     "create": "Crear nuevo perfil",
     "activate": "Activar",

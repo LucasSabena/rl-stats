@@ -22,6 +22,14 @@ export interface PromptNavOptions {
    * would accept or dismiss itself the instant it appeared. Defaults to 650ms.
    */
   warmupMs?: number;
+  /**
+   * The game still has the controller: only listen to the right stick, which
+   * Rocket League ignores on its results screen. Left/right moves, holding up
+   * accepts and holding down dismisses, so nothing happens by accident.
+   */
+  inGame?: boolean;
+  /** How long the right stick must be held up/down. Defaults to 650ms. */
+  holdMs?: number;
 }
 
 interface DirState {
@@ -42,6 +50,8 @@ function newDirState(): DirState {
  *   while held; buttons fire on the rising edge only. Pads are picked by
  *   recent activity so a second idle controller never hijacks navigation,
  *   and disconnects degrade silently to keyboard/mouse.
+ * - Right stick: the same moves plus hold up/down, and the only input while
+ *   the game keeps the focus (`inGame`).
  * - Keyboard: arrows move (Up/Down double as Left/Right), Enter accepts,
  *   Escape dismisses. OS key repeat works naturally; Enter/Escape ignore
  *   auto-repeat.
@@ -60,9 +70,13 @@ export function usePromptNav({
   repeatRateMs = 130,
   pollMs = 50,
   warmupMs = 650,
+  inGame = false,
+  holdMs = 650,
 }: PromptNavOptions) {
   const [index, setIndexState] = useState(initialIndex);
   const indexRef = useRef(initialIndex);
+  /** -1..1: how far a hold is, towards accept (+) or dismiss (-). */
+  const [hold, setHold] = useState(0);
   const countRef = useRef(count);
   countRef.current = count;
 
@@ -148,6 +162,10 @@ export function usePromptNav({
     buttons: new Map<number, boolean>(),
     /** False until an accept/dismiss button has been seen released. */
     primed: false,
+    /** Same for the right stick: it was moving the camera a moment ago. */
+    stickPrimed: false,
+    holdSince: 0,
+    holdDir: 0 as -1 | 0 | 1,
   });
 
   useEffect(() => {
@@ -156,6 +174,9 @@ export function usePromptNav({
       padState.current.right = newDirState();
       padState.current.buttons.clear();
       padState.current.primed = false;
+      padState.current.stickPrimed = false;
+      padState.current.holdDir = 0;
+      setHold(0);
       return;
     }
 
@@ -190,8 +211,8 @@ export function usePromptNav({
       let touched: Gamepad | null = null;
       for (const pad of connected) {
         const anyButton = pad.buttons.some((b) => b.pressed);
-        const ax = pad.axes[0] ?? 0;
-        if (anyButton || Math.abs(ax) > axisThreshold) {
+        const moved = [0, 2, 3].some((i) => Math.abs(pad.axes[i] ?? 0) > axisThreshold);
+        if (anyButton || moved) {
           touched = pad;
           break;
         }
@@ -206,9 +227,17 @@ export function usePromptNav({
       if (!active) return;
 
       const now = Date.now();
-      const axisX = active.axes[0] ?? 0;
-      const wantLeft = isDown(active, 14) || axisX < -axisThreshold;
-      const wantRight = isDown(active, 15) || axisX > axisThreshold;
+      const lookX = active.axes[2] ?? 0;
+      const lookY = active.axes[3] ?? 0;
+      if (!st.stickPrimed && Math.abs(lookX) < 0.3 && Math.abs(lookY) < 0.3) {
+        st.stickPrimed = true;
+      }
+      const lookLeft = st.stickPrimed && lookX < -axisThreshold;
+      const lookRight = st.stickPrimed && lookX > axisThreshold;
+
+      const axisX = inGame ? 0 : (active.axes[0] ?? 0);
+      const wantLeft = lookLeft || (!inGame && isDown(active, 14)) || axisX < -axisThreshold;
+      const wantRight = lookRight || (!inGame && isDown(active, 15)) || axisX > axisThreshold;
 
       const step = (dir: -1 | 1, state: DirState, want: boolean) => {
         if (!want) {
@@ -226,6 +255,27 @@ export function usePromptNav({
       };
       step(-1, st.left, wantLeft);
       step(1, st.right, wantRight);
+
+      // Up/down only count when they are the main direction of the stick.
+      const vertical = st.stickPrimed && Math.abs(lookY) > 0.7 && Math.abs(lookY) > Math.abs(lookX);
+      const dir = vertical ? (lookY < 0 ? 1 : -1) : 0;
+      if (dir !== st.holdDir) {
+        st.holdDir = dir;
+        st.holdSince = now;
+        setHold(0);
+      } else if (dir !== 0) {
+        const progress = Math.min(1, (now - st.holdSince) / holdMs);
+        setHold(dir * progress);
+        if (progress >= 1) {
+          st.holdDir = 0;
+          st.stickPrimed = false;
+          setHold(0);
+          if (dir > 0) accept();
+          else dismiss();
+          return;
+        }
+      }
+      if (inGame) return;
 
       // Buttons fire on the rising edge only — holding A must not save twice.
       const edge = (i: number): boolean => {
@@ -254,7 +304,7 @@ export function usePromptNav({
 
     const timer = setInterval(tick, pollMs);
     return () => clearInterval(timer);
-  }, [disabled, axisThreshold, repeatDelayMs, repeatRateMs, pollMs, move, accept, dismiss]);
+  }, [disabled, axisThreshold, repeatDelayMs, repeatRateMs, pollMs, inGame, holdMs, move, accept, dismiss]);
 
-  return { index, setIndex, accept, dismiss };
+  return { index, setIndex, accept, dismiss, hold };
 }

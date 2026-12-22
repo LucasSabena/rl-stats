@@ -445,6 +445,22 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+/* The card over the game drops from the edge of the screen. */
+@keyframes prompt-in {
+  from { opacity: 0; transform: translateY(-28px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes countdown {
+  to { transform: scaleX(0); }
+}
+
+.animate-slide-in-right { animation: slide-in-right 0.26s var(--ease-out-quint) both; }
+.animate-prompt-in { animation: prompt-in 0.34s var(--ease-out-quint) both; }
+.animate-countdown { animation: countdown linear both; }
 .animate-slide-in-up { animation: slide-in-up 0.32s var(--ease-out-quint) both; }
 .animate-spring-in { animation: spring-in 0.28s var(--ease-spring) both; }
 .animate-pulse-subtle { animation: pulse-subtle 2.4s ease-in-out infinite; }

@@ -2,15 +2,17 @@
   "pickerLabel": "Humor da partida",
   "editLabel": "Humor",
   "unrated": "Sem avaliação",
-  "modal": {
-    "title": "Como foi esta partida para você?",
-    "description": "Registre seu humor para descobrir como ele afeta seu desempenho.",
-    "skip": "Agora não",
-    "error": "Não foi possível salvar. Tente de novo."
-  },
-  "toast": {
-    "saved": "Humor salvo",
-    "savedMessage": "Você vai vê-lo no detalhe da partida."
+  "question": "Como você se sentiu?",
+  "skip": "Agora não",
+  "skipAll": "Pular todas",
+  "error": "Não foi salvo. Tente de novo.",
+  "waiting_one": "Falta mais 1 partida",
+  "waiting_other": "Faltam mais {{count}} partidas",
+  "result": {
+    "win": "Você ganhou {{score}}",
+    "loss": "Você perdeu {{score}}",
+    "draw": "Você empatou {{score}}",
+    "unknown": "Sua última partida"
   },
   "options": {
     "very_happy": "Demais",

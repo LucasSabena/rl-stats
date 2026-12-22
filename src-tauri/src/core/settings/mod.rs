@@ -107,6 +107,10 @@ pub struct AppSettings {
     pub warn_on_profile_mismatch: bool,
     pub auto_switch_profile_on_exact_match: bool,
     pub auto_sync_on_match_end: bool,
+    /// Show the post-match card over the game without taking focus from it.
+    pub prompt_in_game: bool,
+    /// Let that card take focus, so it can be answered with the full gamepad
+    /// or the keyboard. Off by default: exclusive fullscreen minimizes.
     pub prompt_focus_enabled: bool,
     pub prompt_timeout_secs: u32,
     pub prompt_only_when_game_running: bool,
@@ -196,6 +200,7 @@ impl Default for AppSettings {
             warn_on_profile_mismatch: true,
             auto_switch_profile_on_exact_match: false,
             auto_sync_on_match_end: true,
+            prompt_in_game: true,
             prompt_focus_enabled: false,
             prompt_timeout_secs: 30,
             prompt_only_when_game_running: true,
@@ -205,6 +210,26 @@ impl Default for AppSettings {
 }
 
 impl AppSettings {
+    /// Returns a copy with only the keys present in `patch` replaced. Unknown
+    /// keys are ignored so an older or newer frontend can never fail a save.
+    pub fn with_patch(&self, patch: serde_json::Value) -> AppResult<AppSettings> {
+        let invalid = |e: serde_json::Error| AppError::ParseError(format!("Invalid settings: {e}"));
+        let serde_json::Value::Object(patch) = patch else {
+            return Err(AppError::ParseError(
+                "Invalid settings: expected an object".to_string(),
+            ));
+        };
+        let mut merged = serde_json::to_value(self).map_err(invalid)?;
+        if let Some(target) = merged.as_object_mut() {
+            for (key, value) in patch {
+                if let Some(slot) = target.get_mut(&key) {
+                    *slot = value;
+                }
+            }
+        }
+        serde_json::from_value(merged).map_err(invalid)
+    }
+
     fn to_kv(&self) -> Vec<(&str, String)> {
         vec![
             ("player_name", self.player_name.clone()),
@@ -354,6 +379,7 @@ impl AppSettings {
                 "auto_sync_on_match_end",
                 self.auto_sync_on_match_end.to_string(),
             ),
+            ("prompt_in_game", self.prompt_in_game.to_string()),
             (
                 "prompt_focus_enabled",
                 self.prompt_focus_enabled.to_string(),
@@ -631,6 +657,7 @@ fn settings_from_connection(conn: &rusqlite::Connection) -> AppResult<AppSetting
             "auto_sync_on_match_end" => {
                 settings.auto_sync_on_match_end = value.parse().unwrap_or(true)
             }
+            "prompt_in_game" => settings.prompt_in_game = value.parse().unwrap_or(true),
             "prompt_focus_enabled" => {
                 settings.prompt_focus_enabled = value.parse().unwrap_or(false)
             }
@@ -1434,6 +1461,46 @@ mod tests {
         detect_platform_from_exe, merge_stats_api_config, normalize_install_paths,
         parse_steam_loginusers, platform_for_path, reconcile_install_paths, AppSettings,
     };
+
+    /// A save must only touch what it carries. The frontend sends a patch;
+    /// before `with_patch` everything it left out went back to defaults.
+    #[test]
+    fn patch_keeps_every_value_it_does_not_mention() {
+        let stored = AppSettings {
+            chat_twitch_channel: "lucas".into(),
+            discord_webhook: "https://discord.com/api/webhooks/1/x".into(),
+            obs_ws_password: "secret".into(),
+            overlay_delay_seconds: 30,
+            overlay_pack_id: "neon-circuit".into(),
+            port: 50000,
+            ..AppSettings::default()
+        };
+
+        let patched = stored
+            .with_patch(serde_json::json!({
+                "session_gap_minutes": 45,
+                "tracker_api_key": null,
+                "not_a_setting": true,
+            }))
+            .expect("valid patch");
+
+        assert_eq!(patched.session_gap_minutes, 45);
+        assert_eq!(patched.chat_twitch_channel, "lucas");
+        assert_eq!(patched.discord_webhook, stored.discord_webhook);
+        assert_eq!(patched.obs_ws_password, "secret");
+        assert_eq!(patched.overlay_delay_seconds, 30);
+        assert_eq!(patched.overlay_pack_id, "neon-circuit");
+        assert_eq!(patched.port, 50000);
+    }
+
+    #[test]
+    fn patch_rejects_wrong_types_instead_of_saving_defaults() {
+        let stored = AppSettings::default();
+        assert!(stored
+            .with_patch(serde_json::json!({ "port": "abc" }))
+            .is_err());
+        assert!(stored.with_patch(serde_json::json!([1, 2])).is_err());
+    }
 
     #[test]
     fn for_sync_strips_api_keys_and_keeps_everything_else() {

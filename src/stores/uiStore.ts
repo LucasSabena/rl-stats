@@ -17,6 +17,8 @@ interface UIState {
   toggleTheme: () => void;
 }
 
+const SIDEBAR_KEY = "rl-sidebar";
+
 let toastId = 0;
 
 function applyTheme(theme: Theme) {
@@ -40,19 +42,18 @@ function resolveInitialTheme(): Theme {
 
 export const useUIStore = create<UIState>()(
   immer((set, get) => ({
-    sidebarExpanded: true,
+    sidebarExpanded: localStorage.getItem(SIDEBAR_KEY) !== "0",
     toastQueue: [],
     theme: resolveInitialTheme(),
 
-    toggleSidebar: () =>
-      set((state) => {
-        state.sidebarExpanded = !state.sidebarExpanded;
-      }),
+    toggleSidebar: () => get().setSidebarExpanded(!get().sidebarExpanded),
 
-    setSidebarExpanded: (expanded) =>
+    setSidebarExpanded: (expanded) => {
+      localStorage.setItem(SIDEBAR_KEY, expanded ? "1" : "0");
       set((state) => {
         state.sidebarExpanded = expanded;
-      }),
+      });
+    },
 
     addToast: (toast) =>
       set((state) => {

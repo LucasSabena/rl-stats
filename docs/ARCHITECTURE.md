@@ -205,11 +205,18 @@ src/
 │       ├── SettingsPanel.tsx
 │       ├── IniHelper.tsx
 │       └── DataManagement.tsx
+├── recap/                    # Yearly recap player (lazy chunk with three.js)
+│   ├── RecapGate.tsx         # Opens it by itself once a year
+│   ├── RecapPlayer.tsx       # Slides, progress, keyboard/gamepad, sound
+│   ├── story.ts · timing.ts  # Which slides, and their choreography
+│   ├── slides/               # The text of each slide (React)
+│   └── stage/                # The 3D scene of each slide (three.js)
 ├── pages/
 │   ├── LivePage.tsx
 │   ├── HistoryPage.tsx
 │   ├── MatchDetailPage.tsx
 │   ├── AnalyticsPage.tsx
+│   ├── RecapPage.tsx
 │   └── SettingsPage.tsx
 ├── hooks/
 │   ├── useLiveMatch.ts       # Subscribe to live events
@@ -343,6 +350,10 @@ CREATE TABLE session_matches (
     match_id INTEGER REFERENCES matches(id) ON DELETE CASCADE,
     PRIMARY KEY (session_id, match_id)
 );
+
+-- Yearly recap: what a pruned match leaves behind, and the years already played
+CREATE TABLE recap_archive (guid TEXT PRIMARY KEY, start_time TEXT, row_json TEXT);
+CREATE TABLE recap_views (year INTEGER PRIMARY KEY, seen_at TEXT);
 ```
 
 ### Indexes

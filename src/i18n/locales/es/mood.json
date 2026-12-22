@@ -2,15 +2,17 @@
   "pickerLabel": "Ánimo del partido",
   "editLabel": "Ánimo",
   "unrated": "Sin calificar",
-  "modal": {
-    "title": "¿Cómo te sentiste este partido?",
-    "description": "Registrá tu ánimo para descubrir cómo afecta tu rendimiento.",
-    "skip": "Ahora no",
-    "error": "No se pudo guardar. Probá de nuevo."
-  },
-  "toast": {
-    "saved": "Ánimo guardado",
-    "savedMessage": "Lo vas a ver en el detalle del partido."
+  "question": "¿Cómo te sentiste?",
+  "skip": "Ahora no",
+  "skipAll": "Omitir todas",
+  "error": "No se guardó. Probá de nuevo.",
+  "waiting_one": "Queda 1 partida más",
+  "waiting_other": "Quedan {{count}} partidas más",
+  "result": {
+    "win": "Ganaste {{score}}",
+    "loss": "Perdiste {{score}}",
+    "draw": "Empataste {{score}}",
+    "unknown": "Tu última partida"
   },
   "options": {
     "very_happy": "Genial",

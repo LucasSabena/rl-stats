@@ -1,5 +1,46 @@
 # Changelog
 
+## v4.3.0 — Resumen del año, Ajustes e imágenes nuevos
+
+### Nuevo
+
+- **Resumen**: tu año contado como una historia interactiva en 3D, con autos,
+  música y preguntas para adivinar. Se abre solo la primera vez en diciembre (o
+  después, si te lo perdiste), nunca con el juego abierto. Queda en la vista
+  **Resumen**, un año por vez, para volver a verlo o compartirlo. Se calcula en
+  tu PC y no sale de ahí.
+- **Imágenes para compartir** rehechas de cero: partida, sesión, día, período y
+  año, en historia, publicación y horizontal, con vista previa, frase destacada
+  a elección y opción de ocultar los nombres de los demás.
+- **Temporadas con identidad propia**: cada una con su nombre, color y emblema
+  en lugar de una lista de números.
+
+### Cambios
+
+- **Ajustes** rehecho: diez secciones, buscador, y una barra con **Guardar
+  cambios** siempre a la vista. Los cambios sin guardar no se pierden al ir a
+  otra pantalla, y Ctrl+S guarda.
+- **Actualizaciones**: el aviso se lee, espera a que termine el partido e
+  instala desde ahí mismo.
+- **Ánimo después del partido**: caras nuevas, se responde con mouse, teclado o
+  mando, y lo que no contestaste queda en un aviso a un costado.
+- Menú lateral ordenado por grupos; al volver atrás se recupera el lugar donde
+  estabas.
+
+### Correcciones
+
+- Las fechas de las temporadas estaban mal.
+- Guardar Ajustes borraba valores que esa pantalla no mostraba y devolvía el
+  puerto del juego a 49123.
+- La pregunta de ánimo ya no le saca el foco al juego.
+- Las partidas en las que no se sabía tu equipo se contaban como derrota.
+- El overlay perdía posición, tamaño y diseño al reabrirse.
+- Las claves de API guardadas no se podían borrar.
+- El menú de la bandeja quedaba en español aunque la app estuviera en otro
+  idioma.
+- La velocidad máxima se mostraba en km/h cuando el dato está en uu/s.
+- Borrar partidas viejas ya no se lleva los datos del resumen de ese año.
+
 ## v4.2.0 — Correcciones de base y pregunta de ánimo opcional
 
 ### Nuevo

@@ -99,8 +99,7 @@ export function ServerPanel({ status, onStatusChange }: ServerPanelProps) {
 
   const toggleLan = async (value: boolean) => {
     setLanEnabled(value);
-    const settings = await getSettings();
-    await setSettings({ ...settings, overlayBindLan: value });
+    await setSettings({ overlayBindLan: value });
     addToast({
       type: "success",
       title: value

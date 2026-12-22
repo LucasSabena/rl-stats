@@ -44,7 +44,6 @@ const props = {
   scope: "me" as const,
   playerId: null,
   username: "Yo",
-  friendsPresent: [] as string[],
   dateLabel: "Mes",
 };
 

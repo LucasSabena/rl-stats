@@ -318,7 +318,7 @@ export function CloudSyncPanel() {
 
   if (!config || !cloudStatus || !profileStatus) {
     return (
-      <div className="rounded-xl border border-border-subtle bg-bg-surface/60 p-5 text-sm text-text-secondary">
+      <div className="rounded-lg border border-border-subtle bg-bg-surface p-5 text-sm text-text-secondary">
         {t("cloud.loading")}
       </div>
     );

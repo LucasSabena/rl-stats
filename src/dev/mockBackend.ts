@@ -6,8 +6,12 @@
  * interceptor and emits the same events the Rust core would, so the live
  * page behaves as if a real match were being played.
  */
-import { mockIPC } from "@tauri-apps/api/mocks";
+import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
+import { useMoodInboxStore } from "@/stores/moodInboxStore";
+import { useRecapStore } from "@/stores/recapStore";
+import { useUIStore } from "@/stores/uiStore";
+import { useUpdateStore } from "@/stores/updateStore";
 import {
   ARENAS,
   FRIEND_PRIMARY_IDS,
@@ -18,6 +22,7 @@ import {
   ROSTER,
   type MockMatch,
 } from "./mockData";
+import { mockRecaps } from "./mockRecap";
 
 interface LivePlayerSim {
   id: string;
@@ -345,14 +350,16 @@ function applyFilters(args: Record<string, unknown> | undefined) {
   return rows.slice(offset, offset + limit);
 }
 
-const SETTINGS = {
+const SETTINGS: Record<string, unknown> = {
   player_name: LOCAL_NAME,
   local_primary_id: LOCAL_PRIMARY_ID,
   auto_start: false,
   port: 49123,
   data_retention_days: 90,
-  rl_path: null,
-  platform: "steam",
+  rl_path: "C:/Program Files (x86)/Steam/steamapps/common/rocketleague",
+  rl_paths: ["C:/Program Files (x86)/Steam/steamapps/common/rocketleague"],
+  active_platform: "steam",
+  platform: null,
   theme: "dark",
   language: "es",
   default_match_type: "ranked",
@@ -385,19 +392,57 @@ export function installMockBackend() {
   const prev = (window as unknown as { __rlMockTimer?: number }).__rlMockTimer;
   if (prev !== undefined) window.clearInterval(prev);
 
+  // `?window=prompt` or `?window=overlay` shows the other windows in a tab.
+  const label = new URLSearchParams(window.location.search).get("window") ?? "main";
+  mockWindows(label);
+
+  // `?recap=new`: nobody saw the recap yet and the game is closed.
+  const seenYears = new Set<number>();
+  const firstVisit = new URLSearchParams(window.location.search).get("recap") === "new";
+
+  // Handles to put the app in states that need the real backend.
+  Object.assign(window, {
+    __rlDev: {
+      mood: useMoodInboxStore,
+      update: useUpdateStore,
+      ui: useUIStore,
+      recap: useRecapStore,
+      recaps: mockRecaps,
+    },
+  });
+
   mockIPC((cmd, args) => {
     switch (cmd) {
       case "get_settings_cmd":
-        return SETTINGS;
+        return { ...SETTINGS };
       case "set_settings_cmd":
+        Object.assign(SETTINGS, (args as { settings: object }).settings);
         return null;
+      case "get_adjacent_matches": {
+        const index = history.findIndex((m) => m.id === (args as { matchId?: number }).matchId);
+        return { prevId: history[index + 1]?.id ?? null, nextId: history[index - 1]?.id ?? null };
+      }
+      case "list_database_backups_cmd":
+        return [
+          {
+            name: "rl-stats-2026-12-21.db",
+            path: "C:/rl-stats/backups/1.db",
+            sizeBytes: 9_400_000,
+            modifiedAt: new Date(Date.now() - 86_400_000).toISOString(),
+            playerName: LOCAL_NAME,
+            matchCount: history.length,
+            profileId: PROFILE.id,
+          },
+        ];
+      case "list_broadcast_packs":
+        return { packs: [] };
       case "get_connection_status":
         return {
-          connected: true,
+          connected: !firstVisit,
           address: "127.0.0.1:49123",
           last_error: null,
           reconnect_attempts: 0,
-          game_running: true,
+          game_running: !firstVisit,
         };
       case "get_live_state":
         return rawLiveState();
@@ -534,7 +579,15 @@ export function installMockBackend() {
       case "configure_rl_ini_all_cmd":
         return [];
       case "get_pending_prompt":
+        return label === "prompt"
+          ? { kind: "mood", match_id: 0, take_focus: false, result: "win", score_for: 3, score_against: 2 }
+          : null;
       case "get_prompt_state":
+        return null;
+      case "get_year_recaps":
+        return mockRecaps.map((entry) => ({ ...entry, seen: !firstVisit || seenYears.has(entry.recap.year) }));
+      case "mark_recap_seen":
+        seenYears.add((args as { year: number }).year);
         return null;
       default:
         return null;

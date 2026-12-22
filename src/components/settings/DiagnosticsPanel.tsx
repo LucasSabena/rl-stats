@@ -4,8 +4,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { Button } from "@/components/ui/Button";
 import { useUIStore } from "@/stores/uiStore";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Stethoscope, FolderOpen, Copy, Download, Check } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Check, Copy, Download } from "lucide-react";
+import { SettingRow, SettingsGroup } from "./form";
 
 interface DiagnosticsInfo {
   logDirectory: string;
@@ -98,57 +98,36 @@ export function DiagnosticsPanel() {
   }, []);
 
   return (
-    <div className="group rounded-xl border border-border-subtle bg-bg-surface/60 p-5 transition-all duration-200 hover:border-border-default hover:bg-bg-surface/80">
-      <div className="flex items-start gap-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-purple/10">
-          <Stethoscope size={20} className="text-accent-purple" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-text-primary">
-            {t("settings:diagnostics.title")}
-          </p>
-          <p className="mt-0.5 text-xs text-text-secondary">
+    <SettingsGroup title={t("settings:form.groups.diagnostics.title")}>
+      <SettingRow
+        name="diagnostics"
+        stacked
+        hint={
+          <>
             {t("settings:diagnostics.description")}
-          </p>
-          {info && (
-            <p className="mt-1 text-[11px] text-text-tertiary">
-              {info.appVersion} · {info.os}/{info.arch}
-            </p>
-          )}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={FolderOpen}
-              onClick={() => void handleOpenFolder()}
-            >
-              {t("settings:diagnostics.openFolder")}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={copied ? Check : Copy}
-              onClick={() => void handleCopy()}
-              className={cn(copied && "text-accent-primary")}
-            >
-              {copied
-                ? t("settings:diagnostics.copied")
-                : t("settings:diagnostics.copy")}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={Download}
-              onClick={() => void handleDownload()}
-            >
-              {t("settings:diagnostics.download")}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => void handleOpenGithub()}>
-              {t("settings:diagnostics.reportIssue")}
-            </Button>
-          </div>
+            {info && ` ${info.appVersion} · ${info.os}/${info.arch}`}
+          </>
+        }
+      >
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            leftIcon={copied ? Check : Copy}
+            onClick={() => void handleCopy()}
+          >
+            {copied ? t("settings:diagnostics.copied") : t("settings:diagnostics.copy")}
+          </Button>
+          <Button variant="secondary" leftIcon={Download} onClick={() => void handleDownload()}>
+            {t("settings:diagnostics.download")}
+          </Button>
+          <Button variant="ghost" onClick={() => void handleOpenFolder()}>
+            {t("settings:diagnostics.openFolder")}
+          </Button>
+          <Button variant="ghost" onClick={() => void handleOpenGithub()}>
+            {t("settings:diagnostics.reportIssue")}
+          </Button>
         </div>
-      </div>
-    </div>
+      </SettingRow>
+    </SettingsGroup>
   );
 }

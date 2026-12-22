@@ -1,81 +1,53 @@
-import type { ShareContext } from "@/lib/types";
-import type { Ctx } from "./types";
-import { drawBg } from "./background";
-import {
-  drawConfigCard,
-  drawFooter,
-  drawHeader,
-  drawMatchPlayers,
-  drawScoreHero,
-  drawSquad,
-  drawStatsGrid,
-  drawTriptychHero,
-} from "./cards";
-import { ensureShareFontsReady } from "./text";
-
-/* ─── Public API ─── */
-export function computeShareHeight(_ctxData: ShareContext, _W: number): number {
-  // _ctxData y _W se reservan para layout dinámico futuro
-  void _ctxData;
-  void _W;
-  return 1920;
-}
+import { drawBreakdownCard } from "./cards/breakdown";
+import { drawConfigCard } from "./cards/config";
+import { drawMatchCard } from "./cards/match";
+import { drawRecapCard } from "./cards/recap";
+import { SHARE_FORMATS, type ShareCard, type ShareOptions } from "./model";
+import { loadFonts, Painter, PALETTE } from "./painter";
 
 export async function renderShareCard(
-  c: Ctx,
-  ctxData: ShareContext,
-  W: number,
-  H: number,
-  iconSrc?: string
-): Promise<void> {
-  const pad = 80;
+  card: ShareCard,
+  options: ShareOptions,
+): Promise<HTMLCanvasElement> {
+  const { width, height } = SHARE_FORMATS[options.format];
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas 2D is not available");
 
-  // Without this the card can render in the system fallback face if the
-  // webfont hasn't resolved yet.
-  await ensureShareFontsReady();
+  await loadFonts();
+  const painter = new Painter(ctx, width, height);
+  painter.rect(0, 0, width, height, PALETTE.canvas);
 
-  drawBg(c, W, H, ctxData.win);
-
-  let y = await drawHeader(c, W, pad, ctxData, iconSrc);
-
-  const isMatch = ctxData.type === "match";
-  const isConfig = ctxData.type === "config";
-
-  if (isConfig) {
-    y = drawConfigCard(c, W, y, pad, ctxData);
-  } else if (isMatch && (ctxData.teamScore !== undefined || ctxData.opponentScore !== undefined)) {
-    y = drawScoreHero(c, W, y, pad, ctxData);
-    y = drawMatchPlayers(c, W, y, pad, ctxData.matchPlayers);
-  } else {
-    y = drawTriptychHero(c, W, y, pad, ctxData.stats);
+  switch (card.kind) {
+    case "match":
+      await drawMatchCard(painter, card, options);
+      break;
+    case "recap":
+      await drawRecapCard(painter, card, options);
+      break;
+    case "breakdown":
+      await drawBreakdownCard(painter, card, options);
+      break;
+    case "config":
+      await drawConfigCard(painter, card, options);
+      break;
+    case "year": {
+      // Brings its own font and cover: nobody else has to pay for them.
+      const { drawYearCard } = await import("./cards/year");
+      await drawYearCard(painter, card, options);
+      break;
+    }
   }
-
-  if (!isConfig) {
-    y = drawSquad(c, W, y, pad, ctxData.friendsPresent);
-    const gridStats = isMatch ? ctxData.stats : ctxData.stats.filter(s => !s.highlight);
-    drawStatsGrid(c, W, y, pad, gridStats);
-  }
-
-  drawFooter(c, W, H, pad);
+  return canvas;
 }
 
-export function downloadShareCard(canvas: HTMLCanvasElement, filename: string) {
-  const link = document.createElement("a");
-  link.download = filename;
-  link.href = canvas.toDataURL("image/png");
-  link.click();
-}
-
-export function shareToClipboard(canvas: HTMLCanvasElement): Promise<void> {
+export function toPng(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    canvas.toBlob(async (blob) => {
-      if (!blob) { reject(new Error("Failed to create blob")); return; }
-      try {
-        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-        resolve();
-      } catch (e) {
-        reject(e instanceof Error ? e : new Error(String(e)));
-      }
-    }, "image/png");
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("Could not encode the image"))),
+      "image/png",
+    );
   });
 }

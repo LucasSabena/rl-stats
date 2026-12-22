@@ -2,73 +2,97 @@ import {
   type AppSettings,
   type DetectedAccount,
   type InstallSyncResult,
-  type MatchType,
   type Profile,
   type RlInstallation,
   type StorageStats,
 } from "../types";
 import { invokeCommand } from "./core";
 
-interface RawAppSettings {
-  player_name: string;
-  local_primary_id?: string | null;
-  linked_player_ids?: string[];
-  auto_start: boolean;
-  port: number;
-  data_retention_days: number;
-  rl_path?: string | null;
-  rl_paths?: string[];
-  platform?: string | null;
-  active_platform?: string | null;
-  theme?: string;
-  language?: string;
-  default_match_type?: string | null;
-  tracker_api_key?: string | null;
-  tracker_platform?: string | null;
-  tracker_username?: string | null;
-  rapidapi_key?: string | null;
-  rapidapi_enabled?: boolean;
-  parsebot_api_key?: string | null;
-  parsebot_scraper_id?: string | null;
-  parsebot_endpoint?: string | null;
-  parsebot_enabled?: boolean;
-  mmr_scraper_enabled?: boolean;
-  tracker_auto_refresh?: boolean;
-  tracker_refresh_interval_min?: number;
-  session_gap_minutes?: number;
-  kickoff_goal_threshold_seconds?: number;
-  overlay_enabled?: boolean;
-  overlay_opacity?: number;
-  overlay_position_x?: number;
-  overlay_position_y?: number;
-  overlay_width?: number;
-  overlay_height?: number;
-  overlay_show_score?: boolean;
-  overlay_show_players?: boolean;
-  overlay_show_stats?: boolean;
-  overlay_show_timer?: boolean;
-  overlay_font_scale?: string;
-  overlay_clickthrough?: boolean;
-  overlay_player_scope?: string;
-  overlay_show_names?: boolean;
-  overlay_show_player_score?: boolean;
-  overlay_show_boost?: boolean;
-  overlay_show_mmr?: boolean;
-  overlay_show_speed?: boolean;
-  overlay_server_enabled?: boolean;
-  overlay_server_port?: number;
-  game_running?: boolean;
-  warn_on_profile_mismatch?: boolean;
-  auto_switch_profile_on_exact_match?: boolean;
-  auto_sync_on_match_end?: boolean;
-  prompt_focus_enabled?: boolean;
-  prompt_timeout_secs?: number;
-  prompt_only_when_game_running?: boolean;
-  mood_prompt_enabled?: boolean;
-  training_tracking_enabled?: boolean;
-  weekly_goal_matches?: number;
-  weekly_goal_wins?: number;
-}
+/**
+ * Every setting and its name on the Rust side. Typed as a full record so a
+ * field added to `AppSettings` does not compile until it is mapped here, and
+ * checked against the Rust struct in `settings.test.ts`: a field missing from
+ * either list is a setting that silently never loads or never saves.
+ */
+export const SETTINGS_KEYS: Record<keyof AppSettings, string> = {
+  playerName: "player_name",
+  localPrimaryId: "local_primary_id",
+  linkedPlayerIds: "linked_player_ids",
+  autoStart: "auto_start",
+  port: "port",
+  dataRetentionDays: "data_retention_days",
+  theme: "theme",
+  language: "language",
+  rlPath: "rl_path",
+  rlPaths: "rl_paths",
+  platform: "platform",
+  activePlatform: "active_platform",
+  defaultMatchType: "default_match_type",
+  trackerApiKey: "tracker_api_key",
+  trackerPlatform: "tracker_platform",
+  trackerUsername: "tracker_username",
+  rapidApiKey: "rapidapi_key",
+  rapidApiEnabled: "rapidapi_enabled",
+  parsebotApiKey: "parsebot_api_key",
+  parsebotScraperId: "parsebot_scraper_id",
+  parsebotEndpoint: "parsebot_endpoint",
+  parsebotEnabled: "parsebot_enabled",
+  mmrScraperEnabled: "mmr_scraper_enabled",
+  trackerAutoRefresh: "tracker_auto_refresh",
+  trackerRefreshIntervalMin: "tracker_refresh_interval_min",
+  sessionGapMinutes: "session_gap_minutes",
+  kickoffGoalThresholdSeconds: "kickoff_goal_threshold_seconds",
+  overlayEnabled: "overlay_enabled",
+  overlayOpacity: "overlay_opacity",
+  overlayPositionX: "overlay_position_x",
+  overlayPositionY: "overlay_position_y",
+  overlayWidth: "overlay_width",
+  overlayHeight: "overlay_height",
+  overlayShowScore: "overlay_show_score",
+  overlayShowPlayers: "overlay_show_players",
+  overlayShowStats: "overlay_show_stats",
+  overlayShowTimer: "overlay_show_timer",
+  overlayFontScale: "overlay_font_scale",
+  overlayPackId: "overlay_pack_id",
+  overlayClickthrough: "overlay_clickthrough",
+  overlayPlayerScope: "overlay_player_scope",
+  overlayShowNames: "overlay_show_names",
+  overlayShowPlayerScore: "overlay_show_player_score",
+  overlayShowBoost: "overlay_show_boost",
+  overlayShowMmr: "overlay_show_mmr",
+  overlayShowSpeed: "overlay_show_speed",
+  overlayServerEnabled: "overlay_server_enabled",
+  overlayServerPort: "overlay_server_port",
+  overlayBindLan: "overlay_bind_lan",
+  overlayDelaySeconds: "overlay_delay_seconds",
+  broadcastActiveState: "broadcast_active_state",
+  chatEnabled: "chat_enabled",
+  chatTwitchChannel: "chat_twitch_channel",
+  chatKickChannel: "chat_kick_channel",
+  chatShowBadges: "chat_show_badges",
+  chatMaxMessages: "chat_max_messages",
+  discordWebhook: "discord_webhook",
+  obsWsEnabled: "obs_ws_enabled",
+  obsWsUrl: "obs_ws_url",
+  obsWsPassword: "obs_ws_password",
+  obsAutoSwitch: "obs_auto_switch",
+  obsSceneWaiting: "obs_scene_waiting",
+  obsSceneLive: "obs_scene_live",
+  obsSceneReplay: "obs_scene_replay",
+  obsScenePost: "obs_scene_post",
+  gameRunning: "game_running",
+  warnOnProfileMismatch: "warn_on_profile_mismatch",
+  autoSwitchProfileOnExactMatch: "auto_switch_profile_on_exact_match",
+  autoSyncOnMatchEnd: "auto_sync_on_match_end",
+  promptInGame: "prompt_in_game",
+  promptFocusEnabled: "prompt_focus_enabled",
+  promptTimeoutSecs: "prompt_timeout_secs",
+  promptOnlyWhenGameRunning: "prompt_only_when_game_running",
+  moodPromptEnabled: "mood_prompt_enabled",
+  trainingTrackingEnabled: "training_tracking_enabled",
+  weeklyGoalMatches: "weekly_goal_matches",
+  weeklyGoalWins: "weekly_goal_wins",
+};
 
 interface RawStorageStats {
   total_matches?: number;
@@ -83,148 +107,126 @@ interface RawStorageStats {
   dbPath?: string | null;
 }
 
+type RawAppSettings = Record<string, unknown>;
+
+/** Mirrors `impl Default for AppSettings`; only used for absent values. */
+const SETTINGS_DEFAULTS: AppSettings = {
+  playerName: "",
+  localPrimaryId: null,
+  linkedPlayerIds: [],
+  autoStart: true,
+  port: 49123,
+  dataRetentionDays: 0,
+  rlPath: null,
+  rlPaths: [],
+  platform: null,
+  activePlatform: null,
+  theme: "dark",
+  language: "es",
+  defaultMatchType: "ranked",
+  trackerApiKey: null,
+  trackerPlatform: null,
+  trackerUsername: null,
+  rapidApiKey: null,
+  rapidApiEnabled: false,
+  parsebotApiKey: null,
+  parsebotScraperId: null,
+  parsebotEndpoint: null,
+  parsebotEnabled: false,
+  mmrScraperEnabled: false,
+  trackerAutoRefresh: true,
+  trackerRefreshIntervalMin: 30,
+  sessionGapMinutes: 30,
+  kickoffGoalThresholdSeconds: 7,
+  trainingTrackingEnabled: true,
+  weeklyGoalMatches: 0,
+  weeklyGoalWins: 0,
+  overlayEnabled: false,
+  overlayOpacity: 0.75,
+  overlayPositionX: 40,
+  overlayPositionY: 80,
+  overlayWidth: 420,
+  overlayHeight: 320,
+  overlayShowScore: true,
+  overlayShowPlayers: true,
+  overlayShowStats: true,
+  overlayShowTimer: true,
+  overlayFontScale: "medium",
+  overlayPackId: "",
+  overlayClickthrough: true,
+  overlayPlayerScope: "all",
+  overlayShowNames: true,
+  overlayShowPlayerScore: true,
+  overlayShowBoost: false,
+  overlayShowMmr: false,
+  overlayShowSpeed: false,
+  overlayServerEnabled: false,
+  overlayServerPort: 9528,
+  overlayBindLan: false,
+  overlayDelaySeconds: 0,
+  broadcastActiveState: "waiting",
+  chatEnabled: false,
+  chatTwitchChannel: "",
+  chatKickChannel: "",
+  chatShowBadges: true,
+  chatMaxMessages: 30,
+  discordWebhook: "",
+  obsWsEnabled: false,
+  obsWsUrl: "ws://127.0.0.1:4455",
+  obsWsPassword: "",
+  obsAutoSwitch: true,
+  obsSceneWaiting: "",
+  obsSceneLive: "",
+  obsSceneReplay: "",
+  obsScenePost: "",
+  gameRunning: false,
+  warnOnProfileMismatch: true,
+  autoSwitchProfileOnExactMatch: false,
+  autoSyncOnMatchEnd: true,
+  promptInGame: true,
+  promptFocusEnabled: false,
+  promptTimeoutSecs: 30,
+  promptOnlyWhenGameRunning: true,
+  moodPromptEnabled: true,
+};
+
+const asPlatform = (value: unknown): "steam" | "epic" | null =>
+  value === "steam" || value === "epic" ? value : null;
+
 // Settings
 export async function getSettings(): Promise<AppSettings> {
-  const settings = await invokeCommand<RawAppSettings>("get_settings_cmd");
+  const raw = await invokeCommand<RawAppSettings>("get_settings_cmd");
+  const settings: Record<string, unknown> = { ...SETTINGS_DEFAULTS };
+  for (const [key, rawKey] of Object.entries(SETTINGS_KEYS)) {
+    if (raw[rawKey] !== undefined && raw[rawKey] !== null) {
+      settings[key] = raw[rawKey];
+    }
+  }
+  const mapped = settings as unknown as AppSettings;
   return {
-    playerName: settings.player_name,
-    localPrimaryId: settings.local_primary_id ?? null,
-    linkedPlayerIds: settings.linked_player_ids ?? [],
-    autoStart: settings.auto_start,
-    port: settings.port ?? 49123,
-    dataRetentionDays: settings.data_retention_days ?? 90,
-    theme: settings.theme ?? "dark",
-    language: settings.language ?? "es",
-    rlPath: settings.rl_path ?? null,
-    rlPaths: settings.rl_paths ?? (settings.rl_path ? [settings.rl_path] : []),
-    platform:
-      settings.platform === "epic"
-        ? "epic"
-        : settings.platform === "steam"
-          ? "steam"
-          : null,
-    activePlatform:
-      settings.active_platform === "epic"
-        ? "epic"
-        : settings.active_platform === "steam"
-          ? "steam"
-          : null,
-    defaultMatchType: (settings.default_match_type as MatchType) ?? "ranked",
-    trackerApiKey: settings.tracker_api_key ?? null,
-    trackerPlatform: settings.tracker_platform ?? null,
-    trackerUsername: settings.tracker_username ?? null,
-    rapidApiKey: settings.rapidapi_key ?? null,
-    rapidApiEnabled: settings.rapidapi_enabled ?? false,
-    parsebotApiKey: settings.parsebot_api_key ?? null,
-    parsebotScraperId: settings.parsebot_scraper_id ?? null,
-    parsebotEndpoint: settings.parsebot_endpoint ?? null,
-    parsebotEnabled: settings.parsebot_enabled ?? false,
-    mmrScraperEnabled: settings.mmr_scraper_enabled ?? false,
-    trackerAutoRefresh: settings.tracker_auto_refresh ?? true,
-    trackerRefreshIntervalMin: settings.tracker_refresh_interval_min ?? 30,
-    sessionGapMinutes: settings.session_gap_minutes ?? 30,
-    kickoffGoalThresholdSeconds: settings.kickoff_goal_threshold_seconds ?? 7,
-    overlayEnabled: settings.overlay_enabled ?? false,
-    overlayOpacity: settings.overlay_opacity ?? 0.75,
-    overlayPositionX: settings.overlay_position_x ?? 40,
-    overlayPositionY: settings.overlay_position_y ?? 80,
-    overlayWidth: settings.overlay_width ?? 420,
-    overlayHeight: settings.overlay_height ?? 320,
-    overlayShowScore: settings.overlay_show_score ?? true,
-    overlayShowPlayers: settings.overlay_show_players ?? true,
-    overlayShowStats: settings.overlay_show_stats ?? true,
-    overlayShowTimer: settings.overlay_show_timer ?? true,
-    overlayFontScale: settings.overlay_font_scale ?? "medium",
-    overlayClickthrough: settings.overlay_clickthrough ?? true,
-    overlayPlayerScope: (settings.overlay_player_scope ?? "all") as
-      | "all"
-      | "team",
-    overlayShowNames: settings.overlay_show_names ?? true,
-    overlayShowPlayerScore: settings.overlay_show_player_score ?? true,
-    overlayShowBoost: settings.overlay_show_boost ?? false,
-    overlayShowMmr: settings.overlay_show_mmr ?? false,
-    overlayShowSpeed: settings.overlay_show_speed ?? false,
-    overlayServerEnabled: settings.overlay_server_enabled ?? false,
-    overlayServerPort: settings.overlay_server_port ?? 9528,
-    gameRunning: settings.game_running ?? false,
-    warnOnProfileMismatch: settings.warn_on_profile_mismatch ?? true,
-    autoSwitchProfileOnExactMatch:
-      settings.auto_switch_profile_on_exact_match ?? false,
-    autoSyncOnMatchEnd: settings.auto_sync_on_match_end ?? true,
-    promptFocusEnabled: settings.prompt_focus_enabled ?? false,
-    promptTimeoutSecs: settings.prompt_timeout_secs ?? 30,
-    promptOnlyWhenGameRunning: settings.prompt_only_when_game_running ?? true,
-    moodPromptEnabled: settings.mood_prompt_enabled ?? true,
-    trainingTrackingEnabled: settings.training_tracking_enabled ?? true,
-    weeklyGoalMatches: settings.weekly_goal_matches ?? 0,
-    weeklyGoalWins: settings.weekly_goal_wins ?? 0,
+    ...mapped,
+    platform: asPlatform(raw.platform),
+    activePlatform: asPlatform(raw.active_platform),
+    rlPaths: Array.isArray(raw.rl_paths)
+      ? (raw.rl_paths as string[])
+      : mapped.rlPath
+        ? [mapped.rlPath]
+        : [],
   };
 }
 
-export async function setSettings(settings: AppSettings): Promise<void> {
-  return invokeCommand<void>("set_settings_cmd", {
-    settings: {
-      player_name: settings.playerName ?? "",
-      local_primary_id: settings.localPrimaryId ?? null,
-      linked_player_ids: settings.linkedPlayerIds ?? [],
-      auto_start: settings.autoStart,
-      port: settings.port ?? 49123,
-      data_retention_days: settings.dataRetentionDays ?? 90,
-      rl_path: settings.rlPath ?? null,
-      rl_paths: settings.rlPaths ?? [],
-      platform: settings.platform ?? null,
-      active_platform: settings.activePlatform ?? null,
-      theme: settings.theme ?? "dark",
-      language: settings.language ?? "es",
-      default_match_type: settings.defaultMatchType,
-      tracker_api_key: settings.trackerApiKey ?? null,
-      tracker_platform: settings.trackerPlatform ?? null,
-      tracker_username: settings.trackerUsername ?? null,
-      rapidapi_key: settings.rapidApiKey ?? null,
-      rapidapi_enabled: settings.rapidApiEnabled ?? false,
-      parsebot_api_key: settings.parsebotApiKey ?? null,
-      parsebot_scraper_id: settings.parsebotScraperId ?? null,
-      parsebot_endpoint: settings.parsebotEndpoint ?? null,
-      parsebot_enabled: settings.parsebotEnabled ?? false,
-      mmr_scraper_enabled: settings.mmrScraperEnabled ?? false,
-      tracker_auto_refresh: settings.trackerAutoRefresh ?? true,
-      tracker_refresh_interval_min: settings.trackerRefreshIntervalMin ?? 30,
-      session_gap_minutes: settings.sessionGapMinutes ?? 30,
-      kickoff_goal_threshold_seconds: settings.kickoffGoalThresholdSeconds ?? 7,
-      overlay_enabled: settings.overlayEnabled ?? false,
-      overlay_opacity: settings.overlayOpacity ?? 0.75,
-      overlay_position_x: settings.overlayPositionX ?? 40,
-      overlay_position_y: settings.overlayPositionY ?? 80,
-      overlay_width: settings.overlayWidth ?? 420,
-      overlay_height: settings.overlayHeight ?? 320,
-      overlay_show_score: settings.overlayShowScore ?? true,
-      overlay_show_players: settings.overlayShowPlayers ?? true,
-      overlay_show_stats: settings.overlayShowStats ?? true,
-      overlay_show_timer: settings.overlayShowTimer ?? true,
-      overlay_font_scale: settings.overlayFontScale ?? "medium",
-      overlay_clickthrough: settings.overlayClickthrough ?? true,
-      overlay_player_scope: settings.overlayPlayerScope ?? "all",
-      overlay_show_names: settings.overlayShowNames ?? true,
-      overlay_show_player_score: settings.overlayShowPlayerScore ?? true,
-      overlay_show_boost: settings.overlayShowBoost ?? false,
-      overlay_show_mmr: settings.overlayShowMmr ?? false,
-      overlay_show_speed: settings.overlayShowSpeed ?? false,
-      overlay_server_enabled: settings.overlayServerEnabled ?? false,
-      overlay_server_port: settings.overlayServerPort ?? 9528,
-      game_running: settings.gameRunning ?? false,
-      warn_on_profile_mismatch: settings.warnOnProfileMismatch ?? true,
-      auto_switch_profile_on_exact_match:
-        settings.autoSwitchProfileOnExactMatch ?? false,
-      auto_sync_on_match_end: settings.autoSyncOnMatchEnd ?? true,
-      prompt_focus_enabled: settings.promptFocusEnabled ?? false,
-      prompt_timeout_secs: settings.promptTimeoutSecs ?? 30,
-      prompt_only_when_game_running: settings.promptOnlyWhenGameRunning ?? true,
-      mood_prompt_enabled: settings.moodPromptEnabled ?? true,
-      training_tracking_enabled: settings.trainingTrackingEnabled ?? true,
-      weekly_goal_matches: settings.weeklyGoalMatches ?? 0,
-      weekly_goal_wins: settings.weeklyGoalWins ?? 0,
-    },
-  });
+/**
+ * Saves only the settings present in `patch`; the backend keeps the rest.
+ * Send what changed, never a whole settings object read earlier: that would
+ * overwrite whatever another screen saved in the meantime.
+ */
+export async function setSettings(patch: Partial<AppSettings>): Promise<void> {
+  const settings: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(patch)) {
+    const rawKey = SETTINGS_KEYS[key as keyof AppSettings];
+    if (rawKey && value !== undefined) settings[rawKey] = value;
+  }
+  return invokeCommand<void>("set_settings_cmd", { settings });
 }
 
 export async function configureRlIni(
@@ -391,14 +393,6 @@ export async function findMatchingProfile(
 }
 
 // ─── Data retention & backups ───────────────────────────────────────────────
-
-/**
- * Saves the retention window. NEVER deletes anything: deletion only happens
- * through `applyDataRetention` after the UI's double confirmation.
- */
-export async function setDataRetention(days: number): Promise<void> {
-  return invokeCommand<void>("set_data_retention_cmd", { days });
-}
 
 export interface RetentionPreview {
   count: number;

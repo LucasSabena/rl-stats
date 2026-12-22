@@ -51,6 +51,22 @@ impl SessionTally {
         }
     }
 
+    /// Count one decided match and extend or restart the streak.
+    pub(crate) fn record_result(&mut self, is_win: bool) {
+        if is_win {
+            self.wins += 1;
+        } else {
+            self.losses += 1;
+        }
+        let step = if is_win { 1 } else { -1 };
+        self.streak = if self.last_was_win == Some(is_win) {
+            self.streak + step
+        } else {
+            step
+        };
+        self.last_was_win = Some(is_win);
+    }
+
     /// Local hour with the most matches in this session, if any.
     pub(crate) fn best_hour(&self) -> Option<u32> {
         self.hours
@@ -147,32 +163,14 @@ pub(crate) async fn persist_finished_session(
             }
 
             if let Some(winner) = summary.winner {
-                let settings = get_settings(db_pool).unwrap_or_default();
-                let identity_ids = settings.local_identity_ids();
-                let local_team = summary
-                    .players
-                    .iter()
-                    .find(|p| identity_ids.iter().any(|id| id == &p.primary_id))
-                    .map(|p| p.team_num);
-                let is_win = local_team == Some(winner);
-                if is_win {
-                    tally.wins += 1;
-                } else {
-                    tally.losses += 1;
+                // `local_team_num` is the same resolution history uses. When
+                // the player could not be identified (spectating, a new
+                // account) the result is unknown: it used to be counted as a
+                // loss in the session record and on the OBS counters.
+                if let Some(is_win) = summary.local_team_num.map(|team| team == winner) {
+                    tally.record_result(is_win);
+                    obs_text::update_obs_files_win(is_win, tally.wins, tally.losses, tally.streak);
                 }
-                tally.streak = match tally.last_was_win {
-                    Some(true) if is_win => tally.streak + 1,
-                    Some(false) if !is_win => tally.streak - 1,
-                    _ => {
-                        if is_win {
-                            1
-                        } else {
-                            -1
-                        }
-                    }
-                };
-                tally.last_was_win = Some(is_win);
-                obs_text::update_obs_files_win(is_win, tally.wins, tally.losses, tally.streak);
             }
 
             // Overlays keep the session widget fresh after every persisted
@@ -183,19 +181,29 @@ pub(crate) async fn persist_finished_session(
             }
 
             let _ = app_handle.emit("match-summary", &summary);
-            // Post-match mood prompt: the frontend opens the mood
-            // modal on this event (skipped for training matches).
-            //
-            // When the focus prompt is enabled, show the generic
-            // prompt window on top of the game instead: the
-            // desktop modal stands down (see `promptShown`).
+            // Post-match mood question: a card over the game, answered there
+            // or ignored. Unrated matches also wait in the desktop app (see
+            // `MoodInbox`), so an ignored or missed card never loses one.
             let is_cancelled = summary.status == crate::core::models::MATCH_STATUS_CANCELLED;
             let prompt_settings = get_settings(db_pool).unwrap_or_default();
             // A cancelled lobby never produced a match — asking for a mood is
             // noise, so the prompt only fires for real finishes.
             let mood_prompt = !is_training && !is_cancelled && prompt_settings.mood_prompt_enabled;
+            let local_scores = summary.local_team_num.map(|team| {
+                if team == 0 {
+                    (summary.score_blue, summary.score_orange)
+                } else {
+                    (summary.score_orange, summary.score_blue)
+                }
+            });
+            let result = match (summary.winner, summary.local_team_num) {
+                (Some(winner), Some(team)) if winner == team => Some("win"),
+                (Some(_), Some(_)) => Some("loss"),
+                (None, Some(_)) => Some("draw"),
+                _ => None,
+            };
             let prompt_shown = mood_prompt
-                && prompt_settings.prompt_focus_enabled
+                && (prompt_settings.prompt_in_game || prompt_settings.prompt_focus_enabled)
                 && (!prompt_settings.prompt_only_when_game_running
                     || app_handle
                         .state::<AppState>()
@@ -206,6 +214,10 @@ pub(crate) async fn persist_finished_session(
                     crate::commands::prompt_window::PromptPayload {
                         kind: "mood".to_string(),
                         match_id,
+                        take_focus: prompt_settings.prompt_focus_enabled,
+                        result: result.map(str::to_string),
+                        score_for: local_scores.map(|(own, _)| own),
+                        score_against: local_scores.map(|(_, rival)| rival),
                     },
                     u64::from(prompt_settings.prompt_timeout_secs),
                 )
@@ -220,11 +232,11 @@ pub(crate) async fn persist_finished_session(
                     "scoreBlue": summary.score_blue,
                     "scoreOrange": summary.score_orange,
                     "status": summary.status,
+                    "result": result,
+                    "scoreFor": local_scores.map(|(own, _)| own),
+                    "scoreAgainst": local_scores.map(|(_, rival)| rival),
                     "promptShown": prompt_shown,
-                    // The desktop modal follows the same switch and timeout
-                    // as the focus window.
                     "moodPrompt": mood_prompt,
-                    "promptTimeoutSecs": prompt_settings.prompt_timeout_secs,
                 }),
             );
             session.handle_event(RlEvent::MatchDestroyed);
@@ -729,6 +741,18 @@ pub(crate) fn broadcast_to_overlay(
     last_touch_team: Option<i32>,
     app_handle: &tauri::AppHandle,
 ) {
+    // Bridge: a finished live match advances the active series and, when the
+    // series is linked to a tournament bracket match, reports the result there
+    // too. It only depends on the database, so it must run even when the
+    // overlay server is off.
+    if let RlEvent::MatchEnded { winner_team_num } = event {
+        let app_handle = app_handle.clone();
+        let winner = *winner_team_num;
+        tauri::async_runtime::spawn(async move {
+            auto_advance_series(app_handle, winner).await;
+        });
+    }
+
     if let Ok(guard) = overlay.try_lock() {
         if let Some(ref server) = *guard {
             match event {
@@ -758,14 +782,6 @@ pub(crate) fn broadcast_to_overlay(
                 }
                 RlEvent::MatchEnded { winner_team_num } => {
                     server.broadcast_match_ended(*winner_team_num);
-                    // Bridge: a finished live match advances the active series
-                    // and, when the series is linked to a tournament bracket
-                    // match, reports the result there too.
-                    let app_handle = app_handle.clone();
-                    let winner = *winner_team_num;
-                    tauri::async_runtime::spawn(async move {
-                        auto_advance_series(app_handle, winner).await;
-                    });
                 }
                 RlEvent::CountdownBegin => {
                     server.broadcast_countdown_begin();
@@ -851,4 +867,23 @@ pub(crate) fn spawn_match_mmr_enrichment(
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tally_tests {
+    use super::SessionTally;
+
+    #[test]
+    fn streak_grows_and_restarts_on_a_result_change() {
+        let mut tally = SessionTally::default();
+        for won in [true, true, false, false, false, true] {
+            tally.record_result(won);
+        }
+        assert_eq!((tally.wins, tally.losses, tally.streak), (3, 3, 1));
+
+        tally.record_result(true);
+        assert_eq!(tally.streak, 2);
+        tally.record_result(false);
+        assert_eq!(tally.streak, -1);
+    }
 }

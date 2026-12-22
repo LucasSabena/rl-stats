@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useMatchDetail } from "@/hooks/useMatchDetail";
-import { useFriends } from "@/hooks/useFriends";
 import { useSettings } from "@/hooks/useSettings";
 import { useUpdateMatch } from "@/hooks/useUpdateMatch";
 import { useDeleteMatch } from "@/hooks/useDeleteMatch";
@@ -10,7 +9,8 @@ import { useSetMatchMood } from "@/hooks/useSetMatchMood";
 import { useUIStore } from "@/stores/uiStore";
 import { MoodPicker } from "@/components/mood/MoodPicker";
 import { TagInput } from "@/components/ui/TagInput";
-import { moodIcon, moodLabelKey, moodTone } from "@/lib/moods";
+import { moodLabelKey } from "@/lib/moods";
+import { MoodFace } from "@/components/mood/MoodFace";
 import { MatchHeader } from "@/components/match-detail/MatchHeader";
 import { MatchInfoPanel } from "@/components/match-detail/MatchInfoPanel";
 import { TeamRoster } from "@/components/match-detail/TeamRoster";
@@ -24,17 +24,16 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
-import { buildMatchShareContext } from "@/lib/shareContext";
+import { matchCard, shareIdentity } from "@/lib/share/build";
 import { getAdjacentMatches } from "@/lib/api";
 import { Gamepad2, ArrowLeft, Pencil, Share2, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 
 export function MatchDetailPage() {
-  const { t, i18n } = useTranslation(["matchDetail", "history", "common", "mood"]);
+  const { t, i18n } = useTranslation(["matchDetail", "history", "common", "mood", "share"]);
   const { matchId } = useParams<{ matchId: string }>();
   const navigate = useNavigate();
   const id = Number(matchId);
   const { data, isLoading, isError, error, refetch } = useMatchDetail(id);
-  const { data: friends } = useFriends();
   const { data: settings } = useSettings();
   const [shareOpen, setShareOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -168,21 +167,6 @@ export function MatchDetailPage() {
   const hasGoals = data.goals.length > 0;
   const goalsExist = data.events.some((e) => e.type === "GoalScored");
 
-  const friendPrimaryIds = new Set(friends?.map((f) => f.primary_id) ?? []);
-  const friendsInMatch = data.players
-    .filter((p) => friendPrimaryIds.has(p.id))
-    .map((p) => p.name);
-
-  const shareContext = buildMatchShareContext(
-    data,
-    friendsInMatch,
-    settings?.playerName ?? t("common:self"),
-    settings?.localPrimaryId,
-    i18n.language
-  );
-
-  const DetailMoodIcon = moodIcon(data.mood);
-
   const matchTypeOptions: { value: string; label: string }[] = [
     { value: "ranked", label: t("history:matchTypes.ranked") },
     { value: "casual", label: t("history:matchTypes.casual") },
@@ -261,7 +245,7 @@ export function MatchDetailPage() {
               })}
               title={`${t("matchDetail:page.previousMatch", {
                 defaultValue: "Partida anterior",
-              })} [ ]`}
+              })} ([)`}
               className="flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeft size={16} />
@@ -277,7 +261,7 @@ export function MatchDetailPage() {
               })}
               title={`${t("matchDetail:page.nextMatch", {
                 defaultValue: "Partida siguiente",
-              })} [ ]`}
+              })} (])`}
               className="flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronRight size={16} />
@@ -320,7 +304,11 @@ export function MatchDetailPage() {
       <ShareModal
         isOpen={shareOpen}
         onClose={() => setShareOpen(false)}
-        context={shareContext}
+        card={
+          shareOpen
+            ? matchCard(data, shareIdentity(settings, t("common:self")), t, i18n.language)
+            : null
+        }
       />
 
       {/* Edit modal */}
@@ -431,7 +419,7 @@ export function MatchDetailPage() {
         title={t("mood:editLabel")}
         className="flex items-center gap-2 self-start rounded-lg border border-border-subtle bg-bg-surface px-3 py-1.5 text-xs text-text-secondary transition-colors hover:border-border-default hover:text-text-primary"
       >
-        <DetailMoodIcon size={16} className={moodTone(data.mood)} />
+        <MoodFace mood={data.mood} size={18} />
         <span>{t(moodLabelKey(data.mood))}</span>
       </button>
 

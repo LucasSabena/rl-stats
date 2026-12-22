@@ -12,14 +12,13 @@ interface PatternPanelsProps {
   scope: DataScope;
   playerId: string | null;
   username: string;
-  friendsPresent: string[];
   dateLabel: string;
   dateRange?: DateRange;
 }
 
 export function PatternPanels(props: PatternPanelsProps) {
-  const { period, playlist, matchType, scope, playerId, username, friendsPresent, dateLabel, dateRange } = props;
-  const shared = { period, playlist, matchType, scope, playerId, username, friendsPresent, dateLabel, dateRange };
+  const { period, playlist, matchType, scope, playerId, username, dateLabel, dateRange } = props;
+  const shared = { period, playlist, matchType, scope, playerId, username, dateLabel, dateRange };
   return (
     <>
       {/* Each panel runs its own aggregate query; off-screen ones mount when

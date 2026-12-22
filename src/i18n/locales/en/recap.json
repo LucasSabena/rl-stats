@@ -1,0 +1,182 @@
+{
+  "title": "Recap",
+  "player": {
+    "label": "{{year}} recap",
+    "previous": "Previous",
+    "next": "Next",
+    "pause": "Pause",
+    "resume": "Resume",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "close": "Close",
+    "progress": "Part {{current}} of {{total}}",
+    "loading": "Warming up the engines…",
+    "keys": "Use the arrow keys to move and the space bar to pause"
+  },
+  "kickoff": {
+    "title": "Your {{year}}",
+    "text_one": "One match between {{from}} and {{to}}.",
+    "text_other": "{{count}} matches between {{from}} and {{to}}.",
+    "hold": "Press and hold to charge your boost",
+    "holding": "Let go to launch",
+    "more": "Charge a little more"
+  },
+  "time": {
+    "before": "You spent",
+    "unit_one": "hour",
+    "unit_other": "hours",
+    "after": "on the pitch",
+    "days_one": "That is more than a full day without a break.",
+    "days_other": "That is more than {{count}} full days without a break.",
+    "training_one": "Plus one more hour practising in free play.",
+    "training_other": "Plus another {{count}} practising in free play.",
+    "peak": "Your peak hour: {{hour}}",
+    "favourite": "and your day, {{weekday}}",
+    "chart": "Matches by hour of the day"
+  },
+  "calendar": {
+    "title": "days with matches",
+    "run": "You once played {{count}} days in a row, from {{from}} to {{to}}.",
+    "won": "You won more than half",
+    "lost": "You won half or fewer",
+    "best_one": "Your longest day: {{count}} match",
+    "best_other": "Your longest day: {{count}} matches",
+    "day_one": "{{count}} match, {{wins}} won",
+    "day_other": "{{count}} matches, {{wins}} won",
+    "rest": "Day off",
+    "hint": "Hover any day"
+  },
+  "seasons": {
+    "title_one": "One season",
+    "title_other": "{{count}} seasons",
+    "text": "{{name}} is where you won the most: {{rate}}% of your matches.",
+    "matches_one": "{{count}} match",
+    "matches_other": "{{count}} matches",
+    "won": "{{rate}}% won"
+  },
+  "goals": {
+    "question": "How many goals did you score?",
+    "right": "Nailed it! It was",
+    "wrong": "You said {{guess}}, but it was",
+    "skipped": "You scored",
+    "unit": "goals",
+    "every": "One every {{minutes}} minutes of play.",
+    "ball": "Each ball is {{count}} goals.",
+    "drive": "Move the mouse to drive. Click to kick."
+  },
+  "style": {
+    "question": "Who were you on the pitch?",
+    "reveal": "Reveal",
+    "drag": "Drag the car to spin it",
+    "perMatch": "Per match",
+    "goals": "Goals",
+    "assists": "Assists",
+    "saves": "Saves",
+    "demos": "Demolitions",
+    "kinds": {
+      "striker": "Striker",
+      "playmaker": "Playmaker",
+      "wall": "The Wall",
+      "demolisher": "Demolisher",
+      "allrounder": "All-rounder"
+    },
+    "texts": {
+      "striker": "If the ball bounces near the goal, it is yours.",
+      "playmaker": "Others celebrate the goal. The pass was yours.",
+      "wall": "Nobody gets past you.",
+      "demolisher": "The ball too, but the cars come first.",
+      "allrounder": "You attack, defend and set up: you are needed everywhere."
+    }
+  },
+  "mates": {
+    "title": "Your team",
+    "together_one": "{{count}} match together",
+    "together_other": "{{count}} matches together",
+    "won": "{{rate}}% won",
+    "rival": "The rival you met the most was {{name}}: {{count}} matches, and you won {{wins}}.",
+    "people": "You shared the pitch with {{people}} people."
+  },
+  "arenas": {
+    "question": "Where did you win the most?",
+    "right": "That is the one!",
+    "wrong": "Close. It was {{name}}.",
+    "skipped": "It was {{name}}",
+    "wins_one": "{{count}} win",
+    "wins_other": "{{count}} wins"
+  },
+  "streak": {
+    "unit_one": "win in a row",
+    "unit_other": "wins in a row",
+    "day": "All on {{from}}.",
+    "range": "From {{from}} to {{to}}, there was no beating you.",
+    "worst": "There was a bad one too, of {{count}} losses. You came back anyway."
+  },
+  "mmr": {
+    "up": "You climbed {{count}} points",
+    "down": "You dropped {{count}} points",
+    "same": "You finished where you started",
+    "text": "In {{playlist}}, from {{start}} to {{end}}.",
+    "peak": "Your peak: {{value}}",
+    "peakDate": "on {{date}}",
+    "hint": "Hover the road to go back in time"
+  },
+  "mood": {
+    "title": "This is how it felt",
+    "text_one": "You rated one match.",
+    "text_other": "You rated {{count}} matches. The face you picked the most: {{mood}}.",
+    "hint": "Run the mouse through them"
+  },
+  "match": {
+    "title": "The match of the year",
+    "points": "points",
+    "goals_one": "goal",
+    "goals_other": "goals",
+    "assists_one": "assist",
+    "assists_other": "assists",
+    "saves_one": "save",
+    "saves_other": "saves",
+    "overtime": "In overtime",
+    "open": "See the match"
+  },
+  "final": {
+    "title": "That was your {{year}}",
+    "open": "Your {{year}} so far",
+    "matches": "Matches",
+    "winRate": "Won",
+    "hours": "Hours",
+    "goals": "Goals",
+    "saves": "Saves",
+    "mvps": "MVPs",
+    "quiz": "You got {{right}} of {{total}} questions right",
+    "share": "Share",
+    "replay": "Watch again",
+    "close": "Done"
+  },
+  "page": {
+    "play": "Watch the recap",
+    "replay": "Watch again",
+    "share": "Share",
+    "currentText": "The year is not over: whatever you play gets added.",
+    "years": "Previous years",
+    "matches_one": "{{count}} match",
+    "matches_other": "{{count}} matches",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
+    "winRate": "{{rate}}% won",
+    "local": "Recaps are made and kept on this computer.",
+    "notReadyText_one": "{{count}} more match and your {{year}} recap is ready.",
+    "notReadyText_other": "{{count}} more matches and your {{year}} recap is ready.",
+    "empty": "Your year starts with the first match",
+    "emptyText": "Play with RL Stats open and the recap of each year will show up here, with music, your goals and your people.",
+    "error": "The recaps could not be loaded",
+    "retry": "Try again",
+    "style": "Your style"
+  },
+  "share": {
+    "title": "My {{year}} in Rocket League",
+    "hours_one": "One hour on the pitch",
+    "hours_other": "{{count}} hours on the pitch",
+    "mmr": "I climbed {{points}} MMR points",
+    "style": "{{style}} from start to finish"
+  }
+}

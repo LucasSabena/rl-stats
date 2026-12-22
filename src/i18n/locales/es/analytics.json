@@ -3,12 +3,12 @@
   "matchCount": "{{count}} partidas",
   "activeFilters": " · filtros activos",
   "periods": {
-    "day": "Dia",
+    "day": "Día",
     "week": "Semana",
     "month": "Mes",
     "year": "Año",
     "alltime": "Siempre",
-    "session": "Sesion"
+    "session": "Sesión"
   },
   "training": {
     "title": "Tiempo de entrenamiento",
@@ -58,7 +58,7 @@
     "teamEvolution": "Evolución del equipo",
     "metricSelector": "Métrica del gráfico",
     "combo": "Combo",
-    "noData": "No hay datos para este periodo",
+    "noData": "No hay datos para este período",
     "ariaLabel": "Gráfico de evolución de {{metric}}",
     "winRate": "Win Rate (%)",
     "metrics": {
@@ -185,7 +185,7 @@
   },
   "empty": {
     "noData": {
-      "title": "No hay datos para este periodo",
+      "title": "No hay datos para este período",
       "description": "Jugá algunas partidas para ver tu análisis aquí.",
       "filteredDescription": "Probá cambiando los filtros de playlist o tipo de partida.",
       "clearFilters": "Limpiar filtros"
@@ -237,10 +237,6 @@
       "tournament": "Torneo",
       "training": "Entrenamiento",
       "other": "Otras"
-    },
-    "season": {
-      "all": "Todas las temporadas",
-      "label": "Temporada"
     }
   },
   "heatmap": {

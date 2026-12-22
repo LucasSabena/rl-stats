@@ -1,50 +1,19 @@
-import { useEffect, useRef } from "react";
-import { check } from "@tauri-apps/plugin-updater";
-import { useUIStore } from "@/stores/uiStore";
-import { pushNotification } from "@/stores/notificationStore";
-import i18n from "@/i18n";
+import { useEffect } from "react";
+import { isTauri } from "@tauri-apps/api/core";
+import { useUpdateStore } from "@/stores/updateStore";
+
+const RECHECK_MS = 6 * 60 * 60 * 1000;
 
 /**
- * Automatically checks for updates once when the app starts.
- * Shows a toast if an update is available, but does NOT auto-download
- * to avoid interrupting the user.
+ * Looks for a new version when the app opens and every few hours after that:
+ * RL Stats lives in the tray, so "on start" alone can be days apart.
  */
 export function useAutoUpdateCheck() {
-  const addToast = useUIStore((state) => state.addToast);
-  const hasChecked = useRef(false);
-
   useEffect(() => {
-    if (hasChecked.current) return;
-    hasChecked.current = true;
-
-    // Skip auto-check in dev mode (not running inside Tauri)
-    if (import.meta.env.DEV && !(window as unknown as Record<string, unknown>).__TAURI__) {
-      return;
-    }
-
-    void (async () => {
-      try {
-        const result = await check();
-        if (result) {
-          addToast({
-            type: "info",
-            title: i18n.t("settings:update.toasts.available.title", {
-              version: result.version,
-            }),
-            message: i18n.t("settings:update.toasts.available.message"),
-          });
-          pushNotification({
-            type: "info",
-            title: i18n.t("common:notifications.updateAvailable.title"),
-            message: i18n.t("common:notifications.updateAvailable.message", {
-              version: result.version,
-            }),
-            href: "/settings?tab=general",
-          });
-        }
-      } catch {
-        // Silently ignore auto-check errors — user can manually check in Settings.
-      }
-    })();
-  }, [addToast]);
+    if (!isTauri()) return;
+    const check = () => void useUpdateStore.getState().check({ silent: true });
+    check();
+    const timer = window.setInterval(check, RECHECK_MS);
+    return () => window.clearInterval(timer);
+  }, []);
 }

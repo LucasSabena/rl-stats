@@ -1,70 +1,13 @@
 import { NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import {
-  BarChart3,
-  CalendarClock,
-  Clapperboard,
-  Dumbbell,
-  Gamepad2,
-  List,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Radio,
-  Settings,
-  Trophy,
-  User,
-  Users,
-} from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useUIStore } from "@/stores/uiStore";
 import { useLiveStore } from "@/stores/liveStore";
+import { useSettingsDraftStore } from "@/stores/settingsDraftStore";
+import { NAV_FOOTER, NAV_GROUPS, type Destination } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Logo } from "@/components/ui/Logo";
-
-interface NavItem {
-  path: string;
-  labelKey: string;
-  icon: typeof Radio;
-}
-
-/**
- * Destinations are grouped by intent rather than listed flat: what's
- * happening now, what already happened, and what helps you improve.
- */
-const NAV_GROUPS: { labelKey: string | null; items: NavItem[] }[] = [
-  {
-    labelKey: null,
-    items: [{ path: "/", labelKey: "sidebar.live", icon: Radio }],
-  },
-  {
-    labelKey: "sidebar.groups.data",
-    items: [
-      { path: "/history", labelKey: "sidebar.history", icon: List },
-      { path: "/analytics", labelKey: "sidebar.analytics", icon: BarChart3 },
-      { path: "/sessions", labelKey: "sidebar.sessions", icon: CalendarClock },
-      { path: "/players", labelKey: "sidebar.players", icon: Users },
-      { path: "/records", labelKey: "sidebar.records", icon: Trophy },
-    ],
-  },
-  {
-    labelKey: "sidebar.groups.improve",
-    items: [
-      {
-        path: "/training-packs",
-        labelKey: "sidebar.trainingPacks",
-        icon: Dumbbell,
-      },
-      { path: "/pro-configs", labelKey: "sidebar.proConfigs", icon: Gamepad2 },
-      { path: "/broadcast", labelKey: "sidebar.broadcast", icon: Radio },
-      { path: "/studio", labelKey: "sidebar.studio", icon: Clapperboard },
-    ],
-  },
-];
-
-const FOOTER_ITEMS: NavItem[] = [
-  { path: "/profile", labelKey: "sidebar.profile", icon: User },
-  { path: "/settings", labelKey: "sidebar.settings", icon: Settings },
-];
 
 export function Sidebar() {
   const { t } = useTranslation("common");
@@ -75,14 +18,22 @@ export function Sidebar() {
     (state) => state.connectionStatus === "connected" && state.currentMatch !== null,
   );
 
-  const renderItem = (item: NavItem) => {
-    const showLiveDot = item.path === "/" && isLive;
+  const hasUnsaved = useSettingsDraftStore((state) => Object.keys(state.draft).length > 0);
+
+  const renderItem = (item: Destination) => {
+    const label = t(`nav.${item.key}`);
+    const dot =
+      item.path === "/" && isLive
+        ? "bg-accent-success"
+        : item.path === "/settings" && hasUnsaved
+          ? "bg-accent-warning"
+          : null;
 
     return (
       <NavLink
         key={item.path}
         to={item.path}
-        title={!expanded ? t(item.labelKey) : undefined}
+        title={!expanded ? label : undefined}
         data-tour={`nav-${item.path === "/" ? "live" : item.path.slice(1)}`}
         className={({ isActive }) =>
           cn(
@@ -97,14 +48,15 @@ export function Sidebar() {
       >
         <span className="relative flex shrink-0 items-center justify-center">
           <item.icon size={17} aria-hidden="true" />
-          {showLiveDot && (
+          {dot && (
             <span
               aria-hidden="true"
-              className="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full bg-accent-success"
+              className={cn("absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full", dot)}
             />
           )}
         </span>
-        {expanded && <span className="truncate">{t(item.labelKey)}</span>}
+        {expanded && <span className="truncate">{label}</span>}
+        {dot === "bg-accent-warning" && <span className="sr-only">{t("nav.unsaved")}</span>}
       </NavLink>
     );
   };
@@ -135,10 +87,10 @@ export function Sidebar() {
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto px-2 py-3">
         {NAV_GROUPS.map((group, index) => (
-          <div key={group.labelKey ?? "primary"} className={cn(index > 0 && "mt-5")}>
-            {expanded && group.labelKey && (
+          <div key={group.key ?? "primary"} className={cn(index > 0 && "mt-5")}>
+            {expanded && group.key && (
               <p className="mb-1 px-2.5 text-[11px] font-medium text-text-tertiary">
-                {t(group.labelKey)}
+                {t(`nav.groups.${group.key}`)}
               </p>
             )}
             <div className="flex flex-col gap-0.5">
@@ -150,12 +102,12 @@ export function Sidebar() {
 
       {/* Footer */}
       <div className="flex flex-col gap-0.5 border-t border-border-subtle px-2 py-2">
-        {FOOTER_ITEMS.map(renderItem)}
+        {NAV_FOOTER.map(renderItem)}
         <ThemeToggle collapsed={!expanded} />
         <button
           onClick={toggleSidebar}
-          aria-label={expanded ? t("sidebar.collapse") : t("sidebar.expand")}
-          title={expanded ? t("sidebar.collapse") : t("sidebar.expand")}
+          aria-label={expanded ? t("nav.collapse") : t("nav.expand")}
+          title={expanded ? t("nav.collapse") : t("nav.expand")}
           className={cn(
             "flex h-9 items-center gap-2.5 rounded-md text-[13px] font-medium",
             "text-text-tertiary transition-colors duration-150",
@@ -168,7 +120,7 @@ export function Sidebar() {
           ) : (
             <PanelLeftOpen size={17} aria-hidden="true" />
           )}
-          {expanded && <span>{t("sidebar.collapse")}</span>}
+          {expanded && <span>{t("nav.collapse")}</span>}
         </button>
       </div>
     </aside>

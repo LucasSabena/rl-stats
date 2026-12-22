@@ -12,6 +12,7 @@ import {
   TrendingUp,
   TrendingDown,
 } from "lucide-react";
+import { formatSpeed } from "@/lib/utils";
 import type { AnalyticsData, InsightsData } from "@/lib/types";
 
 export function InsightsPanel({
@@ -217,7 +218,7 @@ export function InsightsPanel({
           <div className="space-y-3">
             <div className="flex justify-between items-center text-xs">
               <span className="text-text-secondary">{t("analytics:stats.peakSpeed")}</span>
-              <span className="font-mono font-bold text-accent-success">{Math.round(summary.peakSpeed)} km/h</span>
+              <span className="font-mono font-bold text-accent-success">{formatSpeed(summary.peakSpeed)}</span>
             </div>
             <div className="flex justify-between items-center text-xs">
               <span className="text-text-secondary">{t("analytics:stats.avgDuration")}</span>

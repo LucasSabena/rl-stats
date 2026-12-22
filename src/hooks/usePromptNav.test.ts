@@ -9,6 +9,8 @@ afterEach(() => cleanup());
 function pad(overrides: {
   buttons?: Record<number, boolean>;
   axisX?: number;
+  lookX?: number;
+  lookY?: number;
   connected?: boolean;
 }): Gamepad {
   const buttons = Array.from({ length: 17 }, (_, i) => ({
@@ -22,7 +24,7 @@ function pad(overrides: {
     connected: overrides.connected ?? true,
     mapping: "standard",
     timestamp: 0,
-    axes: [overrides.axisX ?? 0, 0, 0, 0],
+    axes: [overrides.axisX ?? 0, 0, overrides.lookX ?? 0, overrides.lookY ?? 0],
     buttons,
     vibrationActuator: null,
   } as unknown as Gamepad;
@@ -268,5 +270,65 @@ describe("usePromptNav", () => {
     expect(result.current.index).toBe(1);
     expect(onAccept).not.toHaveBeenCalled();
     expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  describe("while the game keeps the controller", () => {
+    const tick = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+
+    it("leaves the buttons and the left stick to the game", () => {
+      const onAccept = vi.fn();
+      const onDismiss = vi.fn();
+      const { result } = renderHook(() =>
+        usePromptNav({ count: 5, initialIndex: 2, onAccept, onDismiss, inGame: true }),
+      );
+      mockPads([pad({})]);
+      tick(700);
+      mockPads([pad({ axisX: 1, buttons: { 0: true, 15: true } })]);
+      tick(1000);
+      mockPads([pad({ buttons: { 1: true } })]);
+      tick(1000);
+      expect(result.current.index).toBe(2);
+      expect(onAccept).not.toHaveBeenCalled();
+      expect(onDismiss).not.toHaveBeenCalled();
+    });
+
+    it("chooses with the right stick and saves only after holding it up", () => {
+      const onAccept = vi.fn();
+      const { result } = renderHook(() =>
+        usePromptNav({ count: 5, initialIndex: 2, onAccept, onDismiss: vi.fn(), inGame: true }),
+      );
+      mockPads([pad({})]);
+      tick(700);
+      mockPads([pad({ lookX: 0.9 })]);
+      tick(60);
+      expect(result.current.index).toBe(3);
+
+      mockPads([pad({ lookY: -1 })]);
+      tick(300);
+      expect(result.current.hold).toBeGreaterThan(0);
+      mockPads([pad({})]);
+      tick(100);
+      expect(onAccept).not.toHaveBeenCalled();
+      expect(result.current.hold).toBe(0);
+
+      mockPads([pad({ lookY: -1 })]);
+      tick(2000);
+      expect(onAccept).toHaveBeenCalledExactlyOnceWith(3);
+    });
+
+    it("waits for the camera stick to be let go before listening", () => {
+      const onAccept = vi.fn();
+      const onDismiss = vi.fn();
+      renderHook(() => usePromptNav({ count: 5, onAccept, onDismiss, inGame: true }));
+      mockPads([pad({ lookY: 1 })]);
+      tick(3000);
+      expect(onDismiss).not.toHaveBeenCalled();
+      mockPads([pad({})]);
+      tick(60);
+      mockPads([pad({ lookY: 1 })]);
+      tick(900);
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+      expect(onAccept).not.toHaveBeenCalled();
+    });
   });
 });

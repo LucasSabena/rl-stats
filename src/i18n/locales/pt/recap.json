@@ -1,0 +1,182 @@
+{
+  "title": "Resumo",
+  "player": {
+    "label": "Resumo de {{year}}",
+    "previous": "Anterior",
+    "next": "Próximo",
+    "pause": "Pausar",
+    "resume": "Continuar",
+    "mute": "Silenciar",
+    "unmute": "Ativar som",
+    "close": "Fechar",
+    "progress": "Parte {{current}} de {{total}}",
+    "loading": "Aquecendo os motores…",
+    "keys": "Use as setas para navegar e a barra de espaço para pausar"
+  },
+  "kickoff": {
+    "title": "Seu {{year}}",
+    "text_one": "Uma partida entre {{from}} e {{to}}.",
+    "text_other": "{{count}} partidas entre {{from}} e {{to}}.",
+    "hold": "Segure para carregar o boost",
+    "holding": "Solte para arrancar",
+    "more": "Carregue um pouco mais"
+  },
+  "time": {
+    "before": "Você passou",
+    "unit_one": "hora",
+    "unit_other": "horas",
+    "after": "em campo",
+    "days_one": "É mais de um dia inteiro sem parar.",
+    "days_other": "São mais de {{count}} dias inteiros sem parar.",
+    "training_one": "E mais uma hora praticando no treino livre.",
+    "training_other": "E mais {{count}} praticando no treino livre.",
+    "peak": "Seu horário de pico: {{hour}}",
+    "favourite": "e seu dia, {{weekday}}",
+    "chart": "Partidas por hora do dia"
+  },
+  "calendar": {
+    "title": "dias com partidas",
+    "run": "Você chegou a jogar {{count}} dias seguidos, de {{from}} a {{to}}.",
+    "won": "Você ganhou mais da metade",
+    "lost": "Você ganhou metade ou menos",
+    "best_one": "Seu dia mais longo: {{count}} partida",
+    "best_other": "Seu dia mais longo: {{count}} partidas",
+    "day_one": "{{count}} partida, {{wins}} com vitória",
+    "day_other": "{{count}} partidas, {{wins}} com vitória",
+    "rest": "Descanso",
+    "hint": "Passe o mouse por qualquer dia"
+  },
+  "seasons": {
+    "title_one": "Uma temporada",
+    "title_other": "{{count}} temporadas",
+    "text": "Em {{name}} foi onde você mais ganhou: {{rate}}% das partidas.",
+    "matches_one": "{{count}} partida",
+    "matches_other": "{{count}} partidas",
+    "won": "{{rate}}% vencidas"
+  },
+  "goals": {
+    "question": "Quantos gols você fez?",
+    "right": "Na mosca! Foram",
+    "wrong": "Você disse {{guess}}, mas foram",
+    "skipped": "Você fez",
+    "unit": "gols",
+    "every": "Um a cada {{minutes}} minutos de jogo.",
+    "ball": "Cada bola são {{count}} gols.",
+    "drive": "Mova o mouse para dirigir. Clique para chutar."
+  },
+  "style": {
+    "question": "Quem você foi em campo?",
+    "reveal": "Descobrir",
+    "drag": "Arraste o carro para girar",
+    "perMatch": "Por partida",
+    "goals": "Gols",
+    "assists": "Assistências",
+    "saves": "Defesas",
+    "demos": "Demolições",
+    "kinds": {
+      "striker": "Artilheiro",
+      "playmaker": "Armador",
+      "wall": "Muralha",
+      "demolisher": "Demolidor",
+      "allrounder": "Completo"
+    },
+    "texts": {
+      "striker": "Se a bola quica perto do gol, é sua.",
+      "playmaker": "Os outros comemoram o gol. O passe foi seu.",
+      "wall": "Por ali não passa ninguém.",
+      "demolisher": "A bola também, mas primeiro os carros.",
+      "allrounder": "Você ataca, defende e arma: faz falta em todo lugar."
+    }
+  },
+  "mates": {
+    "title": "Seu time",
+    "together_one": "{{count}} partida juntos",
+    "together_other": "{{count}} partidas juntos",
+    "won": "{{rate}}% vencidas",
+    "rival": "O rival que mais se repetiu foi {{name}}: {{count}} partidas, e você venceu {{wins}}.",
+    "people": "Ao todo, você dividiu o campo com {{people}} pessoas."
+  },
+  "arenas": {
+    "question": "Em qual arena você mais ganhou?",
+    "right": "Essa mesma!",
+    "wrong": "Quase. Foi {{name}}.",
+    "skipped": "Foi {{name}}",
+    "wins_one": "{{count}} vitória",
+    "wins_other": "{{count}} vitórias"
+  },
+  "streak": {
+    "unit_one": "vitória seguida",
+    "unit_other": "vitórias seguidas",
+    "day": "Tudo em {{from}}.",
+    "range": "De {{from}} a {{to}}, não teve como te vencer.",
+    "worst": "Também houve uma ruim, de {{count}} derrotas. Você voltou mesmo assim."
+  },
+  "mmr": {
+    "up": "Você subiu {{count}} pontos",
+    "down": "Você caiu {{count}} pontos",
+    "same": "Você terminou onde começou",
+    "text": "Em {{playlist}}, de {{start}} a {{end}}.",
+    "peak": "Seu pico: {{value}}",
+    "peakDate": "em {{date}}",
+    "hint": "Passe o mouse pela estrada para voltar no tempo"
+  },
+  "mood": {
+    "title": "Foi assim que você se sentiu",
+    "text_one": "Você avaliou uma partida.",
+    "text_other": "Você avaliou {{count}} partidas. A cara que mais se repetiu: {{mood}}.",
+    "hint": "Passe o mouse por cima delas"
+  },
+  "match": {
+    "title": "A partida do ano",
+    "points": "pontos",
+    "goals_one": "gol",
+    "goals_other": "gols",
+    "assists_one": "assistência",
+    "assists_other": "assistências",
+    "saves_one": "defesa",
+    "saves_other": "defesas",
+    "overtime": "Na prorrogação",
+    "open": "Ver a partida"
+  },
+  "final": {
+    "title": "Esse foi o seu {{year}}",
+    "open": "Seu {{year}} até aqui",
+    "matches": "Partidas",
+    "winRate": "Vencidas",
+    "hours": "Horas",
+    "goals": "Gols",
+    "saves": "Defesas",
+    "mvps": "MVPs",
+    "quiz": "Você acertou {{right}} de {{total}} perguntas",
+    "share": "Compartilhar",
+    "replay": "Ver de novo",
+    "close": "Pronto"
+  },
+  "page": {
+    "play": "Ver o resumo",
+    "replay": "Ver de novo",
+    "share": "Compartilhar",
+    "currentText": "O ano continua: o que você jogar vai se somando.",
+    "years": "Anos anteriores",
+    "matches_one": "{{count}} partida",
+    "matches_other": "{{count}} partidas",
+    "hours_one": "{{count}} hora",
+    "hours_other": "{{count}} horas",
+    "winRate": "{{rate}}% vencidas",
+    "local": "Os resumos são feitos e guardados neste computador.",
+    "notReadyText_one": "Com mais {{count}} partida, seu resumo de {{year}} fica pronto.",
+    "notReadyText_other": "Com mais {{count}} partidas, seu resumo de {{year}} fica pronto.",
+    "empty": "Seu ano começa com a primeira partida",
+    "emptyText": "Jogue com o RL Stats aberto e o resumo de cada ano vai aparecer aqui, com música, seus gols e sua turma.",
+    "error": "Não foi possível carregar os resumos",
+    "retry": "Tentar de novo",
+    "style": "Seu estilo"
+  },
+  "share": {
+    "title": "Meu {{year}} no Rocket League",
+    "hours_one": "Uma hora em campo",
+    "hours_other": "{{count}} horas em campo",
+    "mmr": "Subi {{points}} pontos de MMR",
+    "style": "{{style}} do começo ao fim"
+  }
+}

@@ -1,29 +1,7 @@
 {
   "pageTitle": "Settings",
-  "pageDescription": "Customize your RL Stats experience",
-  "pageSections": {
-    "profiles": "Profiles",
-    "streamingOBS": "Streaming OBS",
-    "overlayInGame": "In-game Overlay",
-    "general": "General",
-    "game": "Game",
-    "trackerNetwork": "Tracker Network",
-    "data": "Data",
-    "updates": "Updates",
-    "gameConfig": "Game Config",
-    "overlay": "Overlay",
-    "streaming": "Streaming",
-    "cloudSync": "Cloud Sync"
-  },
-  "sections": {
-    "rocketLeague": "Rocket League",
-    "system": "System"
-  },
   "training": {
-    "title": "Training",
-    "description": "Track the time you spend in the game's training mode (Free Play).",
-    "enabled": "Track training sessions",
-    "enabledHint": "When enabled, every training session is saved with its duration and shows up in Analytics and History."
+    "title": "Training"
   },
   "fields": {
     "playerName": "In-game name",
@@ -49,8 +27,6 @@
     "kickoffGoalThresholdHelper": "Seconds after kickoff to consider a goal as a kickoff goal (1-20, default 7)."
   },
   "manualMmr": {
-    "title": "Manual MMR",
-    "description": "Enter your real MMR per mode when auto-detection fails or shows a wrong value. Used as a trusted reference for your rank.",
     "playlist": "Mode",
     "mmr": "MMR",
     "save": "Save MMR",
@@ -80,58 +56,11 @@
     "tournament": "Tournament",
     "other": "Other"
   },
-  "buttons": {
-    "saveSettings": "Save settings"
-  },
-  "toasts": {
-    "saved": {
-      "title": "Settings saved",
-      "message": "Changes applied successfully."
-    },
-    "saveError": {
-      "title": "Error saving",
-      "message": "Could not save settings."
-    },
-    "installFound": {
-      "title": "Installation found",
-      "message": "{{platform}}: {{path}}"
-    },
-    "notFound": {
-      "title": "Not found",
-      "message": "Rocket League was not detected. Make sure it is installed."
-    },
-    "detectError": {
-      "title": "Error",
-      "message": "Error detecting the path."
-    }
-  },
   "errors": {
     "loadingTitle": "Error loading settings",
     "loadingMessage": "Could not load settings."
   },
-  "ini": {
-    "title": "Configure Stats API",
-    "description": "Automatically activates the Rocket League stats API by editing the game's configuration file.",
-    "port": "Port",
-    "enable": "Enable Stats API",
-    "configureButton": "Configure RL.ini",
-    "errors": {
-      "noRlPath": "First configure the Rocket League path in Settings."
-    },
-    "toasts": {
-      "applied": {
-        "title": "Configuration applied",
-        "message": "The RL file has been configured on port {{port}} for {{count}} install(s)."
-      },
-      "error": {
-        "title": "Error",
-        "message": "Could not configure the RL file."
-      },
-      "restartRequired": "Restart Rocket League and RL Stats for the new port to take effect."
-    }
-  },
   "data": {
-    "title": "Storage",
     "statsTemplate": "{{totalMatches}} matches · {{size}} MB",
     "loading": "Loading...",
     "statsError": "Could not load storage data.",
@@ -151,13 +80,7 @@
     "deleteError": "Failed to delete data",
     "cancel": "Cancel",
     "importSuccessMessage": "File: {{file}}",
-    "retention": "Data retention",
-    "retentionHint": "No match is ever deleted automatically. If you enable it, every deletion asks for a double confirmation and takes a backup first.",
     "retentionUnit": "days",
-    "retentionZero": "Use 0 to keep the full history.",
-    "retentionSaved": "Retention updated",
-    "retentionSavedMessage": "Deleted {{deleted}} matches; the last {{days}} days are kept.",
-    "retentionUnlimited": "The full history will be kept.",
     "retentionError": "Could not save retention",
     "pull": "Download changes",
     "pullSuccess": "Changes downloaded",
@@ -173,10 +96,6 @@
     "pullError": "Could not download changes",
     "dataDeletedCloud": "Cloud copies were deleted too.",
     "dataDeletedLocalOnly": "Local data was deleted; the cloud copy could not be removed.",
-    "retentionConfirmTitle": "Delete old matches",
-    "retentionConfirmDescription": "This permanently deletes history.",
-    "retentionConfirmAction": "Delete and save",
-    "retentionConfirmWarning": "Every match older than {{days}} days will be deleted, including in the cloud on your next sync. An automatic backup was created in case you need to undo this.",
     "backups": "Backups",
     "backupsHint": "Automatic database snapshots (one per day, the last 5 are kept).",
     "backupsEmpty": "No backups yet.",
@@ -188,9 +107,7 @@
     "restoreConfirmDescription": "Replaces the current database with the selected backup.",
     "restoreConfirmAction": "Restore and restart",
     "restoreConfirmWarning": "The current profile history will be replaced by \"{{name}}\". The current database is kept as a pre-restore backup, so you can undo this by restoring it.",
-    "retentionBlockedBadge": "Locked: nothing is deleted",
-    "retentionActiveBadge": "Active ({{days}} days) — never deletes on its own",
-    "retentionSetupButton": "Delete old matches…",
+    "retentionSetupButton": "Choose which…",
     "retentionSetupTitle": "Step 1 of 2 · Pick the limit",
     "retentionSetupDescription": "You will see how many matches would be deleted before confirming.",
     "retentionContinue": "Continue",
@@ -203,8 +120,6 @@
     "retentionFinalDescription": "This is the final confirmation.",
     "retentionFinalAction": "Delete {{count}} matches",
     "retentionFinalWarning": "{{count}} matches older than {{days}} days will be permanently deleted. A backup was created beforehand and you can restore it from this same page.",
-    "retentionDisabled": "Retention disabled",
-    "retentionDisabledMessage": "No match will be deleted.",
     "retentionApplied": "Matches deleted",
     "retentionAppliedMessage": "{{deleted}} matches were deleted; the last {{days}} days are kept.",
     "backupPlayer": "Account: {{name}}",
@@ -213,31 +128,7 @@
   },
   "update": {
     "title": "Updates",
-    "unknownVersion": "unknown",
-    "installedVersion": "Installed version: {{version}}",
-    "loadingVersion": "Loading version...",
     "downloading": "Downloading {{progress}}%",
-    "searching": "Searching...",
-    "checkButton": "Check",
-    "versionAvailable": "{{version}} available",
-    "retryDownload": "Retry download",
-    "errorTitle": "Error checking for updates",
-    "commonCauses": "Common causes: no GitHub release published, running in development mode, or the latest.json file is missing from the release.",
-    "toasts": {
-      "installed": "Update installed. Restarting...",
-      "available": {
-        "title": "Update available: {{version}}",
-        "message": "Go to Settings > Updates to install it."
-      },
-      "upToDate": "You're on the latest version",
-      "downloadError": {
-        "title": "Error updating"
-      },
-      "checkError": {
-        "title": "Error checking for updates"
-      },
-      "downloadCancelled": "Download cancelled"
-    },
     "errors": {
       "invalidSignature": "Invalid signature. Verify that TAURI_SIGNING_PRIVATE_KEY is configured in CI.",
       "updateNotFound": "Update file not found. The latest.json was probably not generated correctly.",
@@ -246,37 +137,9 @@
       "latestJsonNotFound": "latest.json not found. Make sure the CI release has been run.",
       "connectionWithDetail": "Connection error. Check your internet access.\nDetail: {{detail}}"
     },
-    "download": "Download & install",
     "installing": "Installing…"
   },
-  "prompt": {
-    "title": "In-game prompt",
-    "description": "When each match ends, show the mood question on top of the game, controllable with gamepad, keyboard or mouse.",
-    "moodEnabled": "Ask how you felt",
-    "moodEnabledHint": "Turn off to never see the mood question after a match.",
-    "enabled": "Show on top of the game",
-    "enabledHint": "Takes focus when the match ends. On exclusive fullscreen this minimizes the game for a moment.",
-    "onlyWhenRunning": "Only while the game is still open",
-    "onlyWhenRunningHint": "Don't bother me if I already closed the game.",
-    "timeout": "Auto-close after (seconds)",
-    "timeoutHint": "If you don't answer, the question closes on its own without saving (in the app too)."
-  },
-  "language": {
-    "label": "Language"
-  },
-  "smartDetection": {
-    "title": "Smart profile detection",
-    "description": "Detect Rocket League account mismatches and keep stats under the right profile.",
-    "warnLabel": "Warn on profile mismatch",
-    "warnDescription": "Show a warning when the detected Rocket League account belongs to another profile.",
-    "autoSwitchLabel": "Auto-switch exact profile matches",
-    "autoSwitchDescription": "When the detected account exactly matches another profile, switch profiles and restart automatically.",
-    "autoSyncLabel": "Auto-sync after each match",
-    "autoSyncDescription": "If signed in with Cloud Sync enabled, upload pending changes after every completed match."
-  },
   "tour": {
-    "title": "Interactive tour",
-    "description": "Walk through the main areas again and review game and account detection.",
     "start": "Start tour"
   },
   "cloud": {
@@ -371,62 +234,7 @@
       "autoSyncFailed": "Could not upload match data."
     }
   },
-  "mmrSources": {
-    "title": "MMR sources",
-    "description": "Local scraper with a built-in browser (no account, no API key, no ban risk).",
-    "never": "never",
-    "noData": "No data",
-    "ok": "Working",
-    "error": "With errors",
-    "disabled": "Disabled",
-    "enableLabel": "Use the local scraper as the primary MMR provider",
-    "providerTitle": "RLStats.net (built-in WebView)",
-    "primaryProvider": "primary provider",
-    "lastAttempt": "Last attempt: {{timestamp}}",
-    "lastOk": "Last OK: {{timestamp}}",
-    "latency": "Latency: {{latency}}",
-    "okFailures": "OK / failures: {{ok}} / {{failures}}",
-    "testing": "Checking…",
-    "testNow": "Test now",
-    "howItWorks": {
-      "title": "How it works",
-      "description1": "The scraper browses rlstats.net in a hidden window, solves the Cloudflare challenge like a real browser, and extracts MMR for every playlist. It is cached for 30 minutes and queries once per player and match.",
-      "description2": "RapidAPI and Parse.bot remain available as optional providers if you configure credentials; Tracker Network was disabled because it no longer issues API keys for Rocket League."
-    }
-  },
-  "rapidApi": {
-    "title": "RapidAPI Rocket League",
-    "description": "Recommended commercial provider for ranks/MMR when the local cache is not enough.",
-    "active": "Active",
-    "disabled": "Disabled",
-    "enableLabel": "Use RapidAPI as the primary MMR provider",
-    "apiKeyLabel": "RapidAPI API Key",
-    "apiKeyPlaceholder": "Paste your X-RapidAPI-Key",
-    "showKey": "Show key",
-    "hideKey": "Hide key",
-    "notes": {
-      "title": "Integration notes",
-      "freePlan": "Free plan detected: 5 player endpoints per day. Not enough for real live MMR use.",
-      "proPlan": "Pro plan detected: 1000 player endpoints per day and 10 req/s.",
-      "priority": "The app uses it before Tracker, but still prioritizes local estimation for your own player."
-    },
-    "saving": "Saving…",
-    "save": "Save RapidAPI"
-  },
   "parseBot": {
-    "title": "Parse.bot",
-    "description": "Configurable scraper with anti-bot bypass. Ideal when RLStats or Tracker are behind Cloudflare.",
-    "active": "Active",
-    "disabled": "Disabled",
-    "enableLabel": "Use Parse.bot as an MMR provider (after Tracker)",
-    "apiKeyLabel": "Parse.bot API Key",
-    "apiKeyPlaceholder": "pmx_your_api_key_here",
-    "showKey": "Show key",
-    "hideKey": "Hide key",
-    "scraperIdLabel": "Scraper ID",
-    "scraperIdPlaceholder": "scraper-abc123",
-    "endpointLabel": "Endpoint",
-    "endpointPlaceholder": "get_profile",
     "howTo": {
       "title": "How to configure Parse.bot",
       "step1": "1. Create an account at parse.bot (free plan: 200 credits, no card required).",
@@ -434,12 +242,9 @@
       "step3": "3. Copy the Scraper ID and endpoint name from the parse.bot dashboard.",
       "step4": "4. Generate an API key in Settings > API Keys and paste it here.",
       "note": "Each user uses their own account and credits. The app sends platform and identifier to the scraper."
-    },
-    "saving": "Saving…",
-    "save": "Save Parse.bot"
+    }
   },
   "diagnostics": {
-    "title": "Diagnostics",
     "description": "Local logs for bug reports. The last 7 days are kept.",
     "openFolder": "Open logs folder",
     "copy": "Copy diagnostics",
@@ -449,5 +254,420 @@
     "openError": "Could not open the logs folder",
     "copyError": "Could not copy diagnostics",
     "downloadError": "Could not download logs"
+  },
+  "form": {
+    "nav": {
+      "game": "Account and game",
+      "matches": "Matches",
+      "mood": "After the match",
+      "overlay": "In-game overlay",
+      "streaming": "Streaming",
+      "mmr": "MMR and ranks",
+      "profiles": "Profiles",
+      "cloud": "Cloud",
+      "data": "Data",
+      "app": "Application"
+    },
+    "search": {
+      "placeholder": "Find a setting",
+      "empty": "No setting matches."
+    },
+    "save": {
+      "clean": "Everything is saved",
+      "dirty_one": "{{count}} unsaved change",
+      "dirty_other": "{{count}} unsaved changes",
+      "invalid_one": "One value needs fixing",
+      "invalid_other": "{{count}} values need fixing",
+      "discard": "Discard",
+      "save": "Save changes",
+      "saved": "Changes saved",
+      "error": "The changes could not be saved",
+      "unsavedMark": "Not saved",
+      "leftTitle": "You have unsaved changes",
+      "leftMessage": "They stay in Settings until you save or discard them.",
+      "warnings": {
+        "gameFile": {
+          "title": "The game could not be configured",
+          "message": "Your settings were saved, but the Rocket League file could not be written. Close the game and try “Repair” under Account and game."
+        },
+        "overlay": {
+          "title": "The overlay did not update",
+          "message": "Your settings were saved. Turn the overlay off and on to see them."
+        },
+        "restartForPort": {
+          "title": "A restart is needed",
+          "message": "Restart Rocket League and RL Stats to use the new port."
+        }
+      }
+    },
+    "range": "It has to be a whole number between {{min}} and {{max}}.",
+    "sizeRange": "Width goes from 240 to 1000 and height from 160 to 900.",
+    "units": {
+      "minutes": "minutes",
+      "seconds": "seconds"
+    },
+    "showSecret": "Show",
+    "hideSecret": "Hide",
+    "state": {
+      "on": "On",
+      "off": "Not in use"
+    },
+    "playerNamePlaceholder": "Your Rocket League name",
+    "platformAuto": "Automatic",
+    "theme": {
+      "dark": "Dark",
+      "light": "Light"
+    },
+    "installs": {
+      "empty": "None yet. Use “Find on this PC” to detect them.",
+      "detect": "Find on this PC",
+      "manualPlaceholder": "Or paste the game folder",
+      "add": "Add",
+      "remove": "Remove {{path}}",
+      "inUse": "In use",
+      "notFound": "Rocket League was not found",
+      "notFoundMessage": "If it is installed somewhere else, paste the folder.",
+      "upToDate": "They are all listed already",
+      "detectFailed": "The search failed",
+      "invalid": "That is not a Rocket League folder",
+      "invalidMessage": "It should be the “rocketleague” folder, the one that contains “TAGame”."
+    },
+    "repair": {
+      "action": "Repair",
+      "done": "Connection configured",
+      "doneMessage": "If the game was open, restart it.",
+      "failed": "The game file could not be written"
+    },
+    "mood": {
+      "try": "Try it now",
+      "tryFailed": "The card could not be shown"
+    },
+    "placement": {
+      "topLeft": "Top left",
+      "topRight": "Top right",
+      "bottomLeft": "Bottom left",
+      "bottomRight": "Bottom right",
+      "drag": "Overlay: drag it or use the arrow keys",
+      "dragStart": "Move over the game",
+      "dragging": "Drag it now…",
+      "dragFailed": "The overlay could not be unlocked",
+      "needsOverlay": "Turn the overlay on and save to move it on the real screen."
+    },
+    "provider": {
+      "test": "Test",
+      "never": "Not used yet.",
+      "lastOk": "Last successful check: {{time}}.",
+      "failing": "The last check failed. The site may be down; it retries on its own."
+    },
+    "tracker": {
+      "hint": "Public profile with your ranks. Needs your own key.",
+      "connect": "Save and connect"
+    },
+    "rapidApi": {
+      "hint": "Paid fallback: 20 free requests a day."
+    },
+    "parseBot": {
+      "hint": "For people who build their own rlstats.net reader."
+    },
+    "updates": {
+      "installed": "RL Stats {{version}}",
+      "app": "RL Stats",
+      "hint": "New versions are checked on start and every six hours.",
+      "available": "Version {{version}} is ready to install.",
+      "upToDate": "You have the latest version. Checked at {{time}}.",
+      "check": "Check now"
+    },
+    "groups": {
+      "account": {
+        "title": "Your account"
+      },
+      "installs": {
+        "title": "Rocket League",
+        "hint": "RL Stats gets matches straight from the game. Saving configures the installs listed here."
+      },
+      "connection": {
+        "title": "Connection to the game",
+        "hint": "Only if matches do not arrive or you use another port."
+      },
+      "recording": {
+        "title": "How they are recorded"
+      },
+      "goals": {
+        "title": "Weekly goal",
+        "hint": "Set 0 for anything you do not want to track."
+      },
+      "mood": {
+        "title": "How did you feel?",
+        "hint": "One short question after each match. Your answers power the mood panel in Analytics."
+      },
+      "placement": {
+        "title": "Place and size"
+      },
+      "overlayLook": {
+        "title": "What it shows"
+      },
+      "mmrAuto": {
+        "title": "Automatic"
+      },
+      "mmrManual": {
+        "title": "By hand",
+        "hint": "For when the automatic value is missing or wrong."
+      },
+      "mmrOther": {
+        "title": "Other sources",
+        "hint": "Optional. Used when the automatic one does not respond."
+      },
+      "detection": {
+        "title": "Account changes",
+        "hint": "What to do when the game opens with another profile’s account."
+      },
+      "storage": {
+        "title": "Your history"
+      },
+      "cleanup": {
+        "title": "Delete"
+      },
+      "diagnostics": {
+        "title": "If something goes wrong"
+      },
+      "look": {
+        "title": "Appearance",
+        "hint": "Applied right away."
+      },
+      "startup": {
+        "title": "Startup"
+      },
+      "updates": {
+        "title": "Version"
+      },
+      "help": {
+        "title": "Help"
+      }
+    },
+    "rows": {
+      "playerName": {
+        "label": "Name in the game",
+        "hint": "It has to match Rocket League, so we know which player is you."
+      },
+      "rlPaths": {
+        "label": "Installs",
+        "hint": "You can have both Steam and Epic."
+      },
+      "platform": {
+        "label": "Platform",
+        "hint": "Automatic detects it from the game you opened."
+      },
+      "port": {
+        "label": "Port",
+        "hint": "The usual one is 49123."
+      },
+      "repair": {
+        "label": "Configure the game again",
+        "hint": "Rewrites the file that turns stats on. Use it if matches stopped arriving."
+      },
+      "defaultMatchType": {
+        "label": "Default type",
+        "hint": "The game does not say whether a match is ranked. It is saved with this type and you can change it later."
+      },
+      "sessionGapMinutes": {
+        "label": "A session ends after",
+        "hint": "After that long without playing, the next match starts a new session."
+      },
+      "kickoffGoalThresholdSeconds": {
+        "label": "A goal counts as a kickoff goal up to",
+        "hint": "Seconds after kickoff."
+      },
+      "trainingTrackingEnabled": {
+        "label": "Record training",
+        "hint": "Saves the time you spend in Free Play."
+      },
+      "weeklyGoalMatches": {
+        "label": "Matches per week"
+      },
+      "weeklyGoalWins": {
+        "label": "Wins per week"
+      },
+      "moodPromptEnabled": {
+        "label": "Ask how I felt",
+        "hint": "When off, it never shows up."
+      },
+      "promptInGame": {
+        "label": "Show it over the game",
+        "hint": "It shows at the top of the screen without taking your controls. When off, it waits for you here in the app."
+      },
+      "promptFocusEnabled": {
+        "label": "Answer with the whole gamepad",
+        "hint": "While open it takes over: you choose with the d-pad or keys and the game does not respond. In exclusive fullscreen it minimizes the game for a moment."
+      },
+      "promptTimeoutSecs": {
+        "label": "It leaves on its own after",
+        "hint": "If you do not answer, the match stays pending in the app."
+      },
+      "promptOnlyWhenGameRunning": {
+        "label": "Only while the game is open",
+        "hint": "If you already closed it, nothing pops up on the desktop."
+      },
+      "tryPrompt": {
+        "label": "See how it looks",
+        "hint": "With a sample match: nothing is saved."
+      },
+      "overlayEnabled": {
+        "label": "Show the overlay",
+        "hint": "Score, clock and players over the match. Needs the game in “Borderless” mode."
+      },
+      "overlayPlacement": {
+        "label": "Where it goes",
+        "hint": "Drag it on the sample screen or pick a corner."
+      },
+      "overlayWidth": {
+        "label": "Size in pixels"
+      },
+      "overlayHeight": {
+        "label": "Overlay height"
+      },
+      "overlayDrag": {
+        "label": "Place it on the real screen",
+        "hint": "For 15 seconds you can grab it with the mouse. The place is saved on its own."
+      },
+      "overlayElements": {
+        "label": "Data"
+      },
+      "overlayPlayerScope": {
+        "label": "Players"
+      },
+      "overlayOpacity": {
+        "label": "Opacity"
+      },
+      "overlayFontScale": {
+        "label": "Text size"
+      },
+      "overlayPackId": {
+        "label": "Style",
+        "hint": "Automatic uses the same one as the stream."
+      },
+      "overlayClickthrough": {
+        "label": "Let clicks through",
+        "hint": "Clicks reach the game even where the overlay is."
+      },
+      "overlayServer": {
+        "label": "Overlays for OBS",
+        "hint": "Local server with the scenes for your stream."
+      },
+      "mmrScraperEnabled": {
+        "label": "Read my MMR from rlstats.net",
+        "hint": "Looks up the rank of the players in each match. It feeds the MMR charts."
+      },
+      "mmrProvider": {
+        "label": "rlstats.net status"
+      },
+      "manualMmr": {
+        "label": "Enter my MMR"
+      },
+      "trackerUrl": {
+        "label": "Your profile link",
+        "hint": "Paste it to fill in platform and user."
+      },
+      "trackerPlatform": {
+        "label": "Platform"
+      },
+      "trackerUsername": {
+        "label": "User"
+      },
+      "trackerApiKey": {
+        "label": "Tracker Network key",
+        "hint": "Requested at tracker.gg/developers. Only some projects get approved."
+      },
+      "trackerAutoRefresh": {
+        "label": "Refresh automatically"
+      },
+      "trackerRefreshIntervalMin": {
+        "label": "Refresh every"
+      },
+      "trackerConnect": {
+        "label": "Fetch my profile",
+        "hint": "Saves your changes and looks up your ranks."
+      },
+      "rapidApiEnabled": {
+        "label": "Use RapidAPI"
+      },
+      "rapidApiKey": {
+        "label": "RapidAPI key"
+      },
+      "parsebotEnabled": {
+        "label": "Use Parse.bot"
+      },
+      "parsebotApiKey": {
+        "label": "Parse.bot key"
+      },
+      "parsebotScraperId": {
+        "label": "Scraper ID"
+      },
+      "parsebotEndpoint": {
+        "label": "Endpoint"
+      },
+      "profiles": {
+        "label": "Profiles",
+        "hint": "A separate history per account."
+      },
+      "warnOnProfileMismatch": {
+        "label": "Tell me",
+        "hint": "Asks before saving matches to the wrong profile."
+      },
+      "autoSwitchProfileOnExactMatch": {
+        "label": "Switch profile automatically",
+        "hint": "If the account is exactly another profile’s, it switches and restarts the app."
+      },
+      "cloudSync": {
+        "label": "Cloud copy",
+        "hint": "Account, plan and sync."
+      },
+      "autoSyncOnMatchEnd": {
+        "label": "Upload after each match",
+        "hint": "Needs a signed-in account and an active plan."
+      },
+      "storage": {
+        "label": "Stored on this PC"
+      },
+      "exportImport": {
+        "label": "Move your history to another PC",
+        "hint": "One file with every match."
+      },
+      "cloudPull": {
+        "label": "Get changes from the cloud"
+      },
+      "backups": {
+        "label": "Backups",
+        "hint": "Go back to an earlier copy."
+      },
+      "retention": {
+        "label": "Delete old matches",
+        "hint": "Nothing is ever deleted on its own: it shows how many and asks you to confirm. The recap of each year is kept."
+      },
+      "deleteAll": {
+        "label": "Delete the whole history",
+        "hint": "Matches, sessions and stats of this profile. A backup is made first."
+      },
+      "diagnostics": {
+        "label": "App log",
+        "hint": "To go with a report. It stays on your PC unless you share it."
+      },
+      "language": {
+        "label": "Language"
+      },
+      "theme": {
+        "label": "Theme"
+      },
+      "autoStart": {
+        "label": "Open with Windows",
+        "hint": "Starts minimized in the tray, so no match is missed."
+      },
+      "updates": {
+        "label": "Updates"
+      },
+      "tour": {
+        "label": "App tour",
+        "hint": "Goes through the screens and the game detection."
+      }
+    }
   }
 }

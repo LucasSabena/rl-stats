@@ -4,7 +4,7 @@
   },
   "emptyState": {
     "title": "Esperando partida...",
-    "description": "Inicia una partida en Rocket League para ver los datos en directo.",
+    "description": "Iniciá una partida en Rocket League para ver los datos en directo.",
     "hint": "La Stats API escucha en 127.0.0.1:{{port}}. Si no conecta, revisá Ajustes → Configuración de juego.",
     "openSettings": "Abrir Ajustes"
   },
@@ -27,8 +27,8 @@
     "final": "Final {{scoreBlue}} - {{scoreOrange}}"
   },
   "matchEnd": {
-    "summary": "Duracion: {{duration}} | {{count}} jugadores",
-    "dismiss": "Cerrar notificacion",
+    "summary": "Duración: {{duration}} | {{count}} jugadores",
+    "dismiss": "Cerrar notificación",
     "viewSummary": "Ver resumen"
   },
   "playlist": {
@@ -86,15 +86,15 @@
   "boostAriaLabel": "Boost de {{name}}",
   "events": {
     "title": "Eventos recientes",
-    "empty": "Sin eventos aun",
-    "UpdateState": "Actualizacion",
+    "empty": "Todavía no hay eventos",
+    "UpdateState": "Actualización",
     "BallHit": "Pelota golpeada",
     "GoalScored": "Gol!",
-    "StatfeedEvent": "Estadistica",
+    "StatfeedEvent": "Estadística",
     "MatchCreated": "Partida creada",
     "MatchEnded": "Partida finalizada",
-    "GoalReplayStart": "Repeticion de gol",
-    "GoalReplayEnd": "Fin repeticion",
+    "GoalReplayStart": "Repetición de gol",
+    "GoalReplayEnd": "Fin repetición",
     "PlayerJoined": "Jugador unido",
     "PlayerLeft": "Jugador salio",
     "CountdownBegin": "Cuenta regresiva",

@@ -32,6 +32,7 @@ export const NAMESPACES = [
   "home",
   "sessions",
   "records",
+  "recap",
 ] as const;
 
 type Bundle = Partial<Record<(typeof NAMESPACES)[number], Record<string, unknown>>>;
@@ -58,6 +59,7 @@ const LOCALE_LOADERS: Record<Lang, () => Promise<Bundle>> = {
     home: (await import("./locales/es/home.json")).default,
     sessions: (await import("./locales/es/sessions.json")).default,
     records: (await import("./locales/es/records.json")).default,
+    recap: (await import("./locales/es/recap.json")).default,
   }),
   en: async () => ({
     common: (await import("./locales/en/common.json")).default,
@@ -80,6 +82,7 @@ const LOCALE_LOADERS: Record<Lang, () => Promise<Bundle>> = {
     home: (await import("./locales/en/home.json")).default,
     sessions: (await import("./locales/en/sessions.json")).default,
     records: (await import("./locales/en/records.json")).default,
+    recap: (await import("./locales/en/recap.json")).default,
   }),
   pt: async () => ({
     common: (await import("./locales/pt/common.json")).default,
@@ -102,10 +105,11 @@ const LOCALE_LOADERS: Record<Lang, () => Promise<Bundle>> = {
     home: (await import("./locales/pt/home.json")).default,
     sessions: (await import("./locales/pt/sessions.json")).default,
     records: (await import("./locales/pt/records.json")).default,
+    recap: (await import("./locales/pt/recap.json")).default,
   }),
 };
 
-function normalizeLang(lng: string | undefined): Lang {
+export function normalizeLang(lng: string | undefined): Lang {
   const base = (lng ?? "es").split("-")[0].toLowerCase();
   return (SUPPORTED as readonly string[]).includes(base) ? (base as Lang) : "es";
 }

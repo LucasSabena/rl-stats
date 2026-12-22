@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { AnalyticsPeriod, PlaylistFilter, MatchTypeFilter, DataScope } from "@/lib/types";
 import { PeriodTabs } from "./PeriodTabs";
 import { Select } from "@/components/ui/Select";
-import { RL_SEASONS } from "@/lib/seasons";
+import { SeasonPicker } from "@/components/seasons/SeasonPicker";
 
 interface AnalyticsFiltersProps {
   period: AnalyticsPeriod;
@@ -61,17 +61,10 @@ export function AnalyticsFilters({
 }: AnalyticsFiltersProps) {
   const { t } = useTranslation(["analytics", "common"]);
 
-  const seasonOptions = [
-    { value: "", label: t("analytics:filters.season.all") },
-    ...[...RL_SEASONS].reverse().map((s) => ({
-      value: String(s.number),
-      label: `${t("analytics:filters.season.label")} ${s.number}`,
-    })),
-  ];
-
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <PeriodTabs active={period} onChange={onPeriodChange} />
+      {/* A season has its own dates: no relative period is active with it. */}
+      <PeriodTabs active={season === null ? period : null} onChange={onPeriodChange} />
 
       <div className="hidden h-6 w-px bg-border-subtle sm:block" />
 
@@ -128,16 +121,7 @@ export function AnalyticsFilters({
         />
       </div>
 
-      <div className="relative w-full sm:w-auto min-w-[140px]">
-        <Select
-          value={season === null ? "" : String(season)}
-          onChange={(val) => onSeasonChange(val === "" ? null : Number(val))}
-          options={seasonOptions}
-          aria-label={t("analytics:filters.season.all")}
-          disabled={isLoading}
-          className="w-full"
-        />
-      </div>
+      <SeasonPicker value={season} onChange={onSeasonChange} disabled={isLoading} />
     </div>
   );
 }

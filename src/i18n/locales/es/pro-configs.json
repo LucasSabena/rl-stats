@@ -6,13 +6,13 @@
   },
   "emptyState": {
     "title": "Configuraciones de Pro Players",
-    "description": "Selecciona un jugador de la lista para ver su configuracion de camara, controles, deadzone y hardware. Datos obtenidos de Liquipedia."
+    "description": "Seleccioná un jugador de la lista para ver su configuración de cámara, controles, deadzone y hardware. Datos obtenidos de Liquipedia."
   },
   "noSettings": "No hay configuraciones disponibles para este jugador en Liquipedia.",
   "panels": {
     "updated": "Actualizado",
     "camera": {
-      "title": "Camara",
+      "title": "Cámara",
       "cameraShake": "Camera Shake",
       "ballCamera": "Ball Camera",
       "fov": "FOV",

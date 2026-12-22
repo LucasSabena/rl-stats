@@ -11,23 +11,14 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
-  BarChart3,
-  CalendarClock,
-  Clapperboard,
-  Dumbbell,
   FileDown,
-  Gamepad2,
   History,
-  Home,
   MonitorPlay,
   Radio,
   RadioTower,
   Search,
-  Settings,
   Sparkles,
   Sun,
-  Trophy,
-  User,
   Users,
   X,
   type LucideIcon,
@@ -42,6 +33,7 @@ import {
   stopOverlayServer,
   toggleOverlayEnabled,
 } from "@/lib/api";
+import { DESTINATIONS } from "@/lib/navigation";
 import { getArenaDisplayName } from "@/lib/arenaMap";
 import { QUERY_STALE_TIME } from "@/lib/constants";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -189,96 +181,15 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
   });
 
   const navigation = useMemo<NavItem[]>(
-    () => [
-      {
+    () =>
+      DESTINATIONS.map(({ path, key, icon, keywords }) => ({
         kind: "nav",
-        id: "nav-live",
-        label: t("common:commandPalette.live", { defaultValue: "En vivo" }),
-        path: "/",
-        icon: Home,
-        keywords: "live en vivo partida actual dashboard inicio",
-      },
-      {
-        kind: "nav",
-        id: "nav-history",
-        label: t("common:commandPalette.history", { defaultValue: "Historial" }),
-        path: "/history",
-        icon: History,
-        keywords: "history partidas matches historial",
-      },
-      {
-        kind: "nav",
-        id: "nav-analytics",
-        label: t("common:commandPalette.analytics", { defaultValue: "Análisis" }),
-        path: "/analytics",
-        icon: BarChart3,
-        keywords: "analytics estadisticas stats rendimiento analisis",
-      },
-      {
-        kind: "nav",
-        id: "nav-sessions",
-        label: t("common:commandPalette.sessions", { defaultValue: "Sesiones" }),
-        path: "/sessions",
-        icon: CalendarClock,
-        keywords: "sessions sesiones bloques fatiga",
-      },
-      {
-        kind: "nav",
-        id: "nav-studio",
-        label: t("common:commandPalette.studio", { defaultValue: "Overlay Studio" }),
-        path: "/studio",
-        icon: Clapperboard,
-        keywords: "studio overlay obs stream editor drag",
-      },
-      {
-        kind: "nav",
-        id: "nav-records",
-        label: t("common:commandPalette.records", { defaultValue: "Récords" }),
-        path: "/records",
-        icon: Trophy,
-        keywords: "records récords logros achievements hall of fame",
-      },
-      {
-        kind: "nav",
-        id: "nav-players",
-        label: t("common:commandPalette.players", { defaultValue: "Jugadores" }),
-        path: "/players",
-        icon: Users,
-        keywords: "players directorio jugadores",
-      },
-      {
-        kind: "nav",
-        id: "nav-training",
-        label: t("common:commandPalette.trainingPacks", { defaultValue: "Entrenamientos" }),
-        path: "/training-packs",
-        icon: Dumbbell,
-        keywords: "training packs entrenamientos practica",
-      },
-      {
-        kind: "nav",
-        id: "nav-pro-configs",
-        label: t("common:commandPalette.proConfigs", { defaultValue: "Pro Configs" }),
-        path: "/pro-configs",
-        icon: Gamepad2,
-        keywords: "pro configs configuraciones profesionales ajustes",
-      },
-      {
-        kind: "nav",
-        id: "nav-profile",
-        label: t("common:commandPalette.profile", { defaultValue: "Perfil" }),
-        path: "/profile",
-        icon: User,
-        keywords: "profile perfil carrera presets",
-      },
-      {
-        kind: "nav",
-        id: "nav-settings",
-        label: t("common:commandPalette.settings", { defaultValue: "Ajustes" }),
-        path: "/settings",
-        icon: Settings,
-        keywords: "settings configuracion preferencias ajustes",
-      },
-    ],
+        id: `nav-${key}`,
+        label: t(`common:nav.${key}`),
+        path,
+        icon,
+        keywords,
+      })),
     [t],
   );
 

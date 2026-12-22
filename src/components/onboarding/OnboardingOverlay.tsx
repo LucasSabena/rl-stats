@@ -6,7 +6,6 @@ import {
   detectLocalAccounts,
   detectRlPath,
   getActiveProfile,
-  getSettings,
   inspectRlPath,
   setSettings,
   updateProfilePlayerIdentity,
@@ -151,18 +150,16 @@ export default function OnboardingOverlay({ onComplete }: OnboardingOverlayProps
         selectedPaths.some((path) => path.toLowerCase() === item.path.toLowerCase()),
       );
       const account = accounts.find((item) => item.primary_id === selectedAccount);
-      const currentSettings = await getSettings();
 
       const paths = selectedInstallations.map((item) => item.path);
       if (paths.length > 0) await configureRlIniAll(paths);
 
+      // Whatever was not picked here keeps the value it already had.
       await setSettings({
-        ...currentSettings,
-        rlPath: paths[0] ?? currentSettings.rlPath,
-        rlPaths: paths.length > 0 ? paths : currentSettings.rlPaths,
-        platform: selectedInstallations[0]?.platform ?? currentSettings.platform,
-        playerName: account?.display_name || currentSettings.playerName,
-        localPrimaryId: account?.primary_id ?? currentSettings.localPrimaryId,
+        ...(paths.length > 0 && { rlPath: paths[0], rlPaths: paths }),
+        ...(selectedInstallations[0]?.platform && { platform: selectedInstallations[0].platform }),
+        ...(account && { localPrimaryId: account.primary_id }),
+        ...(account?.display_name && { playerName: account.display_name }),
         warnOnProfileMismatch: true,
       });
 
