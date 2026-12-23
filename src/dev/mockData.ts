@@ -4,6 +4,7 @@
  * Nothing here ships in the production bundle: main.tsx only imports this
  * module when running outside Tauri in dev mode.
  */
+import type { BallHit, PlayerTelemetry } from "@/lib/types";
 
 export const LOCAL_PRIMARY_ID = "76561198012345601";
 export const LOCAL_NAME = "Kaelis";
@@ -39,6 +40,22 @@ export const ARENAS = [
   "woods_p",
   "ff_dusk_p",
 ];
+
+/** What each player of `ROSTER` drives. */
+const CARS = [
+  "body_octane",
+  "body_grain",
+  "body_grain",
+  "body_octane",
+  "body_force",
+  "body_venom",
+  "body_greycar",
+  "body_a_car_newer_than_the_app",
+];
+
+export function carOf(primaryId: string): string {
+  return CARS[ROSTER.findIndex((def) => def.primaryId === primaryId)] ?? CARS[0];
+}
 
 /** Small, fast, seedable PRNG so the fake history is stable across reloads. */
 export function mulberry32(seed: number): () => number {
@@ -159,6 +176,8 @@ export interface MockGoal {
   assisterName?: string;
   time: number;
   ballSpeed: number;
+  location: number[];
+  deflectedBy?: string;
 }
 
 export interface MockDetailPlayer {
@@ -178,6 +197,9 @@ export interface MockDetailPlayer {
     boost: number;
     mmr: number | null;
     kickoff_goals: number;
+    car: string;
+    telemetry: PlayerTelemetry | null;
+    hits: BallHit[];
   };
 }
 
@@ -193,6 +215,37 @@ function mmrFor(def: MockPlayerDef, playlist: string): number | null {
   return def.mmr3v3;
 }
 
+function drive(rng: () => number, seconds: number): PlayerTelemetry {
+  const avgSpeed = 46 + rng() * 14;
+  const boostUsed = Math.round(seconds * (4.5 + rng() * 3));
+  return {
+    seconds,
+    avgSpeed,
+    distance: (avgSpeed / 3.6) * seconds,
+    supersonicSeconds: seconds * (0.05 + rng() * 0.14),
+    airSeconds: seconds * (0.12 + rng() * 0.2),
+    boostUsed,
+    boostCollected: boostUsed + Math.round(rng() * 120),
+    emptySeconds: seconds * (0.04 + rng() * 0.16),
+    fullSeconds: seconds * (0.02 + rng() * 0.08),
+  };
+}
+
+function hitBall(rng: () => number, count: number, team: number, seconds: number): BallHit[] {
+  const forward = team === 0 ? 1 : -1;
+  return Array.from({ length: count }, (_, i) => {
+    const speed = 18 + rng() * 55 + (rng() < 0.2 ? 40 : 0);
+    return [
+      Math.round((rng() + rng() - 1) * 3900),
+      Math.round(((rng() + rng() - 1) * 4900 + forward * 500) * 0.95),
+      rng() < 0.7 ? 93 : Math.round(150 + rng() * 1300),
+      Math.round(rng() * 70),
+      Math.round(speed),
+      Math.max(0, 300 - Math.round(((i + rng()) / count) * seconds)),
+    ];
+  });
+}
+
 /** Build a full, internally consistent match detail for a mock match. */
 export function generateDetail(match: MockMatch): MockDetail {
   const rng = mulberry32(match.id * 7919 + 13);
@@ -200,6 +253,9 @@ export function generateDetail(match: MockMatch): MockDetail {
   const players: MockDetailPlayer[] = match.playerDefs.map((def, i) => {
     const slot = Math.floor(i / match.teamSize);
     const teamNum = slot === 0 ? match.localTeamNum : match.localTeamNum === 0 ? 1 : 0;
+    const touches = 18 + Math.floor(rng() * 40);
+    // The game only shows the cars of the local team.
+    const isVisible = teamNum === match.localTeamNum;
     return {
       id: i + 1,
       primary_id: def.primaryId,
@@ -211,12 +267,15 @@ export function generateDetail(match: MockMatch): MockDetail {
         shots: 1 + Math.floor(rng() * 5),
         assists: 0,
         saves: Math.floor(rng() * 4),
-        touches: 18 + Math.floor(rng() * 40),
+        touches,
         demos: Math.floor(rng() * 2),
-        speed: 9000 + Math.floor(rng() * 6000),
-        boost: 900 + Math.floor(rng() * 700),
+        speed: isVisible ? 74 + rng() * 9 : 0,
+        boost: isVisible ? 28 + Math.floor(rng() * 30) : 0,
         mmr: match.matchType === "ranked" ? mmrFor(def, match.playlist) : null,
         kickoff_goals: 0,
+        car: carOf(def.primaryId),
+        telemetry: isVisible ? drive(rng, match.durationSeconds * 0.8) : null,
+        hits: hitBall(rng, touches, teamNum, match.durationSeconds),
       },
     };
   });
@@ -243,7 +302,9 @@ export function generateDetail(match: MockMatch): MockDetail {
     const scorer = pick(rng, teamPlayers);
     const assister = rng() < 0.62 ? pick(rng, teamPlayers.filter((p) => p.id !== scorer.id)) : undefined;
     const time = times[g];
-    const ballSpeed = 70 + rng() * 60;
+    const ballSpeed = 45 + rng() * 70;
+    const deflectedBy =
+      rng() < 0.2 ? pick(rng, players.filter((p) => p.team_num !== team)).name : undefined;
 
     scorer.stats.goals += 1;
     scorer.stats.score += 30 + Math.floor(rng() * 40);
@@ -262,6 +323,8 @@ export function generateDetail(match: MockMatch): MockDetail {
       assisterName: assister?.name,
       time,
       ballSpeed,
+      location: [(rng() * 2 - 1) * 750, team === 0 ? 5120 : -5120, 110 + rng() * 450],
+      deflectedBy,
     });
 
     events.push({
@@ -298,6 +361,14 @@ export function generateDetail(match: MockMatch): MockDetail {
       data: { event_type: kind, player_id: p.primary_id, player_name: p.name, team: p.team_num },
     });
   }
+
+  const unlucky = pick(rng, players);
+  events.push({
+    id: `evt-${match.id}-crossbar`,
+    type: "CrossbarHit",
+    timestamp: Math.floor(rng() * match.durationSeconds),
+    data: { player_name: unlucky.name, team: unlucky.team_num, ball_speed: 82 },
+  });
 
   events.sort((a, b) => a.timestamp - b.timestamp);
 

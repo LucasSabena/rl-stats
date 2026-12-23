@@ -1,0 +1,135 @@
+{
+  "title": "Past matches",
+  "intro": "Rocket League gives nobody their match history. What can be recovered are the replays saved by you or by someone who played with you.",
+  "bring": "Import",
+  "failed": "That did not work",
+  "replays": {
+    "hint": "The ones you saved from the game, from any year.",
+    "found_one": "There is {{count}} on this PC.",
+    "found_other": "There are {{count}} on this PC.",
+    "none": "There are none in the game's folder."
+  },
+  "folder": {
+    "title": "Another folder with replays",
+    "hint": "A copy from another PC or an old drive. Subfolders are searched too."
+  },
+  "ballchasing": {
+    "hint": "Finds the matches your account is in, including the ones others uploaded. It needs a free key, which you get by signing in with Steam, and sends the site the ids of your accounts. Thousands of matches can take hours: if you stop it, it later goes on from there.",
+    "key": "API key",
+    "getKey": "Get the key",
+    "forget": "Forget the key"
+  },
+  "progress": {
+    "looking": "Looking for matches…",
+    "reading": "Reading {{done}} of {{total}}",
+    "waiting": "The site asked to wait. It goes on by itself at {{time}}.",
+    "stop": "Stop",
+    "stopped": "It was interrupted",
+    "paused": "Stopped. What was imported is saved.",
+    "done": "Done",
+    "nothing": "There is nothing new to import"
+  },
+  "counts": {
+    "added_one": "{{count}} new match",
+    "added_other": "{{count}} new matches",
+    "linked_one": "{{count}} you already had",
+    "linked_other": "{{count}} you already had",
+    "notMine_one": "{{count}} without your account",
+    "notMine_other": "{{count}} without your account",
+    "unusable_one": "{{count}} of no use (training, bots or damaged)",
+    "unusable_other": "{{count}} of no use (training, bots or damaged)"
+  },
+  "errors": {
+    "invalidKey": "ballchasing.com did not accept the key. Copy it again.",
+    "blocked": "ballchasing.com restricted your account. Check what the site says.",
+    "unreachable": "ballchasing.com does not answer. Try later: it goes on from where it was.",
+    "storage": "It could not be saved in the database.",
+    "folderNotFound": "That folder does not exist.",
+    "importRunning": "Wait for the import to end, or stop it."
+  },
+  "accounts": {
+    "question": "Is any of these accounts yours too? Mark it and import the matches again.",
+    "matches_one": "{{count}} match",
+    "matches_other": "{{count}} matches",
+    "mine": "It's mine",
+    "linked": "Yours"
+  },
+  "totals": {
+    "added_one": "{{count}} match imported.",
+    "added_other": "{{count}} matches imported.",
+    "range": "They go from {{from}} to {{to}}.",
+    "linked_one": "Another one was joined with one you had.",
+    "linked_other": "Another {{count}} were joined with the ones you had."
+  },
+  "remove": {
+    "button": "Remove them",
+    "title_one": "Remove {{count}} imported match?",
+    "title_other": "Remove {{count}} imported matches?",
+    "description": "The ones the app recorded stay. You can import these again whenever you want.",
+    "done_one": "{{count}} match removed",
+    "done_other": "{{count}} matches removed"
+  },
+  "origin": {
+    "replay": "Comes from a replay saved in the game; the app did not record it.",
+    "ballchasing": "Comes from ballchasing.com; the app did not record it.",
+    "timeApproximate": "The time is approximate."
+  },
+  "playlists": {
+    "duel": "1v1",
+    "doubles": "2v2",
+    "standard": "3v3",
+    "soloStandard": "3v3 solo",
+    "quads": "4v4",
+    "tournament": "Tournaments",
+    "heatseeker": "Heatseeker",
+    "hoops": "Hoops",
+    "rumble": "Rumble",
+    "dropshot": "Dropshot",
+    "snowday": "Snow Day"
+  },
+  "stats": {
+    "wins": "Wins",
+    "mvps": "MVPs",
+    "goals": "Goals",
+    "assists": "Assists",
+    "saves": "Saves",
+    "shots": "Shots"
+  },
+  "seasons": {
+    "title": "Seasons",
+    "hint": "Your rank, MMR and wins of every season, according to rlstats.net.",
+    "open": "See seasons",
+    "account": "Account",
+    "openProfile": "Open my profile",
+    "chooseFile": "Choose the page",
+    "saved_one": "{{count}} season saved",
+    "saved_other": "{{count}} seasons saved",
+    "notAProfile": "That page is not a rlstats.net profile",
+    "notAProfileHint": "Wait until your whole profile loads and save it again.",
+    "forget": "Delete these seasons",
+    "forgetTitle": "Delete the seasons of {{account}}?",
+    "forgetDescription": "Your matches stay. To get these back you have to save the page again.",
+    "season": "Season",
+    "matches": "Ranked matches",
+    "played_one": "{{count}} match",
+    "played_other": "{{count}} matches",
+    "unranked": "Unranked",
+    "casual": "Casual MMR",
+    "reward": "Reward",
+    "number": "S{{number}}",
+    "legacy": "Old S{{number}}",
+    "source": "From rlstats.net, as of when the page was saved. The site only has the seasons in which someone looked your profile up.",
+    "chart": {
+      "title": "MMR",
+      "seasons": "By season",
+      "latest": "Latest readings"
+    },
+    "empty": {
+      "title": "Your rank in every season",
+      "description": "rlstats.net keeps ranks since 2018, but turns programs away. It takes three steps, only once:",
+      "open": "Open your profile in the browser. If it does not show up, search for your name.",
+      "save": "With the profile on screen, press Ctrl+S and save the page.",
+      "choose": "Choose the .html file you saved."
+    }
+  }
+}

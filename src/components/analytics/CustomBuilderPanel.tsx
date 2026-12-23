@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { ShareModal } from "@/components/share/ShareModal";
 import { metricCard, winRateCard } from "@/lib/share/build";
 import { useCustomBreakdown } from "@/hooks/useAnalytics";
+import { carName } from "@/lib/carNames";
 import { moodLabelKey } from "@/lib/moods";
 import type {
   AnalyticsPeriod,
@@ -49,7 +50,11 @@ type BuilderMetric =
   | "avgShots"
   | "avgAssists"
   | "avgDemos"
-  | "avgScore";
+  | "avgScore"
+  | "avgSpeed"
+  | "boostPerMinute"
+  | "emptyPct"
+  | "airPct";
 
 type ChartKind = "bars" | "line" | "area";
 
@@ -65,6 +70,7 @@ const DIMENSIONS: BreakdownDimension[] = [
   "weekday",
   "playlist",
   "arena",
+  "car",
   "match_type",
   "mood",
   "game_number",
@@ -81,6 +87,10 @@ const METRICS: BuilderMetric[] = [
   "avgAssists",
   "avgDemos",
   "avgScore",
+  "avgSpeed",
+  "boostPerMinute",
+  "emptyPct",
+  "airPct",
 ];
 
 const STORAGE_KEY = "rl-stats:custom-analysis";
@@ -140,6 +150,7 @@ export const CustomBuilderPanel = memo(function CustomBuilderPanel({
       if (bucket.label === "unrated") return t("mood:unrated");
       return t(moodLabelKey(bucket.label));
     }
+    if (dimension === "car") return carName(bucket.label) ?? bucket.label;
     if (dimension === "weekday") {
       // Backend labels arrive in Spanish ("Lunes"…); map them back to the
       // Monday-first index so every locale renders its own names.
@@ -169,13 +180,20 @@ export const CustomBuilderPanel = memo(function CustomBuilderPanel({
         avgAssists: b.avgAssists,
         avgDemos: b.avgDemos,
         avgScore: b.avgScore,
+        avgSpeed: b.avgSpeed ?? null,
+        boostPerMinute: b.boostPerMinute ?? null,
+        emptyPct: b.emptyPct ?? null,
+        airPct: b.airPct ?? null,
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data, dimension, t],
   );
 
+  // Matches saved before driving was measured have results but no driving.
+  const hasValues = chartData.some((row) => row[metric] !== null);
+
   const shareCard = useMemo(() => {
-    if (!data?.available || chartData.length === 0) return null;
+    if (!data?.available || !hasValues) return null;
     const who = { name: username, ids: new Set<string>() };
     const title = t(`analytics:builder.dimensions.${dimension}`);
     if (metric === "winRate") {
@@ -191,14 +209,16 @@ export const CustomBuilderPanel = memo(function CustomBuilderPanel({
       {
         title,
         metric: t(`analytics:builder.metrics.${metric}`),
-        rows: chartData.map((row) => ({ label: row.label, played: row.played, value: row[metric] })),
+        rows: chartData.flatMap(({ label, played, [metric]: value }) =>
+          value === null ? [] : [{ label, played, value }],
+        ),
       },
       who,
       dateLabel,
       t,
       i18n.language,
     );
-  }, [data, chartData, dimension, metric, username, dateLabel, t, i18n.language]);
+  }, [data, chartData, hasValues, dimension, metric, username, dateLabel, t, i18n.language]);
 
   const saveCurrent = () => {
     const name = configName.trim();
@@ -293,7 +313,7 @@ export const CustomBuilderPanel = memo(function CustomBuilderPanel({
             {t("analytics:panelError.retry")}
           </Button>
         </div>
-      ) : chartData.length === 0 ? (
+      ) : !hasValues ? (
         <p className="rounded-lg border border-border-subtle bg-bg-surface/60 px-4 py-6 text-center text-xs text-text-muted">
           {t("analytics:builder.noData")}
         </p>

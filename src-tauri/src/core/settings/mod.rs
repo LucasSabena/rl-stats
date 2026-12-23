@@ -1360,9 +1360,35 @@ pub struct DetectedAccount {
     pub source: String,
 }
 
+/// What Steam adds to an account number to get its 64-bit id.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+const STEAM_ID_BASE: u64 = 76_561_197_960_265_728;
+
+/// Account number of the user signed in to Steam, while Steam is open.
+#[cfg(target_os = "windows")]
+fn active_steam_user() -> Option<u32> {
+    use winreg::enums::HKEY_CURRENT_USER;
+    use winreg::RegKey;
+    RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey("Software\\Valve\\Steam\\ActiveProcess")
+        .ok()?
+        .get_value::<u32, _>("ActiveUser")
+        .ok()
+        .filter(|id| *id != 0)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn active_steam_user() -> Option<u32> {
+    None
+}
+
+/// Rocket League id of the account signed in to Steam, while Steam is open.
+pub fn signed_in_steam_id() -> Option<String> {
+    active_steam_user().map(|account| format!("Steam|{}|0", STEAM_ID_BASE + u64::from(account)))
+}
+
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 fn parse_steam_loginusers(text: &str, active_account_id: Option<u32>) -> Vec<DetectedAccount> {
-    const STEAM_ID_BASE: u64 = 76_561_197_960_265_728;
     let mut accounts = Vec::new();
     let mut current_id: Option<u64> = None;
     let mut display_name = String::new();
@@ -1385,7 +1411,9 @@ fn parse_steam_loginusers(text: &str, active_account_id: Option<u32>) -> Vec<Det
                     display_name.clone()
                 },
                 account_name: account_name.clone(),
-                active: active_account_id == Some(account_id) || *most_recent,
+                // The file is only a guess for when Steam is closed: it can
+                // still name the previous account right after switching.
+                active: active_account_id.map_or(*most_recent, |active| active == account_id),
                 source: "steam-loginusers".into(),
             });
         }
@@ -1440,15 +1468,10 @@ pub fn detect_local_accounts() -> Vec<DetectedAccount> {
             return Vec::new();
         };
         let steam_path = steam.get_value::<String, _>("SteamPath").ok();
-        let active_user = RegKey::predef(HKEY_CURRENT_USER)
-            .open_subkey("Software\\Valve\\Steam\\ActiveProcess")
-            .ok()
-            .and_then(|key| key.get_value::<u32, _>("ActiveUser").ok())
-            .filter(|id| *id != 0);
         if let Some(path) = steam_path {
             if let Ok(text) = fs::read_to_string(PathBuf::from(path).join("config/loginusers.vdf"))
             {
-                return parse_steam_loginusers(&text, active_user);
+                return parse_steam_loginusers(&text, active_steam_user());
             }
         }
     }
@@ -1593,6 +1616,20 @@ mod tests {
         assert_eq!(accounts.len(), 1);
         assert_eq!(accounts[0].display_name, "Si Locura");
         assert!(accounts[0].active);
+    }
+
+    #[test]
+    fn only_the_signed_in_steam_account_is_active() {
+        let input = "\"users\"\n{\n\"76561198313604674\"\n{\n\"PersonaName\" \"Before\"\n\"MostRecent\" \"1\"\n}\n\"76561198313604675\"\n{\n\"PersonaName\" \"Now\"\n\"MostRecent\" \"0\"\n}\n}";
+        let active = |signed_in| {
+            parse_steam_loginusers(input, signed_in)
+                .into_iter()
+                .filter(|account| account.active)
+                .map(|account| account.display_name)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(active(Some(353_338_947)), ["Now"]);
+        assert_eq!(active(None), ["Before"]);
     }
 
     #[test]

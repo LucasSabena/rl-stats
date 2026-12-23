@@ -1,6 +1,6 @@
 [package]
 name = "rl-stats"
-version = "4.3.0"
+version = "4.4.0"
 description = "Local-first desktop companion for Rocket League Stats API"
 authors = ["Lucas Sabena"]
 edition = "2021"
@@ -42,6 +42,8 @@ form_urlencoded = "1"
 tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
 futures-util = "0.3"
 base64 = "0.22"
+# Reads saved Rocket League replays (`.replay`) when importing old matches.
+boxcars = "0.13"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 winreg = "0.55"

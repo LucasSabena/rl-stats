@@ -59,6 +59,11 @@ export const GoalDetail = memo(function GoalDetail({ goals }: GoalDetailProps) {
                     <span className="truncate">{goal.assisterName}</span>
                   </p>
                 )}
+                {goal.deflectedBy && (
+                  <p className="mt-0.5 truncate text-[11px] text-text-tertiary">
+                    {t("matchDetail:goals.deflectedBy", { name: goal.deflectedBy })}
+                  </p>
+                )}
               </div>
               <span className="tabular shrink-0 text-[11px] text-text-tertiary">
                 {formatDuration(goal.time)}

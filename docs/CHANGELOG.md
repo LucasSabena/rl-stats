@@ -1,5 +1,40 @@
 # Changelog
 
+## [4.4.0] - 2026-12-22
+
+### Added
+- Match detail: the car of every player and, for the local team, speed,
+  distance, time in the air, boost used and collected, and time at 0 and at 100.
+- Field map with every touch (bigger is stronger) and where each goal went in.
+- "Performance by car" in Analytics, plus the car dimension and four driving
+  metrics in the custom builder.
+- Deflections on goals and crossbar hits in the timeline.
+- Migration 33: `match_players.car`, `telemetry_json` and `hits_json`, included
+  in the cloud sync and in JSON backups.
+- Import of past matches from saved `.replay` files and from ballchasing.com
+  (with the player's own key), joined with the matches already recorded, and
+  removable as a whole.
+- "Seasons" tab in Profile: ranks and totals of past seasons, read from a
+  rlstats.net page the player saves.
+- Migration 34: `imported_matches`, `season_history` and `rating_history`.
+
+### Changed
+- Speeds are shown in km/h again: it is the unit the Stats API sends, and 4.3.0
+  relabelled it by mistake. The speed achievement asked for an impossible 2,100
+  and now asks for 75 km/h.
+- Rivals show "—" instead of 0 for boost and speed, which the game never sends.
+- `match_players.speed` is the top speed of the match and `boost` its average;
+  they used to be the last reading.
+
+### Fixed
+- Watching a saved replay was recorded as a match.
+- Matches the game calls off counted as losses; stored ones are repaired on
+  startup.
+- A goal could be stored twice because of its replay; stored copies are removed
+  on startup.
+- The podium of a match without a server GUID could be stored as another match.
+- Goal speed and the player behind a crossbar hit were lost.
+
 ## [4.3.0] - 2026-12-22
 
 ### Added

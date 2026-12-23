@@ -19,25 +19,51 @@ export interface Player {
   saves: number;
   demos: number;
   touches: number;
-  boostAmount: number;
-  speed: number;
+  /** Null when the game does not show this car, which is every rival. */
+  boostAmount: number | null;
+  /** km/h; null like `boostAmount`. */
+  speed: number | null;
+  /** Body asset (`body_octane`); `carName` turns it into a name. */
+  car?: string | null;
   mmr?: number | null;
   kickoffGoals?: number;
 }
 
+/** What a car did while the ball was in play. */
+export interface PlayerTelemetry {
+  /** Seconds measured; the other `seconds` are part of it. */
+  seconds: number;
+  /** km/h. */
+  avgSpeed: number;
+  /** Metres. */
+  distance: number;
+  supersonicSeconds: number;
+  airSeconds: number;
+  boostUsed: number;
+  boostCollected: number;
+  emptySeconds: number;
+  fullSeconds: number;
+}
+
+/**
+ * A hit on the ball: `[x, y, z, km/h before, km/h after, clock]`, in game
+ * units. The clock is null in overtime.
+ */
+export type BallHit = [number, number, number, number, number, number | null];
+
 export interface PlayerStats extends Player {
   mvp?: boolean;
-  avgBoost?: number;
-  maxSpeed?: number;
-  avgSpeed?: number;
-  timeInAir?: number;
   mmr?: number | null;
   head_to_head?: HeadToHeadRecord | null;
+  /** Null for rivals and for matches recorded by older versions. */
+  telemetry?: PlayerTelemetry | null;
+  hits?: BallHit[];
 }
 
 export interface GameState {
   timeRemaining: number;
   isOvertime: boolean;
+  /** A saved replay is being watched; nothing of it is recorded. */
   isReplay: boolean;
   arena: string | null;
   ballSpeed: number;
@@ -86,6 +112,7 @@ export type RlEventType =
   | "UpdateState"
   | "BallHit"
   | "GoalScored"
+  | "CrossbarHit"
   | "StatfeedEvent"
   | "MatchCreated"
   | "MatchEnded"
@@ -147,7 +174,12 @@ export interface Goal {
   assisterId?: string;
   assisterName?: string;
   time: number;
+  /** km/h; 0 when unknown. */
   ballSpeed: number;
+  /** Where the ball went in, `[x, y, z]` in game units. */
+  location?: number[] | null;
+  /** Who touched the ball last, when it was not the scorer. */
+  deflectedBy?: string | null;
 }
 
 export interface MatchFilters {
@@ -715,6 +747,7 @@ export type BreakdownDimension =
   | "weekday"
   | "playlist"
   | "arena"
+  | "car"
   | "match_type"
   | "mood"
   | "game_number"
@@ -723,6 +756,11 @@ export type BreakdownDimension =
 
 export interface BreakdownBucket extends CurvePoint {
   key: string;
+  /** Driving averages; null when none of these matches measured them. */
+  avgSpeed?: number | null;
+  boostPerMinute?: number | null;
+  emptyPct?: number | null;
+  airPct?: number | null;
 }
 
 export interface BreakdownData {

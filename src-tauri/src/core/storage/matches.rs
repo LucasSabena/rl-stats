@@ -185,7 +185,7 @@ pub fn get_match_detail(pool: &DbPool, match_id: i64) -> AppResult<(Match, Vec<P
     ).map_err(|e| AppError::StorageError(e.to_string()))?;
 
     let mut stmt = conn.prepare(
-        "SELECT p.id, p.primary_id, p.name, mp.team_num, mp.score, mp.goals, mp.shots, mp.assists, mp.saves, mp.touches, mp.car_touches, mp.demos, mp.speed, mp.boost, mp.mmr, mp.head_to_head_json, mp.kickoff_goals
+        "SELECT p.id, p.primary_id, p.name, mp.team_num, mp.score, mp.goals, mp.shots, mp.assists, mp.saves, mp.touches, mp.car_touches, mp.demos, mp.speed, mp.boost, mp.mmr, mp.head_to_head_json, mp.kickoff_goals, mp.car, mp.telemetry_json, mp.hits_json
          FROM match_players mp
          JOIN players p ON mp.player_id = p.id
          WHERE mp.match_id = ?1"
@@ -194,6 +194,8 @@ pub fn get_match_detail(pool: &DbPool, match_id: i64) -> AppResult<(Match, Vec<P
     let player_iter = stmt.query_map(params![match_id], |row| {
         let h2h_json: Option<String> = row.get(15)?;
         let h2h = h2h_json.and_then(|s| serde_json::from_str::<HeadToHeadRecord>(&s).ok());
+        let telemetry: Option<String> = row.get(18)?;
+        let hits: Option<String> = row.get(19)?;
         Ok(Player {
             id: row.get(0)?,
             primary_id: row.get(1)?,
@@ -213,6 +215,11 @@ pub fn get_match_detail(pool: &DbPool, match_id: i64) -> AppResult<(Match, Vec<P
                 mmr: row.get(14)?,
                 kickoff_goals: row.get(16)?,
                 head_to_head: h2h,
+                car: row.get(17)?,
+                telemetry: telemetry.and_then(|json| serde_json::from_str(&json).ok()),
+                hits: hits
+                    .and_then(|json| serde_json::from_str(&json).ok())
+                    .unwrap_or_default(),
             },
         })
     })?;

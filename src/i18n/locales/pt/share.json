@@ -117,7 +117,8 @@
     "chemistryTitle": "Com quem jogo melhor?",
     "chemistryLabel": "de vitórias com minha melhor dupla",
     "moodTitle": "Como joga o meu humor?",
-    "winRateIn": "de vitórias · {{label}}"
+    "winRateIn": "de vitórias · {{label}}",
+    "carTitle": "Com qual carro jogo melhor?"
   },
   "config": {
     "camera": "Câmera",

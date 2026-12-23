@@ -411,7 +411,7 @@
     // Ball
     var ball = stage.querySelector('[data-id="ball"]');
     if (ball) {
-      ball.querySelector('.ball-value').textContent = Math.round((d.ballSpeed || 0) * 3.6);
+      ball.querySelector('.ball-value').textContent = Math.round(d.ballSpeed || 0);
       ball.classList.toggle('blue-touch', d.lastTouchTeam === 0);
       ball.classList.toggle('orange-touch', d.lastTouchTeam === 1);
     }

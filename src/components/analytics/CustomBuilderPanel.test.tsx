@@ -78,6 +78,19 @@ describe("CustomBuilderPanel", () => {
     expect(stored[0].name).toBe("Noches");
   });
 
+  it("has nothing to draw for driving nobody measured", () => {
+    localStorage.setItem(
+      "rl-stats:custom-analysis",
+      JSON.stringify([{ name: "Aire", dimension: "car", metric: "airPct", kind: "bars" }]),
+    );
+    const [octane] = breakdown.buckets ?? [];
+    hooksState.data = { ...breakdown, buckets: [{ ...octane, label: "body_octane", airPct: null }] };
+    render(<CustomBuilderPanel {...props} />);
+    expect(screen.queryByText("analytics:builder.noData")).toBeNull();
+    fireEvent.click(screen.getByText("Aire"));
+    expect(screen.getByText("analytics:builder.noData")).toBeDefined();
+  });
+
   it("shows the empty state without buckets", () => {
     hooksState.data = { available: false };
     render(<CustomBuilderPanel {...props} />);

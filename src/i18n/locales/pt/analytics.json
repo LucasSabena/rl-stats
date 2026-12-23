@@ -288,6 +288,17 @@
     "title": "O humor joga junto",
     "subtitle": "{{rated}} de {{total}} partidas avaliadas"
   },
+  "cars": {
+    "title": "Desempenho por carro",
+    "car": "Carro",
+    "played": "Partidas",
+    "winRate": "Win rate",
+    "goals": "Gols",
+    "avgSpeed": "Velocidade",
+    "boostPerMinute": "Boost/min",
+    "emptyPct": "Sem boost",
+    "airPct": "No ar"
+  },
   "builder": {
     "title": "Análise personalizada",
     "dimension": "Dimensão",
@@ -302,7 +313,8 @@
       "mood": "Humor",
       "game_number": "Nº na sessão",
       "minute_bucket": "Minuto da sessão",
-      "prev_result": "Resultado anterior"
+      "prev_result": "Resultado anterior",
+      "car": "Carro"
     },
     "metrics": {
       "winRate": "Win Rate %",
@@ -312,7 +324,11 @@
       "avgShots": "Chutes méd.",
       "avgAssists": "Assist. méd.",
       "avgDemos": "Demos méd.",
-      "avgScore": "Pontos méd."
+      "avgScore": "Pontos méd.",
+      "avgSpeed": "Velocidade méd. (km/h)",
+      "boostPerMinute": "Boost por minuto",
+      "emptyPct": "Tempo sem boost %",
+      "airPct": "Tempo no ar %"
     },
     "kinds": {
       "bars": "Barras",

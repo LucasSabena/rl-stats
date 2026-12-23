@@ -99,7 +99,7 @@ mod fixture_tests {
                 RlEvent::MatchEnded { .. } => "MatchEnded",
                 RlEvent::MatchDestroyed => "MatchDestroyed",
                 RlEvent::UpdateState { .. } => "UpdateState",
-                RlEvent::BallHit => "BallHit",
+                RlEvent::BallHit { .. } => "BallHit",
                 RlEvent::GoalScored { .. } => "GoalScored",
                 RlEvent::StatfeedEvent { .. } => "StatfeedEvent",
                 RlEvent::ClockUpdatedSeconds { .. } => "ClockUpdatedSeconds",
@@ -348,6 +348,7 @@ mod session_tests {
         });
         session.handle_event(RlEvent::MatchEnded {
             winner_team_num: None,
+            no_contest: false,
         });
 
         let result = session.persist_finished_match(&pool).unwrap();
@@ -387,6 +388,7 @@ mod session_tests {
         });
         session.handle_event(RlEvent::MatchEnded {
             winner_team_num: None,
+            no_contest: false,
         });
 
         let result = session.persist_finished_match(&pool).unwrap();
@@ -623,7 +625,7 @@ mod storage_crud_tests {
                     boost: 50,
                     mmr: None,
                     kickoff_goals: 0,
-                    head_to_head: None,
+                    ..Default::default()
                 },
                 head_to_head_json: None,
             },
@@ -938,7 +940,7 @@ mod storage_crud_tests {
                     boost: 0,
                     mmr: None,
                     kickoff_goals: 0,
-                    head_to_head: None,
+                    ..Default::default()
                 },
                 head_to_head_json: None,
             },
@@ -1338,6 +1340,7 @@ mod end_to_end_training_tests {
         session.handle_event(update(Some("match-1"), roster));
         session.handle_event(RlEvent::MatchEnded {
             winner_team_num: Some(0),
+            no_contest: false,
         });
         let first = session.persist_finished_match(&pool).unwrap();
         assert!(!first.is_training);
@@ -1362,6 +1365,7 @@ mod end_to_end_training_tests {
         session.handle_event(update(Some("match-2"), roster2));
         session.handle_event(RlEvent::MatchEnded {
             winner_team_num: Some(1),
+            no_contest: false,
         });
         let second = session.persist_finished_match(&pool).unwrap();
         assert!(!second.is_training);
@@ -1399,7 +1403,7 @@ mod end_to_end_training_tests {
         assert_eq!(sessions[0].losses, 1);
 
         // Training analytics sees the stint; match summary does not.
-        let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
+        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
         let training_stats = storage::get_training_stats(&pool, &today, &today).unwrap();
         assert_eq!(training_stats["totalSessions"], 1);
 
@@ -1415,6 +1419,38 @@ mod end_to_end_training_tests {
         assert_eq!(summary.total_matches, 2);
         assert_eq!(summary.wins, 1);
         assert_eq!(summary.losses, 1);
+
+        let _ = fs::remove_file(&path);
+    }
+
+    /// A profile without an account learns the one it plays with, unless
+    /// that account is already another profile's.
+    #[test]
+    fn a_profile_does_not_learn_an_account_that_is_taken() {
+        let (pool, path) = temp_db_pool();
+        let mut settings = get_settings(&pool).unwrap();
+        settings.player_name = "Me".into();
+        set_settings(&pool, &settings).unwrap();
+
+        let mut session = SessionManager::new(7);
+        let mut play = |guid: &str, taken: bool| {
+            session.handle_event(RlEvent::MatchCreated);
+            let mut roster = HashMap::new();
+            roster.insert("Steam|me".into(), live("Steam|me", "Me", 0));
+            roster.insert("Steam|rival".into(), live("Steam|rival", "Rival", 1));
+            session.handle_event(update(Some(guid), roster));
+            if taken {
+                session.mark_account_taken();
+            }
+            session.handle_event(RlEvent::MatchEnded {
+                winner_team_num: Some(0),
+                no_contest: false,
+            });
+            session.persist_finished_match(&pool).unwrap();
+            get_settings(&pool).unwrap().local_primary_id
+        };
+        assert_eq!(play("match-taken", true), None);
+        assert_eq!(play("match-own", false).as_deref(), Some("Steam|me"));
 
         let _ = fs::remove_file(&path);
     }
@@ -1448,6 +1484,7 @@ mod end_to_end_training_tests {
         session.handle_event(update(Some("match-steam"), roster));
         session.handle_event(RlEvent::MatchEnded {
             winner_team_num: Some(0),
+            no_contest: false,
         });
         session.persist_finished_match(&pool).unwrap();
 
@@ -1460,6 +1497,7 @@ mod end_to_end_training_tests {
         session.handle_event(update(Some("match-epic"), roster2));
         session.handle_event(RlEvent::MatchEnded {
             winner_team_num: Some(1),
+            no_contest: false,
         });
         let persisted = session.persist_finished_match(&pool).unwrap();
         assert_eq!(persisted.detected_primary_id.as_deref(), Some("Epic|me"));
@@ -1470,7 +1508,7 @@ mod end_to_end_training_tests {
         assert_eq!(after.local_primary_id.as_deref(), Some("Steam|me"));
 
         // Analytics built over the linked identity set see both matches.
-        let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
+        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
         let summary = storage::get_analytics_summary_for_identity(
             &pool,
             &after.local_identity_ids(),
@@ -1505,6 +1543,7 @@ mod end_to_end_training_tests {
 
         session.handle_event(RlEvent::MatchEnded {
             winner_team_num: None,
+            no_contest: false,
         });
         let result = session.persist_finished_match(&pool).unwrap();
 

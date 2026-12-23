@@ -104,7 +104,8 @@
     "RoundStarted": "Round iniciado",
     "detail": {
       "goalWithAssist": "{{scorer}} (assistência: {{assister}})"
-    }
+    },
+    "CrossbarHit": "Travessão"
   },
   "overtime": "PRORROGAÇÃO",
   "connectionStatus": {
@@ -114,7 +115,8 @@
     "gameNotRunning": "Jogo fechado"
   },
   "scoreboard": {
-    "live": "Ao vivo"
+    "live": "Ao vivo",
+    "replay": "Replay"
   },
   "share": {
     "win": "Vitória",

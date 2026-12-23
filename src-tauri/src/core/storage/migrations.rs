@@ -518,6 +518,51 @@ pub static MIGRATIONS: &[Migration] = &[
             seen_at TEXT NOT NULL
         );",
     },
+    Migration {
+        version: 33,
+        name: "add_car_and_telemetry_to_match_players",
+        // NULL is "not known", for rivals and for every older match. The hits
+        // stay apart from the totals because they are by far the heaviest.
+        sql: "ALTER TABLE match_players ADD COLUMN car TEXT;
+             ALTER TABLE match_players ADD COLUMN telemetry_json TEXT;
+             ALTER TABLE match_players ADD COLUMN hits_json TEXT;",
+    },
+    Migration {
+        version: 34,
+        name: "create_history_import_tables",
+        // `imported_matches` remembers every recording already read, also the
+        // ones that gave no match and the ones whose match was deleted after:
+        // `match_id` is NULL and the next import skips them.
+        sql: "CREATE TABLE IF NOT EXISTS imported_matches (
+            source TEXT NOT NULL,
+            source_id TEXT NOT NULL,
+            recording_id TEXT,
+            match_id INTEGER REFERENCES matches(id) ON DELETE SET NULL,
+            created INTEGER NOT NULL DEFAULT 0,
+            time_approximate INTEGER NOT NULL DEFAULT 0,
+            imported_at TEXT NOT NULL,
+            PRIMARY KEY (source, source_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_imported_matches_match_id
+            ON imported_matches(match_id);
+        CREATE INDEX IF NOT EXISTS idx_imported_matches_recording_id
+            ON imported_matches(recording_id);
+
+        CREATE TABLE IF NOT EXISTS season_history (
+            account TEXT NOT NULL,
+            season INTEGER NOT NULL,
+            data_json TEXT NOT NULL,
+            PRIMARY KEY (account, season)
+        );
+
+        CREATE TABLE IF NOT EXISTS rating_history (
+            account TEXT NOT NULL,
+            playlist TEXT NOT NULL,
+            rated_at TEXT NOT NULL,
+            mmr INTEGER NOT NULL,
+            PRIMARY KEY (account, playlist, rated_at)
+        );",
+    },
 ];
 
 /// Run all pending migrations against the given connection.

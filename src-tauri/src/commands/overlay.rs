@@ -53,7 +53,7 @@ pub struct OverlaySceneConfig {
     pub alert_position: String,
     /// Maximum simultaneous alerts.
     pub alert_max: Option<u32>,
-    /// Append per-player speed (uu/s) to supported overlays.
+    /// Append per-player speed (km/h) to supported overlays.
     #[serde(default)]
     pub show_speed: bool,
 }

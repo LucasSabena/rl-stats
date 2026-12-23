@@ -31,4 +31,6 @@ it("saves the language on screen, and only when it is another one", async () => 
   await waitFor(() => expect(language).toBe("en"));
   await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
   expect(saves()).toHaveLength(1);
+  // The English texts load on their own; ending before them fails the run.
+  await waitFor(() => expect(i18n.hasResourceBundle("en", "recap")).toBe(true));
 });

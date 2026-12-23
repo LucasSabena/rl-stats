@@ -67,14 +67,38 @@
     }
   },
   "accountMismatch": {
-    "title": "Cuenta no coincide",
-    "detected": "Se detectó a <bold>{{name}}</bold> jugando",
-    "currentProfile": "Tu perfil activo es <bold>{{profile}}</bold>",
-    "switchTo": "Cambiar a {{profile}}",
-    "associate": "Asociar {{name}} con este perfil",
-    "linkSameAccount": "Es mi misma cuenta (vincular {{name}})",
-    "dismiss": "Ignorar",
-    "switchAndRestart": "Cambiar a {{name}} y reiniciar"
+    "title": "Estás con otra cuenta",
+    "seen": {
+      "steam": "En Steam está abierta la cuenta <bold>{{account}}</bold>, pero acá tenés abierto el perfil <bold>{{profile}}</bold>. Elegí qué hacer antes de jugar.",
+      "match": "Estás jugando con la cuenta <bold>{{account}}</bold>, pero acá tenés abierto el perfil <bold>{{profile}}</bold>."
+    },
+    "switch": {
+      "title": "Pasar al perfil {{target}}",
+      "effect": "La app se reinicia y abre ese perfil. Lo que juegues desde ahí se guarda en su historial. {{profile}} queda como está."
+    },
+    "create": {
+      "title": "Crear un perfil para {{account}}",
+      "effect": "Para una cuenta aparte. Arranca con el historial vacío y no se mezcla con nada. La app se reinicia y {{profile}} queda como está."
+    },
+    "link": {
+      "title": "Unir {{account}} a {{profile}}",
+      "effect": "Solo si las dos cuentas son tuyas y querés una única estadística. Sus partidas se suman como si fueran de una sola. No se puede deshacer."
+    },
+    "stay": {
+      "title": "Seguir en {{profile}}",
+      "effect": "No cambia nada ahora. Si jugás con {{account}}, esas partidas quedan guardadas en {{profile}}. No se vuelve a preguntar hasta que abras la app de nuevo."
+    },
+    "confirm": {
+      "title": "¿Unir {{account}} a {{profile}}?",
+      "counts": "Las partidas que juegues con {{account}} se guardan en {{profile}} y cuentan como tuyas: victorias, rachas, récords y resumen del año.",
+      "recount": "Las estadísticas de {{profile}} se recalculan ahora contando también a {{account}}.",
+      "forever": "Después no se pueden separar. Volvé atrás si {{account}} es de otra persona.",
+      "type": "Escribí {{word}} para confirmar",
+      "word": "UNIR",
+      "back": "Volver",
+      "action": "Unir cuentas"
+    },
+    "failed": "No se pudo hacer: {{reason}}"
   },
   "career": {
     "streakWins": "{{count}} victorias seguidas",

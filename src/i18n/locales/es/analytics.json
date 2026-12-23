@@ -288,6 +288,17 @@
     "title": "El ánimo juega",
     "subtitle": "{{rated}} de {{total}} partidos calificados"
   },
+  "cars": {
+    "title": "Rendimiento por auto",
+    "car": "Auto",
+    "played": "Partidas",
+    "winRate": "Win rate",
+    "goals": "Goles",
+    "avgSpeed": "Velocidad",
+    "boostPerMinute": "Boost/min",
+    "emptyPct": "Sin boost",
+    "airPct": "En el aire"
+  },
   "builder": {
     "title": "Análisis personalizado",
     "dimension": "Dimensión",
@@ -302,7 +313,8 @@
       "mood": "Ánimo",
       "game_number": "N° en sesión",
       "minute_bucket": "Minuto de sesión",
-      "prev_result": "Resultado previo"
+      "prev_result": "Resultado previo",
+      "car": "Auto"
     },
     "metrics": {
       "winRate": "Win Rate %",
@@ -312,7 +324,11 @@
       "avgShots": "Tiros prom.",
       "avgAssists": "Asist. prom.",
       "avgDemos": "Demos prom.",
-      "avgScore": "Puntaje prom."
+      "avgScore": "Puntaje prom.",
+      "avgSpeed": "Velocidad prom. (km/h)",
+      "boostPerMinute": "Boost por minuto",
+      "emptyPct": "Tiempo sin boost %",
+      "airPct": "Tiempo en el aire %"
     },
     "kinds": {
       "bars": "Barras",

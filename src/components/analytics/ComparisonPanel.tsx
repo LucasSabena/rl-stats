@@ -61,7 +61,7 @@ function buildMetrics(
     { label: labels.avgScore, a: a.avgScore, b: b.avgScore, higherIsBetter: true, decimals: 1 },
     { label: labels.kickoff, a: a.totalKickoffGoals, b: b.totalKickoffGoals, higherIsBetter: true },
     { label: labels.kickoffConceded, a: a.totalKickoffConceded, b: b.totalKickoffConceded, higherIsBetter: false },
-    { label: labels.peakSpeed, a: a.peakSpeed, b: b.peakSpeed, higherIsBetter: true, decimals: 0 },
+    { label: labels.peakSpeed, a: a.peakSpeed, b: b.peakSpeed, higherIsBetter: true, decimals: 0, suffix: " km/h" },
   ];
 }
 

@@ -2,6 +2,7 @@ import { memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Info } from "lucide-react";
 import { cn, formatBoost, formatSpeed } from "@/lib/utils";
+import { carName } from "@/lib/carNames";
 import { deriveRank } from "@/lib/rank";
 import type { HeadToHeadRecord, LiveMmrPlayer, Player } from "@/lib/types";
 import { useFriends } from "@/hooks/useFriends";
@@ -101,6 +102,7 @@ export const PlayerCard = memo(function PlayerCard({
                   {rank && <span className="text-text-tertiary"> · {rank.label}</span>}
                 </span>
               )}
+              {player.car && <span>{carName(player.car)}</span>}
               {headToHead && (
                 <span className="tabular">
                   {headToHead.wins_together}-{headToHead.losses_together} ·{" "}
@@ -146,30 +148,32 @@ export const PlayerCard = memo(function PlayerCard({
           <Stat label={t("live:stats.saves")} value={player.saves} />
           <Stat label={t("live:stats.touches")} value={player.touches} />
           <Stat label={t("live:stats.demos")} value={player.demos} />
-          <Stat label={t("live:stats.speed")} value={player.speed} displayValue={formatSpeed(player.speed)} />
-          <Stat label={t("live:stats.boost")} value={player.boostAmount} displayValue={formatBoost(player.boostAmount)} />
+          <Stat label={t("live:stats.speed")} value={formatSpeed(player.speed)} />
+          <Stat label={t("live:stats.boost")} value={formatBoost(player.boostAmount)} />
         </dl>
 
-        <div
-          className="mt-2.5 h-0.5 w-full overflow-hidden rounded-full bg-bg-secondary"
-          role="progressbar"
-          aria-valuenow={Math.round(player.boostAmount)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={t("live:boostAriaLabel", { name: player.name })}
-        >
+        {player.boostAmount !== null && (
           <div
-            className={cn(
-              "h-full rounded-full transition-[width] duration-500 ease-out",
-              player.boostAmount > 60
-                ? "bg-boost-full"
-                : player.boostAmount > 30
-                  ? "bg-boost-mid"
-                  : "bg-boost-low",
-            )}
-            style={{ width: `${Math.max(0, Math.min(100, player.boostAmount))}%` }}
-          />
-        </div>
+            className="mt-2.5 h-0.5 w-full overflow-hidden rounded-full bg-bg-secondary"
+            role="progressbar"
+            aria-valuenow={Math.round(player.boostAmount)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={t("live:boostAriaLabel", { name: player.name })}
+          >
+            <div
+              className={cn(
+                "h-full rounded-full transition-[width] duration-500 ease-out",
+                player.boostAmount > 60
+                  ? "bg-boost-full"
+                  : player.boostAmount > 30
+                    ? "bg-boost-mid"
+                    : "bg-boost-low",
+              )}
+              style={{ width: `${Math.max(0, Math.min(100, player.boostAmount))}%` }}
+            />
+          </div>
+        )}
       </div>
 
       {details && (
@@ -198,20 +202,12 @@ export const PlayerCard = memo(function PlayerCard({
   );
 });
 
-function Stat({
-  label,
-  value,
-  displayValue,
-}: {
-  label: string;
-  value: number;
-  displayValue?: string;
-}) {
+function Stat({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="px-0.5">
       <dt className="micro-label">{label}</dt>
       <dd className="numeral mt-0.5 text-[12px] leading-none text-text-primary">
-        {displayValue ?? value}
+        {value}
       </dd>
     </div>
   );

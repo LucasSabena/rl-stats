@@ -45,7 +45,7 @@ describe("evaluateAchievements", () => {
         totalMatches: 100,
         totalGoals: 150,
         bestStreak: 10,
-        peakSpeed: 2200,
+        peakSpeed: 80,
         playtimeSeconds: 100 * 3600,
         hatTricks: 25,
       })

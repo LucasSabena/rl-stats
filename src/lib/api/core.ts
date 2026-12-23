@@ -12,6 +12,8 @@ import {
   type AnalyticsPeriod,
   type DailyRollup,
   type DateRange,
+  type PlayerTelemetry,
+  type BallHit,
 } from "../types";
 
 export class ApiError extends Error {
@@ -53,8 +55,9 @@ export interface RawLivePlayer {
   saves: number;
   touches: number;
   demos: number;
-  speed: number;
-  boost: number;
+  speed: number | null;
+  boost: number | null;
+  car?: string | null;
 }
 
 export interface RawLiveMatchState {
@@ -68,6 +71,7 @@ export interface RawLiveMatchState {
   players: RawLivePlayer[];
   ball_speed: number;
   training_elapsed_seconds?: number | null;
+  is_replay?: boolean;
 }
 
 export interface RawMatchSummary {
@@ -105,6 +109,9 @@ export interface RawPlayerStats {
   mmr?: number | null;
   kickoff_goals?: number;
   head_to_head?: PlayerStats["head_to_head"];
+  car?: string | null;
+  telemetry?: PlayerTelemetry | null;
+  hits?: BallHit[];
 }
 
 export interface RawMatchPlayer {
@@ -131,6 +138,8 @@ export interface RawGoal {
   assisterName?: string;
   time: number;
   ballSpeed: number;
+  location?: number[] | null;
+  deflectedBy?: string | null;
 }
 
 export interface RawDailyRollup {
@@ -199,6 +208,7 @@ export function mapPlayer(player: RawLivePlayer): Player {
     touches: player.touches,
     boostAmount: player.boost,
     speed: player.speed,
+    car: player.car ?? null,
   };
 }
 
@@ -218,7 +228,7 @@ export function mapLiveState(state: RawLiveMatchState | null): LiveMatchState | 
     gameState: {
       timeRemaining: state.time_remaining,
       isOvertime: state.is_overtime,
-      isReplay: false,
+      isReplay: state.is_replay ?? false,
       arena: state.arena,
       ballSpeed: state.ball_speed,
       ballPosition: null,
@@ -255,6 +265,7 @@ export function mapMatchSummary(match: RawMatchSummary): MatchSummary {
 }
 
 export function mapPlayerStats(player: RawMatchPlayer): PlayerStats {
+  const telemetry = player.stats.telemetry ?? null;
   return {
     id: player.primary_id,
     name: player.name,
@@ -266,8 +277,13 @@ export function mapPlayerStats(player: RawMatchPlayer): PlayerStats {
     saves: player.stats.saves,
     demos: player.stats.demos,
     touches: player.stats.touches,
-    boostAmount: player.stats.boost,
-    speed: player.stats.speed,
+    // Without telemetry these are a leftover of older versions: the last
+    // reading of the match, or 0 for a rival.
+    boostAmount: telemetry && player.stats.boost,
+    speed: telemetry && player.stats.speed,
+    car: player.stats.car ?? null,
+    telemetry,
+    hits: player.stats.hits ?? [],
     // The backend has always persisted and sent this; it was simply never
     // mapped, so per-match MMR was dropped on the floor by the frontend.
     mmr: player.stats.mmr ?? null,
@@ -295,6 +311,8 @@ export function mapGoal(goal: RawGoal): Goal {
     assisterName: goal.assisterName,
     time: goal.time,
     ballSpeed: goal.ballSpeed,
+    location: goal.location ?? null,
+    deflectedBy: goal.deflectedBy ?? null,
   };
 }
 

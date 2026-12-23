@@ -42,10 +42,12 @@ pnpm tauri build          # Production bundle; output in src-tauri/target/releas
 - `src-tauri/src/lib.rs` — Tauri app builder, state initialization, event processing loop
 - `src-tauri/src/core/` — **All domain logic lives here**; command handlers in `src-tauri/src/commands/` must only delegate
 - `src-tauri/src/event_loop.rs` — `process_events()` (live loop), `persist_finished_session`, overlay broadcast and series auto-advance; `src-tauri/src/tracker_refresh.rs` — Tracker/RLStats refresh loop
-- `src-tauri/src/core/storage/` — `mod.rs` keeps the pool, shared types and time helpers; queries live in themed files (`writes`, `matches`, `backup`, `maintenance`, `rollups`, `identity`, `stats`, `transfer`, `sessions`, `mmr`, `friends`, `players`, `analytics`, `presets`, `records`, `recap`) re-exported with `pub use`, so `storage::xyz` paths are unchanged
+- `src-tauri/src/core/storage/` — `mod.rs` keeps the pool, shared types and time helpers; queries live in themed files (`writes`, `matches`, `backup`, `maintenance`, `rollups`, `identity`, `stats`, `transfer`, `sessions`, `mmr`, `friends`, `players`, `analytics`, `presets`, `records`, `recap`, `history_import`) re-exported with `pub use`, so `storage::xyz` paths are unchanged
 - `src-tauri/src/core/mod.rs` — Module registry: `autostart`, `ingestor`, `metrics`, `mmr`, `models`, `obs_text`, `overlay`, `parser`, `process_watcher`, `profiles`, `rlstats_api`, `session`, `settings`, `storage`, `tracker_api`
 
 - `src/lib/settingsSchema.ts` + `src/stores/settingsDraftStore.ts` + `src/lib/settingsSave.ts` — Settings page: sections/rows/ranges, unsaved edits, and saving. `setSettings()` takes a **partial** object and Rust merges it: never send the whole settings back
+- `src-tauri/src/core/history_import/` — matches from before the app: `replay.rs` (`.replay` files, with boxcars), `ballchasing.rs` (site client), `job.rs` (background import, one at a time, `history-import-progress` event). `storage/history_import.rs` saves them or joins them with the match already there; `imported_matches.created` tells which ones the import added
+- `src/lib/rlstatsPage.ts` — reads a rlstats.net profile page the player saves by hand (the site blocks programs) for the Seasons tab
 - `src/recap/` — yearly recap player ("Resumen", route `/recap`): `story.ts` (which slides and their data), `timing.ts` (choreography shared by 3D and text), `slides/` (React text), `stage/` (three.js, one act per slide), `audio.ts`. `RecapGate` opens it by itself once a year. Keep `three` inside this lazy chunk
 - `src/lib/share/` — share images drawn on canvas (`model.ts` data, `cards/` one layout per kind)
 - `scripts/recap/` — generators of the recap's assets in `src/assets/recap/`: Blender models/cover and the music

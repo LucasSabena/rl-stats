@@ -213,6 +213,97 @@ pub fn cancel_stale_unfinished_matches(pool: &DbPool) -> AppResult<usize> {
     Ok(updated)
 }
 
+/// Takes back the wins and losses of matches the game called off.
+///
+/// They ended with winner `-1`, a team nobody plays for, so versions up to 4.3
+/// counted them as a loss.
+pub fn cancel_no_contest_matches(pool: &DbPool) -> AppResult<usize> {
+    let conn = get_conn(pool)?;
+    let match_ids: Vec<i64> = {
+        let mut stmt = conn.prepare("SELECT id FROM matches WHERE winner NOT IN (0, 1)")?;
+        let rows = stmt.query_map([], |row| row.get(0))?;
+        rows.collect::<Result<_, _>>()?
+    };
+    for match_id in &match_ids {
+        conn.execute(
+            "UPDATE matches SET winner = NULL, status = 'cancelled' WHERE id = ?1",
+            params![match_id],
+        )?;
+        enqueue_match_upsert_conn(&conn, *match_id)?;
+    }
+    if !match_ids.is_empty() {
+        info!(updated = match_ids.len(), "Cancelled no-contest matches");
+    }
+    Ok(match_ids.len())
+}
+
+/// Removes goals stored twice.
+///
+/// The game sends `GoalScored` again while the replay of the goal plays, and
+/// versions up to 4.3 took it for another goal. The clock stops with a goal,
+/// so the copy has the scorer (or none) and the clock of the goal before it.
+/// Matches whose goals already add up to the score are never touched.
+pub fn remove_replayed_goals(pool: &DbPool) -> AppResult<usize> {
+    let conn = get_conn(pool)?;
+    let goals: Vec<(i64, i64, serde_json::Value)> = {
+        let mut stmt = conn.prepare(
+            "SELECT id, match_id, event_data FROM match_events
+             WHERE event_type = 'GoalScored'
+               AND match_id IN (
+                   SELECT m.id FROM matches m
+                   JOIN match_events e ON e.match_id = m.id
+                   WHERE e.event_type = 'GoalScored'
+                   GROUP BY m.id
+                   HAVING COUNT(*) > m.score_blue + m.score_orange
+               )
+             ORDER BY match_id, occurred_at, id",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get::<_, String>(2)?))
+        })?;
+        rows.map(|row| {
+            let (id, match_id, data) = row?;
+            Ok((
+                id,
+                match_id,
+                serde_json::from_str(&data).unwrap_or_default(),
+            ))
+        })
+        .collect::<AppResult<_>>()?
+    };
+
+    let mut removed = 0usize;
+    let mut previous: Option<(i64, i64, &serde_json::Value)> = None;
+    for (id, match_id, goal) in &goals {
+        let Some(clock) = goal["gameTimeRemaining"].as_i64() else {
+            continue;
+        };
+        let scorer = &goal["scorer"];
+        let repeated = previous.is_some_and(|(before_match, before_clock, before)| {
+            before_match == *match_id
+                && before_clock == clock
+                && (scorer["name"].as_str().unwrap_or_default().is_empty()
+                    || (scorer["name"] == before["name"] && scorer["teamNum"] == before["teamNum"]))
+        });
+        if !repeated {
+            previous = Some((*match_id, clock, scorer));
+            continue;
+        }
+        conn.execute("DELETE FROM match_events WHERE id = ?1", params![id])?;
+        // Not uploaded yet: without its row it would arrive empty.
+        conn.execute(
+            "DELETE FROM sync_outbox
+             WHERE entity_type = 'match_event' AND entity_key = ?1 AND synced_at IS NULL",
+            params![id.to_string()],
+        )?;
+        removed += 1;
+    }
+    if removed > 0 {
+        info!(removed, "Removed goals repeated by their replay");
+    }
+    Ok(removed)
+}
+
 pub fn identity_candidate_names(settings: &crate::core::settings::AppSettings) -> Vec<String> {
     let mut names = Vec::new();
     if !settings.player_name.trim().is_empty() {

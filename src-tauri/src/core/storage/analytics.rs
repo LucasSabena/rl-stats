@@ -44,7 +44,8 @@ pub fn get_analytics_summary_for_identity(
     let id_placeholders = vec!["?"; identity_ids.len()].join(", ");
     let mut sql = format!(
         "SELECT m.id, p.primary_id, m.winner, mp.team_num, m.score_blue, m.score_orange, m.duration_seconds,
-                mp.goals, mp.shots, mp.saves, mp.assists, mp.demos, mp.score, mp.speed, mp.boost,
+                mp.goals, mp.shots, mp.saves, mp.assists, mp.demos, mp.score, mp.speed,
+                CASE WHEN mp.telemetry_json IS NOT NULL THEN mp.boost END,
                 mp.kickoff_goals,
                 (SELECT COALESCE(SUM(mp2.kickoff_goals), 0)
                  FROM match_players mp2
@@ -95,7 +96,7 @@ pub fn get_analytics_summary_for_identity(
                 row.get::<_, i32>(11)?,
                 row.get::<_, i32>(12)?,
                 row.get::<_, f64>(13)?,
-                row.get::<_, i32>(14)?,
+                row.get::<_, Option<i32>>(14)?,
                 row.get::<_, i32>(15)?,
                 row.get::<_, i32>(16)?,
             ),
@@ -114,7 +115,7 @@ pub fn get_analytics_summary_for_identity(
         i32,
         i32,
         f64,
-        i32,
+        Option<i32>,
         i32,
         i32,
     );
@@ -125,6 +126,7 @@ pub fn get_analytics_summary_for_identity(
     let rows = dedup_local_rows(raw, identity_ids);
 
     let mut summary = IndividualAnalyticsSummary::default();
+    let mut measured_matches = 0i32;
 
     for (
         winner,
@@ -165,7 +167,10 @@ pub fn get_analytics_summary_for_identity(
         summary.total_kickoff_conceded += opponent_kickoff_goals;
         summary.avg_score += score as f64;
         summary.avg_duration += duration as f64;
-        summary.avg_boost += boost as f64;
+        if let Some(boost) = boost {
+            summary.avg_boost += boost as f64;
+            measured_matches += 1;
+        }
         if speed > summary.peak_speed {
             summary.peak_speed = speed;
         }
@@ -174,7 +179,9 @@ pub fn get_analytics_summary_for_identity(
     if summary.total_matches > 0 {
         summary.avg_score /= summary.total_matches as f64;
         summary.avg_duration /= summary.total_matches as f64;
-        summary.avg_boost /= summary.total_matches as f64;
+    }
+    if measured_matches > 0 {
+        summary.avg_boost /= measured_matches as f64;
     }
 
     Ok(summary)

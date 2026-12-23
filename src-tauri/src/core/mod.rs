@@ -2,6 +2,7 @@ pub mod app_sync;
 pub mod autostart;
 pub mod broadcast;
 pub mod cloud;
+pub mod history_import;
 pub mod ingestor;
 pub mod metrics;
 pub mod mmr;

@@ -49,3 +49,56 @@ test("the recap opens by itself once and can be played again", async ({ page }) 
   await page.getByRole("button", { name: /Volver a ver|Ver el resumen/ }).first().click();
   await expect(story).toBeVisible();
 });
+
+/** The profile open is "Principal", and Steam has another account open. */
+const otherSteamAccount = {
+  get_settings_cmd: {
+    player_name: "Principal",
+    local_primary_id: "Steam|1|0",
+    language: "es",
+    warn_on_profile_mismatch: true,
+  },
+  detect_local_accounts_cmd: [
+    { primary_id: "Steam|2|0", platform: "steam", display_name: "Si Locura", active: true },
+  ],
+};
+
+test("the account notice can be answered with a recap waiting", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(recap.year + 1, 0, 3, 12));
+  await installTauriMock(page, {
+    ...otherSteamAccount,
+    get_year_recaps: [{ recap, seen: false }],
+    find_matching_profile_cmd: { id: "locura", name: "Si Locura", local_primary_id: "Steam|2|0" },
+  });
+  await page.goto("/");
+
+  const notice = page.getByRole("dialog", { name: "Estás con otra cuenta" });
+  await expect(notice.getByRole("button", { name: "Pasar al perfil Si Locura" })).toBeVisible();
+  // The account already has a profile: joining it to this one is not offered.
+  await expect(notice.getByRole("button", { name: /^Unir/ })).toHaveCount(0);
+
+  await notice.getByRole("button", { name: "Seguir en Principal" }).click();
+  await expect(notice).toBeHidden();
+  await expect(page.getByRole("dialog", { name: String(recap.year) })).toBeVisible();
+});
+
+test("joining two accounts asks for the word", async ({ page }) => {
+  await installTauriMock(page, otherSteamAccount);
+  await page.goto("/");
+
+  await page.getByRole("button", { name: "Unir Si Locura a Principal" }).click();
+  const confirm = page.getByRole("dialog", { name: "¿Unir Si Locura a Principal?" });
+  const join = confirm.getByRole("button", { name: "Unir cuentas" });
+  await expect(join).toBeDisabled();
+  await page.keyboard.type("uni");
+  await page.keyboard.press("Enter");
+  await expect(join).toBeDisabled();
+  expect(await page.evaluate(() => window.__calls.link_player_identity_cmd)).toBeUndefined();
+
+  await page.keyboard.type("r");
+  await join.click();
+  await expect(confirm).toBeHidden();
+  expect(await page.evaluate(() => window.__calls.link_player_identity_cmd)).toEqual([
+    { primaryId: "Steam|2|0", playerName: "Si Locura" },
+  ]);
+});

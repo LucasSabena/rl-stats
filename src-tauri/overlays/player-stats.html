@@ -277,7 +277,8 @@
     row.appendChild(statCell(p.saves, 'highlight'));
     row.appendChild(statCell(p.shots, 'highlight'));
     if (SHOW_SPEED) {
-      row.appendChild(statCell(Math.round(p.speed || 0), 'speed'));
+      // The game does not say how fast rivals go.
+      row.appendChild(statCell(p.speed == null ? '--' : Math.round(p.speed), 'speed'));
     }
     return row;
   }

@@ -358,10 +358,15 @@ impl OverlayServer {
         }));
     }
 
-    pub fn broadcast_goal(&self, scorer_name: &str, team_num: i32) {
+    /// `goal_speed` in km/h.
+    pub fn broadcast_goal(&self, scorer_name: &str, team_num: i32, goal_speed: Option<f64>) {
         self.hub.publish(serde_json::json!({
             "type": "goal",
-            "data": { "scorerName": scorer_name, "teamNum": team_num }
+            "data": {
+                "scorerName": scorer_name,
+                "teamNum": team_num,
+                "goalSpeed": goal_speed,
+            }
         }));
     }
 
@@ -1530,7 +1535,7 @@ mod tests {
     fn broadcast_goal_reaches_subscribers_with_payload() {
         let server = OverlayServer::new(0);
         let mut rx = server.hub().subscribe();
-        server.broadcast_goal("Alice", 1);
+        server.broadcast_goal("Alice", 1, Some(92.4));
 
         let message = rx
             .try_recv()
@@ -1539,6 +1544,7 @@ mod tests {
         assert_eq!(value["type"], "goal");
         assert_eq!(value["data"]["scorerName"], "Alice");
         assert_eq!(value["data"]["teamNum"], 1);
+        assert_eq!(value["data"]["goalSpeed"], 92.4);
         assert_eq!(value["v"], 2);
     }
 

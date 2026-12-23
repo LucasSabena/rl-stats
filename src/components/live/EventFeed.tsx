@@ -2,13 +2,14 @@ import { memo } from "react";
 import { useLiveStore } from "@/stores/liveStore";
 import { cn, formatDateTime } from "@/lib/utils";
 import type { RlEvent, RlEventType } from "@/lib/types";
-import { Goal, Swords, CircleDot, Timer, Pause, Play, RotateCcw, FastForward, Clock } from "lucide-react";
+import { Goal, Swords, CircleDot, Timer, Pause, Play, RotateCcw, FastForward, Clock, PanelTop } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 const eventIcons: Record<RlEventType, typeof Goal> = {
   UpdateState: CircleDot,
   BallHit: CircleDot,
   GoalScored: Goal,
+  CrossbarHit: PanelTop,
   StatfeedEvent: Swords,
   MatchCreated: CircleDot,
   MatchEnded: CircleDot,
@@ -27,6 +28,7 @@ const eventTranslationKeys: Record<RlEventType, string> = {
   UpdateState: "live:events.UpdateState",
   BallHit: "live:events.BallHit",
   GoalScored: "live:events.GoalScored",
+  CrossbarHit: "live:events.CrossbarHit",
   StatfeedEvent: "live:events.StatfeedEvent",
   MatchCreated: "live:events.MatchCreated",
   MatchEnded: "live:events.MatchEnded",
@@ -45,6 +47,7 @@ const eventColors: Record<RlEventType, string> = {
   UpdateState: "text-text-tertiary",
   BallHit: "text-text-tertiary",
   GoalScored: "text-accent-secondary",
+  CrossbarHit: "text-accent-warning",
   StatfeedEvent: "text-accent-purple",
   MatchCreated: "text-accent-info",
   MatchEnded: "text-accent-warning",
@@ -123,6 +126,8 @@ function eventDetail(event: RlEvent, t: (key: string) => string): string | null 
       }
       return target;
     }
+    case "CrossbarHit":
+      return typeof data.playerName === "string" ? data.playerName || null : null;
     case "ClockUpdatedSeconds":
       return typeof data.time === "number" ? formatClock(data.time) : null;
     case "MatchEnded": {

@@ -141,7 +141,7 @@
       "alertDuration": "Duration (ms)",
       "alertPosition": "Position",
       "alertMax": "Max at once",
-      "showSpeed": "Show speed (uu/s) on supported overlays"
+      "showSpeed": "Show speed (km/h) on supported overlays"
     },
     "alerts": {
       "Goal": "Goals",

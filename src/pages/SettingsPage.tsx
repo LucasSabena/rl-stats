@@ -21,6 +21,7 @@ import { DataManagement } from "@/components/settings/DataManagement";
 import { DiagnosticsPanel } from "@/components/settings/DiagnosticsPanel";
 import { fieldClass, SettingsGroup, ToggleSetting } from "@/components/settings/form";
 import { OverlayStreaming } from "@/components/settings/OverlayStreaming";
+import { PastMatches } from "@/components/settings/PastMatches";
 import { ProfileManagement } from "@/components/settings/ProfileManagement";
 import { SaveBar } from "@/components/settings/SaveBar";
 import { AppSection } from "@/components/settings/sections/AppSection";
@@ -293,6 +294,7 @@ function Section({ section }: { section: SettingsSection }) {
     case "data":
       return (
         <div className="space-y-7">
+          <PastMatches />
           <DataManagement />
           <DiagnosticsPanel />
         </div>

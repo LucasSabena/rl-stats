@@ -667,6 +667,15 @@
       "tour": {
         "label": "Tour pelo app",
         "hint": "Passa pelas telas e pela detecção do jogo."
+      },
+      "pastReplays": {
+        "label": "Replays salvos no jogo"
+      },
+      "pastBallchasing": {
+        "label": "Conta do ballchasing.com"
+      },
+      "pastSeasons": {
+        "label": "Ranks de temporadas antigas"
       }
     }
   }

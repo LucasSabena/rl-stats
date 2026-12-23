@@ -141,7 +141,7 @@
       "alertDuration": "Duração (ms)",
       "alertPosition": "Posição",
       "alertMax": "Máximo simultâneo",
-      "showSpeed": "Mostrar velocidade (uu/s) em overlays compatíveis"
+      "showSpeed": "Mostrar velocidade (km/h) em overlays compatíveis"
     },
     "alerts": {
       "Goal": "Gols",

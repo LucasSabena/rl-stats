@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { PlayerLink } from "@/components/ui/PlayerLink";
 import { RankInsignia } from "@/components/ui/RankInsignia";
+import { carName } from "@/lib/carNames";
 import { deriveRank } from "@/lib/rank";
 import { Crown, Medal, Rocket } from "lucide-react";
 import type { PlayerStats } from "@/lib/types";
@@ -124,6 +125,7 @@ export const TeamRoster = memo(function TeamRoster({
                       </span>
                     </span>
                   )}
+                  {player.car && <span>{carName(player.car)}</span>}
                   {player.kickoffGoals ? (
                     <span className="inline-flex items-center gap-0.5 text-accent-success">
                       <Rocket size={10} aria-hidden="true" />

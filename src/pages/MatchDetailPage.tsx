@@ -13,9 +13,12 @@ import { moodLabelKey } from "@/lib/moods";
 import { MoodFace } from "@/components/mood/MoodFace";
 import { MatchHeader } from "@/components/match-detail/MatchHeader";
 import { MatchInfoPanel } from "@/components/match-detail/MatchInfoPanel";
+import { MatchOriginNote } from "@/components/match-detail/MatchOriginNote";
 import { TeamRoster } from "@/components/match-detail/TeamRoster";
 import { ScoreTimeline } from "@/components/match-detail/ScoreTimeline";
 import { PlayerStatsTable } from "@/components/match-detail/PlayerStatsTable";
+import { DrivingTable } from "@/components/match-detail/DrivingTable";
+import { FieldMap } from "@/components/match-detail/FieldMap";
 import { GoalDetail } from "@/components/match-detail/GoalDetail";
 import { ShareModal } from "@/components/share/ShareModal";
 import { PageContainer } from "@/components/layout/PageContainer";
@@ -164,6 +167,7 @@ export function MatchDetailPage() {
     );
   }
 
+  const { ids: localIds } = shareIdentity(settings, "");
   const hasGoals = data.goals.length > 0;
   const goalsExist = data.events.some((e) => e.type === "GoalScored");
 
@@ -468,6 +472,16 @@ export function MatchDetailPage() {
         <PlayerStatsTable players={data.players} />
       </div>
 
+      <DrivingTable players={data.players} />
+
+      <FieldMap
+        key={data.id}
+        players={data.players}
+        goals={data.goals}
+        arena={data.arena}
+        localPlayerId={data.players.find((player) => localIds.has(player.id))?.id}
+      />
+
       {/* Then the story of the match: goals, then the timeline. */}
       {hasGoals && <GoalDetail goals={data.goals} />}
 
@@ -481,6 +495,7 @@ export function MatchDetailPage() {
 
       {/* Match metadata last — reference detail, not headline. */}
       <MatchInfoPanel match={data} />
+      <MatchOriginNote matchId={data.id} />
 
     </PageContainer>
   );

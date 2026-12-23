@@ -117,7 +117,8 @@
     "chemistryTitle": "Who do I play best with?",
     "chemistryLabel": "win rate with my best duo",
     "moodTitle": "How does my mood play?",
-    "winRateIn": "win rate · {{label}}"
+    "winRateIn": "win rate · {{label}}",
+    "carTitle": "Which car do I play best with?"
   },
   "config": {
     "camera": "Camera",

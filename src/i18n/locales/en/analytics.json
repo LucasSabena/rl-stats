@@ -288,6 +288,17 @@
     "title": "Mood plays too",
     "subtitle": "{{rated}} of {{total}} matches rated"
   },
+  "cars": {
+    "title": "Performance by car",
+    "car": "Car",
+    "played": "Matches",
+    "winRate": "Win rate",
+    "goals": "Goals",
+    "avgSpeed": "Speed",
+    "boostPerMinute": "Boost/min",
+    "emptyPct": "No boost",
+    "airPct": "In the air"
+  },
   "builder": {
     "title": "Custom analysis",
     "dimension": "Dimension",
@@ -302,7 +313,8 @@
       "mood": "Mood",
       "game_number": "Game in session",
       "minute_bucket": "Session minute",
-      "prev_result": "Previous result"
+      "prev_result": "Previous result",
+      "car": "Car"
     },
     "metrics": {
       "winRate": "Win Rate %",
@@ -312,7 +324,11 @@
       "avgShots": "Avg shots",
       "avgAssists": "Avg assists",
       "avgDemos": "Avg demos",
-      "avgScore": "Avg score"
+      "avgScore": "Avg score",
+      "avgSpeed": "Avg speed (km/h)",
+      "boostPerMinute": "Boost per minute",
+      "emptyPct": "Time without boost %",
+      "airPct": "Time in the air %"
     },
     "kinds": {
       "bars": "Bars",

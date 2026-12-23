@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PlaylistCard } from "@/components/tracker/PlaylistCard";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -8,6 +9,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
 import { ShareModal } from "@/components/share/ShareModal";
 import { CareerOverview } from "@/components/profile/CareerOverview";
+import { SeasonsTab } from "@/components/profile/SeasonsTab";
 import { UserPresetList } from "@/components/profile/UserPresetList";
 import { UserPresetEditor } from "@/components/profile/UserPresetEditor";
 import { useTrackerProfile } from "@/hooks/useTrackerProfile";
@@ -25,10 +27,11 @@ import { configCard } from "@/lib/share/build";
 import type { ShareCard } from "@/lib/share/model";
 import type { UserPreset, UserPresetInput } from "@/lib/types";
 
-type TabValue = "profile" | "configs";
+const TABS = ["profile", "seasons", "configs"] as const;
+type TabValue = (typeof TABS)[number];
 
 export function ProfilePage() {
-  const { t, i18n } = useTranslation(["profiles", "presets", "common", "share"]);
+  const { t, i18n } = useTranslation(["profiles", "presets", "common", "share", "pastMatches"]);
   // Cached tracker data only; nothing re-fetches it now that the API key
   // can no longer be obtained.
   const { data: profile } = useTrackerProfile();
@@ -52,7 +55,8 @@ export function ProfilePage() {
   const importPreset = useImportPreset();
   const addToast = useUIStore((state) => state.addToast);
 
-  const [activeTab, setActiveTab] = useState<TabValue>("profile");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab: TabValue = TABS.find((tab) => tab === searchParams.get("tab")) ?? "profile";
   const [editingPreset, setEditingPreset] = useState<UserPreset | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [presetToDelete, setPresetToDelete] = useState<UserPreset | null>(null);
@@ -158,10 +162,11 @@ export function ProfilePage() {
 
   return (
     <PageContainer>
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TabValue)}>
+      <Tabs value={activeTab} onValueChange={(tab) => setSearchParams({ tab }, { replace: true })}>
         <div className="mb-6 flex items-center justify-end">
           <TabsList>
             <TabsTrigger value="profile">{t("profiles:profilePage.title")}</TabsTrigger>
+            <TabsTrigger value="seasons">{t("pastMatches:seasons.title")}</TabsTrigger>
             <TabsTrigger value="configs">{t("presets:title")}</TabsTrigger>
           </TabsList>
         </div>
@@ -215,6 +220,10 @@ export function ProfilePage() {
               </div>
             </section>
           )}
+        </TabsContent>
+
+        <TabsContent value="seasons">
+          <SeasonsTab />
         </TabsContent>
 
         <TabsContent value="configs">

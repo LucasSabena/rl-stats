@@ -118,7 +118,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     id: "speed_2100",
     category: "special",
     icon: Gauge,
-    target: 2100,
+    target: 75,
     value: (r) => Math.round(r.peakSpeed),
   },
   {

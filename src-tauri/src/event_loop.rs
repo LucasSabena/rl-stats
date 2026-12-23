@@ -146,7 +146,8 @@ pub(crate) async fn persist_finished_session(
                 }
             }
 
-            if !is_training {
+            let is_cancelled = summary.status == crate::core::models::MATCH_STATUS_CANCELLED;
+            if !is_training && !is_cancelled {
                 tally.add_match(&summary, session_started_at);
                 if tally.started_at.is_none() {
                     // The summary carries duration, not start time; the first
@@ -184,7 +185,6 @@ pub(crate) async fn persist_finished_session(
             // Post-match mood question: a card over the game, answered there
             // or ignored. Unrated matches also wait in the desktop app (see
             // `MoodInbox`), so an ignored or missed card never loses one.
-            let is_cancelled = summary.status == crate::core::models::MATCH_STATUS_CANCELLED;
             let prompt_settings = get_settings(db_pool).unwrap_or_default();
             // A cancelled lobby never produced a match — asking for a mood is
             // noise, so the prompt only fires for real finishes.
@@ -197,6 +197,7 @@ pub(crate) async fn persist_finished_session(
                 }
             });
             let result = match (summary.winner, summary.local_team_num) {
+                _ if is_cancelled => None,
                 (Some(winner), Some(team)) if winner == team => Some("win"),
                 (Some(_), Some(_)) => Some("loss"),
                 (None, Some(_)) => Some("draw"),
@@ -274,6 +275,9 @@ pub(crate) async fn persist_finished_session(
                                 &pid,
                                 &pname,
                             );
+                            // Written through its own connection: without this
+                            // the next save would put the old values back.
+                            db_pool.invalidate_settings_cache();
                         }
                     }
                 }
@@ -428,16 +432,26 @@ pub(crate) async fn process_events(
             _ => {}
         }
 
+        // Read before the session handles the event: closing a replay resets it.
+        let already_happened = match &event {
+            RlEvent::GoalScored { .. } | RlEvent::BallHit { .. } | RlEvent::CrossbarHit { .. } => {
+                session.is_replaying()
+            }
+            RlEvent::StatfeedEvent { .. } | RlEvent::MatchEnded { .. } => session.is_saved_replay(),
+            _ => false,
+        };
         session.handle_event(event.clone());
 
-        {
+        // A replay repeats the events of the match: announcing them would show
+        // the goal twice, and its ending would advance the active series.
+        if !already_happened {
             let last_touch_team = session.live_state().last_touch_team;
             let overlay = app_handle.state::<AppState>().overlay_server.clone();
             broadcast_to_overlay(&overlay, &event, last_touch_team, &app_handle);
-        }
 
-        if let Some(live_event) = map_live_event(&event) {
-            let _ = app_handle.emit("live-event", live_event);
+            if let Some(live_event) = map_live_event(&event) {
+                let _ = app_handle.emit("live-event", live_event);
+            }
         }
 
         // Only emit live-update for UpdateState events to avoid flickering
@@ -472,18 +486,35 @@ pub(crate) async fn process_events(
                 };
             }
 
-            // Account mismatch detection
-            if !mismatch_state.alerted && last_identity_check.elapsed() >= StdDuration::from_secs(2)
+            // Account mismatch detection. Who plays in a replay says nothing
+            // about who is signed in.
+            if !mismatch_state.alerted
+                && !session.is_saved_replay()
+                && last_identity_check.elapsed() >= StdDuration::from_secs(2)
             {
                 last_identity_check = Instant::now();
                 let settings = get_settings(&db_pool).unwrap_or_default();
-                let local_identity =
-                    resolve_local_player_identity(session.players().values(), &settings);
+                let local_identity = resolve_local_player_identity(
+                    session.players().values(),
+                    &settings,
+                    signed_in_steam_id().as_deref(),
+                );
 
                 if let Some((detected_pid, _detected_team)) = &local_identity {
+                    let app_dir = app_handle.path().app_data_dir().unwrap_or_default();
                     // A detected platform id that belongs to the linked
                     // identity set is the same local player, not a mismatch.
-                    let is_mismatch = !settings.is_local_id(detected_pid);
+                    let is_other_account = !settings.is_local_id(detected_pid);
+                    let owner = is_other_account
+                        .then(|| find_profile_by_primary_id(&app_dir, detected_pid))
+                        .and_then(|found| found.ok().flatten());
+                    if owner.is_some() {
+                        session.mark_account_taken();
+                    }
+                    // A profile without an account is about to learn this one:
+                    // nothing to ask unless it is somebody else's.
+                    let is_mismatch = is_other_account
+                        && (owner.is_some() || !settings.local_identity_ids().is_empty());
 
                     if is_mismatch && settings.warn_on_profile_mismatch {
                         let detected_player_name = session
@@ -493,7 +524,6 @@ pub(crate) async fn process_events(
                             .map(|(_, player)| player.name.clone())
                             .unwrap_or_default();
 
-                        let app_dir = app_handle.path().app_data_dir().unwrap_or_default();
                         let active_profile = get_active_profile(&app_dir).ok();
                         let mut payload = serde_json::json!({
                             "detected_primary_id": detected_pid,
@@ -504,9 +534,7 @@ pub(crate) async fn process_events(
                             "matched_profile_is_exact_primary_id": false,
                         });
 
-                        if let Ok(Some(profile)) =
-                            find_profile_by_primary_id(&app_dir, detected_pid)
-                        {
+                        if let Some(profile) = owner {
                             payload["matched_profile_id"] = serde_json::json!(profile.id);
                             payload["matched_profile_name"] = serde_json::json!(profile.name);
                             payload["matched_profile_is_exact_primary_id"] =
@@ -514,8 +542,12 @@ pub(crate) async fn process_events(
                         } else if let Ok(Some(profile)) =
                             find_matching_profile(&app_dir, detected_pid, &detected_player_name)
                         {
-                            payload["matched_profile_id"] = serde_json::json!(profile.id);
-                            payload["matched_profile_name"] = serde_json::json!(profile.name);
+                            // The same name is not a reason to offer the
+                            // profile that is already open.
+                            if active_profile.as_ref().map(|p| &p.id) != Some(&profile.id) {
+                                payload["matched_profile_id"] = serde_json::json!(profile.id);
+                                payload["matched_profile_name"] = serde_json::json!(profile.name);
+                            }
                         }
 
                         let _ = app_handle.emit("account-mismatch", payload);
@@ -549,6 +581,7 @@ pub(crate) fn map_live_event(event: &RlEvent) -> Option<serde_json::Value> {
                 "scorerTeam": data.scorer.team_num,
                 "assisterName": data.assister.as_ref().map(|assister| assister.name.clone()),
                 "goalTime": data.goal_time,
+                "goalSpeed": data.ball_speed,
             }),
         ),
         RlEvent::StatfeedEvent { data } => (
@@ -563,11 +596,13 @@ pub(crate) fn map_live_event(event: &RlEvent) -> Option<serde_json::Value> {
                     .map(|target| target.name.clone()),
             }),
         ),
-        RlEvent::MatchEnded { winner_team_num } => (
+        RlEvent::MatchEnded {
+            winner_team_num, ..
+        } => (
             "MatchEnded",
             serde_json::json!({ "winnerTeamNum": winner_team_num }),
         ),
-        RlEvent::BallHit => ("BallHit", serde_json::json!({})),
+        RlEvent::BallHit { .. } => ("BallHit", serde_json::json!({})),
         RlEvent::CrossbarHit { data } => (
             "CrossbarHit",
             serde_json::json!({
@@ -745,7 +780,10 @@ pub(crate) fn broadcast_to_overlay(
     // series is linked to a tournament bracket match, reports the result there
     // too. It only depends on the database, so it must run even when the
     // overlay server is off.
-    if let RlEvent::MatchEnded { winner_team_num } = event {
+    if let RlEvent::MatchEnded {
+        winner_team_num, ..
+    } = event
+    {
         let app_handle = app_handle.clone();
         let winner = *winner_team_num;
         tauri::async_runtime::spawn(async move {
@@ -757,7 +795,7 @@ pub(crate) fn broadcast_to_overlay(
         if let Some(ref server) = *guard {
             match event {
                 RlEvent::GoalScored { data } => {
-                    server.broadcast_goal(&data.scorer.name, data.scorer.team_num);
+                    server.broadcast_goal(&data.scorer.name, data.scorer.team_num, data.ball_speed);
                 }
                 RlEvent::StatfeedEvent { data } => {
                     server.broadcast_statfeed(
@@ -768,7 +806,7 @@ pub(crate) fn broadcast_to_overlay(
                         data.secondary_target.as_ref().map(|t| t.team_num),
                     );
                 }
-                RlEvent::BallHit => {
+                RlEvent::BallHit { .. } => {
                     server.broadcast_ball_hit(last_touch_team.unwrap_or(-1));
                 }
                 RlEvent::CrossbarHit { data } => {
@@ -780,7 +818,9 @@ pub(crate) fn broadcast_to_overlay(
                 RlEvent::MatchCreated | RlEvent::MatchInitialized => {
                     server.broadcast_match_started();
                 }
-                RlEvent::MatchEnded { winner_team_num } => {
+                RlEvent::MatchEnded {
+                    winner_team_num, ..
+                } => {
                     server.broadcast_match_ended(*winner_team_num);
                 }
                 RlEvent::CountdownBegin => {

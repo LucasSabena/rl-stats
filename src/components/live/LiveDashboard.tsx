@@ -231,6 +231,7 @@ export function LiveDashboard() {
           arena={currentMatch.gameState.arena ?? undefined}
           timeRemaining={currentMatch.gameState.timeRemaining}
           isOvertime={currentMatch.gameState.isOvertime}
+          isReplay={currentMatch.gameState.isReplay}
           matchTypeLabel={matchTypeLabel}
           matchSizeLabel={matchSizeLabel}
         />

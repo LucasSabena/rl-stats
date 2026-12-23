@@ -134,11 +134,19 @@ fn apply_match(
 
     let start_time =
         string_field(p, "start_time").unwrap_or_else(|| chrono::Utc::now().to_rfc3339());
+    let reported_winner = i64_field(p, "winner");
+    let no_contest = crate::core::models::is_no_contest(reported_winner);
+    let winner = reported_winner.filter(|_| !no_contest);
     // `status` travels in the payload from devices on the new schema; payloads
     // written by older versions re-derive it from the outcome fields.
-    let status = string_field(p, "status").unwrap_or_else(|| {
+    let reported_status = if no_contest {
+        Some(crate::core::models::MATCH_STATUS_CANCELLED.to_string())
+    } else {
+        string_field(p, "status")
+    };
+    let status = reported_status.unwrap_or_else(|| {
         crate::core::models::derive_match_status(
-            i64_field(p, "winner").map(|w| w as i32),
+            winner.map(|w| w as i32),
             i64_field(p, "score_blue").unwrap_or(0) as i32,
             i64_field(p, "score_orange").unwrap_or(0) as i32,
             i64_field(p, "duration_seconds").unwrap_or(0) as i32,
@@ -173,7 +181,7 @@ fn apply_match(
             string_field(p, "arena"),
             i64_field(p, "score_blue").unwrap_or(0),
             i64_field(p, "score_orange").unwrap_or(0),
-            i64_field(p, "winner"),
+            winner,
             bool_field(p, "is_online").unwrap_or(false) as i32,
             bool_field(p, "is_overtime").unwrap_or(false) as i32,
             i64_field(p, "duration_seconds").unwrap_or(0),
@@ -278,8 +286,9 @@ fn apply_match_player(
     conn.execute(
         "INSERT INTO match_players (
             match_id, player_id, team_num, score, goals, shots, assists, saves,
-            touches, car_touches, demos, speed, boost, mmr, head_to_head_json, kickoff_goals
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
+            touches, car_touches, demos, speed, boost, mmr, head_to_head_json, kickoff_goals,
+            car, telemetry_json, hits_json
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)
          ON CONFLICT(match_id, player_id) DO UPDATE SET
             team_num = excluded.team_num,
             score = excluded.score,
@@ -290,11 +299,16 @@ fn apply_match_player(
             touches = excluded.touches,
             car_touches = excluded.car_touches,
             demos = excluded.demos,
-            speed = excluded.speed,
-            boost = excluded.boost,
+            speed = CASE WHEN excluded.telemetry_json IS NULL AND match_players.telemetry_json IS NOT NULL
+                         THEN match_players.speed ELSE excluded.speed END,
+            boost = CASE WHEN excluded.telemetry_json IS NULL AND match_players.telemetry_json IS NOT NULL
+                         THEN match_players.boost ELSE excluded.boost END,
             mmr = COALESCE(excluded.mmr, match_players.mmr),
             head_to_head_json = COALESCE(excluded.head_to_head_json, match_players.head_to_head_json),
-            kickoff_goals = excluded.kickoff_goals",
+            kickoff_goals = excluded.kickoff_goals,
+            car = COALESCE(excluded.car, match_players.car),
+            telemetry_json = COALESCE(excluded.telemetry_json, match_players.telemetry_json),
+            hits_json = COALESCE(excluded.hits_json, match_players.hits_json)",
         params![
             match_id,
             player_id,
@@ -312,6 +326,9 @@ fn apply_match_player(
             i64_field(p, "mmr"),
             string_field(p, "head_to_head_json"),
             i64_field(p, "kickoff_goals").unwrap_or(0),
+            string_field(p, "car"),
+            string_field(p, "telemetry_json"),
+            string_field(p, "hits_json"),
         ],
     )
     .map_err(|e| AppError::StorageError(e.to_string()))?;

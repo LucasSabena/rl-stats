@@ -21,6 +21,7 @@ import { GlobalShortcuts } from "@/components/GlobalShortcuts";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PromptHost } from "@/components/prompt/PromptHost";
 import { RecapGate } from "@/recap/RecapGate";
+import { useAccountMismatchStore } from "@/stores/accountMismatchStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { CURRENT_ONBOARDING_VERSION } from "@/stores/settingsStore";
 import { useAutoUpdateCheck } from "@/hooks/useAutoUpdateCheck";
@@ -206,6 +207,7 @@ function AppContent() {
       s.onboardingVersion >= CURRENT_ONBOARDING_VERSION,
   );
   const completeOnboarding = useSettingsStore((s) => s.completeOnboarding);
+  const accountNotice = useAccountMismatchStore((s) => s.mismatch !== null);
   const [isOverlayWindow, setIsOverlayWindow] = useState(false);
   const [isPromptWindow, setIsPromptWindow] = useState(false);
   const [detecting, setDetecting] = useState(true);
@@ -321,10 +323,10 @@ function AppContent() {
           </Suspense>
         )}
 
-        <AccountMismatchDialog />
+        <AccountMismatchDialog canOpen={hasCompletedOnboarding} />
         <SessionSummaryModal />
         <CommandPaletteHost />
-        <RecapGate canOpen={hasCompletedOnboarding} />
+        <RecapGate canOpen={hasCompletedOnboarding && !accountNotice} />
       </>
     </BrowserRouter>
   );

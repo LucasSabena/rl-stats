@@ -67,6 +67,33 @@
     "selectPlayer": "Select {{name}}",
     "mvp": "MVP"
   },
+  "driving": {
+    "title": "Driving and boost",
+    "avgSpeed": "Avg speed",
+    "topSpeed": "Top speed",
+    "distance": "Distance",
+    "supersonic": "Supersonic",
+    "air": "In the air",
+    "avgBoost": "Avg boost",
+    "boostUsed": "Used",
+    "boostCollected": "Collected",
+    "empty": "At 0",
+    "full": "At 100",
+    "note": "The game only shows this for the cars on your team."
+  },
+  "fieldMap": {
+    "title": "Touches on the field",
+    "touchLegend": "Touch: bigger is stronger",
+    "goalLegend": "Goal",
+    "goalBy": "Goal by {{name}}",
+    "clock": "{{time}} left",
+    "overtime": "In overtime",
+    "height": "{{count}} m up",
+    "everyone": "Everyone",
+    "strongest": "Strongest",
+    "average": "Average",
+    "rivalHalf": "Rival half"
+  },
   "roster": {
     "playerCount": "{{count}} player",
     "playerCount_plural": "{{count}} players",
@@ -87,10 +114,12 @@
     "unknownScorer": "Unknown",
     "unknownPlayer": "Player",
     "goalsOnly": "Goals only",
-    "showAll": "Show all"
+    "showAll": "Show all",
+    "crossbar": "Crossbar"
   },
   "goals": {
-    "title": "Goals"
+    "title": "Goals",
+    "deflectedBy": "Deflected by {{name}}"
   },
   "page": {
     "notFoundTitle": "Match not found",

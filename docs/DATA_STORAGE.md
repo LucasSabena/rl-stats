@@ -57,8 +57,13 @@ Para cada jugador que participó en la partida, se guarda un registro en la tabl
 | **Toques** | Veces que tocó la pelota |
 | **Toques de coche** | Contactos con otros coches (choques, empujones) |
 | **Demoliciones** | Veces que demolió a un oponente |
-| **Velocidad máxima** | La mayor velocidad que alcanzó durante la partida (en unidades del juego) |
-| **Boost restante** | Cuánto boost le quedaba en la última actualización recibida |
+| **Auto** | Qué auto usó |
+| **Velocidad máxima** | La mayor velocidad que alcanzó durante la partida, en km/h (solo tu equipo) |
+| **Boost promedio** | Cuánto boost tuvo en promedio, de 0 a 100 (solo tu equipo) |
+| **Manejo** | Velocidad promedio, distancia, tiempo en velocidad supersónica y en el aire, boost usado y juntado, y tiempo en 0 y en 100 (solo tu equipo) |
+| **Cada toque a la pelota** | Dónde fue, a qué velocidad venía y a cuál salió la pelota, y cuánto quedaba en el reloj |
+
+> "Solo tu equipo": el juego no informa la velocidad ni el boost de los rivales, salvo cuando mirás la partida como espectador. Las partidas guardadas por versiones anteriores a este cambio no tienen auto, manejo ni toques.
 
 > El **ID de plataforma** es la pieza clave para el análisis: aunque juegues con o contra jugadores con nombres distintos cada día, la aplicación los reconoce como la misma persona gracias a este identificador único de Steam o Epic.
 
@@ -66,7 +71,7 @@ Para cada jugador que participó en la partida, se guarda un registro en la tabl
 
 ## Qué eventos se guardan durante la partida
 
-La aplicación registra dos tipos de eventos dentro de cada partida, en la tabla `match_events`:
+La aplicación registra estos eventos dentro de cada partida, en la tabla `match_events`:
 
 ### Goles
 
@@ -76,8 +81,14 @@ Cada vez que se marca un gol, se guarda:
 |------|-------------|
 | **Quién marcó** | Nombre e ID del jugador que anotó |
 | **Quién asistió** | Quién dio el pase de gol (si hubo asistencia) |
-| **Velocidad del gol** | Velocidad a la que entró la pelota |
+| **Velocidad del gol** | Velocidad a la que entró la pelota, en km/h |
+| **Lugar** | Por dónde entró |
+| **Último toque** | Quién la tocó por última vez, por si fue un desvío |
 | **Momento exacto** | Marca de tiempo de cuándo ocurrió |
+
+### Tiros al travesaño
+
+Quién fue el último en tocarla, a qué velocidad iba y dónde pegó.
 
 ### Eventos del feed de estadísticas (Statfeed)
 
@@ -125,9 +136,9 @@ Hay datos que la aplicación **no guarda** porque el API de Rocket League **no l
 | **MMR / rango / división** | El API oficial de Rocket League no expone estos datos |
 | **Puntos ganados o perdidos** | No forman parte de los datos que envía el API |
 | **Nombre de la lista de juego** | El API no indica si es 1v1, 2v2, 3v3, competitivo o casual. Solo se conoce la arena y la cantidad de jugadores |
-| **Posiciones de jugadores o pelota** | No se guardan datos del minimapa (coordenadas X, Y, Z). La aplicación no rastrea posiciones |
+| **Recorrido de los autos o de la pelota** | El API no informa dónde están los autos. De la pelota solo se guarda el lugar de cada toque y de cada gol |
 | **Mensajes del chat** | El chat no se intercepta ni se almacena |
-| **Archivos de repetición (.replay)** | Las repeticiones de Rocket League no se guardan ni se procesan |
+| **Archivos de repetición (.replay)** | Solo se leen si pedís traer partidas viejas. De cada uno se guarda la partida, no el archivo |
 
 ---
 
@@ -141,6 +152,9 @@ rl_stats.db
 ├── match_events      ← Goles y jugadas destacadas, con marca de tiempo
 ├── daily_rollups     ← Estadísticas acumuladas por día
 ├── sessions          ← Resúmenes completos de sesiones de juego
+├── imported_matches  ← Qué partidas viejas se trajeron, y de dónde
+├── season_history    ← Tus rangos por temporada, de la página de rlstats.net que guardaste
+├── rating_history    ← Las lecturas de MMR de esa misma página
 ├── state_snapshots   ← Instantáneas del estado de partidas en curso
 ├── app_settings      ← Configuración de la aplicación
 └── schema_migrations ← Control interno de versiones de la base de datos
@@ -153,4 +167,5 @@ rl_stats.db
 - **Los datos son tuyos.** El archivo `rl_stats.db` está en tu PC y puedes acceder a él, copiarlo o eliminarlo cuando quieras.
 - **Exportación de datos.** La aplicación incluye una opción para exportar tu historial a un formato que puedas usar en otras herramientas.
 - **Sin rastreo.** No se envía absolutamente nada a servidores externos. La aplicación no tiene analytics, no envía reportes de uso ni recolecta información de diagnóstico sin que tú lo actives manualmente.
+- **Partidas viejas.** Si ponés una clave de ballchasing.com, la app le manda a ese sitio el id de tus cuentas para buscar tus partidas. Es opcional.
 - **Actualizaciones seguras.** El auto-actualizador solo descarga nuevas versiones desde los lanzamientos oficiales en GitHub, verificando que estén firmadas digitalmente.

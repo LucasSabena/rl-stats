@@ -76,7 +76,7 @@ export const SETTINGS_ROWS: Record<SettingsSection, readonly string[]> = {
   mmr: ["mmrScraperEnabled", "manualMmr", "trackerApiKey", "rapidApiKey", "parsebotApiKey"],
   profiles: ["profiles", "warnOnProfileMismatch", "autoSwitchProfileOnExactMatch"],
   cloud: ["cloudSync", "autoSyncOnMatchEnd"],
-  data: ["storage", "backups", "retention", "diagnostics"],
+  data: ["pastReplays", "pastBallchasing", "pastSeasons", "storage", "backups", "retention", "diagnostics"],
   app: ["language", "theme", "autoStart", "updates", "tour"],
 };
 

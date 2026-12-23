@@ -508,8 +508,8 @@ pub fn find_profile_by_primary_id(app_dir: &Path, primary_id: &str) -> AppResult
     Ok(None)
 }
 
-/// Finds a profile whose `local_primary_id` (or a linked platform id) or
-/// `player_name` matches the given identity.
+/// Finds the profile that owns this account (its id or a linked one) or,
+/// when nobody does, one with the same player name.
 pub fn find_matching_profile(
     app_dir: &Path,
     primary_id: &str,
@@ -517,10 +517,14 @@ pub fn find_matching_profile(
 ) -> AppResult<Option<Profile>> {
     let all = get_all_profile_settings(app_dir)?;
 
+    if let Some((owner, _)) = all
+        .iter()
+        .find(|(_, settings)| settings.is_local_id(primary_id))
+    {
+        return Ok(Some(owner.clone()));
+    }
+
     for (profile, settings) in &all {
-        if settings.is_local_id(primary_id) {
-            return Ok(Some(profile.clone()));
-        }
         if !player_name.is_empty()
             && !settings.player_name.trim().is_empty()
             && settings
@@ -656,6 +660,12 @@ mod tests {
             .unwrap()
             .expect("owner");
         assert_eq!(owner.id, "default");
+
+        // The owner of the account comes before a namesake listed earlier.
+        let found = find_matching_profile(&app_dir, "steam|xyz", "Alice")
+            .unwrap()
+            .expect("match");
+        assert_eq!(found.id, second.id);
 
         let _ = fs::remove_dir_all(&app_dir);
     }

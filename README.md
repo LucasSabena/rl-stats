@@ -26,6 +26,7 @@ After Psyonix disabled BakkesMod for online play with the EAC update, players lo
 - **Performance Analytics** — Win rates, averages, trends, and streaks over days, weeks, months, and play sessions
 - **OBS Overlay Streaming** — Built-in HTTP/WebSocket server for OBS Studio browser sources with live scoreboards, player stats, and event feeds
 - **Yearly Recap** — Your year as an interactive 3D story with music, kept year by year to replay or share
+- **Past Matches** — Import saved replays of any year and your ballchasing.com matches, plus your rank in every past season
 - **Session Detection** — Automatic grouping of consecutive matches into play sessions based on configurable time gaps
 - **Privacy First** — All data stays on your PC. No accounts, no cloud, no telemetry.
 
@@ -216,9 +217,10 @@ RL Stats handles this automatically:
   into **every** configured install, so the API works no matter which platform
   launches the game.
 - **Active platform**: the running install's platform (Steam/Epic) is derived
-  from the `RocketLeague.exe` path and stored in `active_platform`. Player
-  identity resolution prefers the in-match `PrimaryId` matching the active
-  platform, so stats are attributed to the right account per platform.
+  from the `RocketLeague.exe` path and stored in `active_platform`. The
+  local player is the account open in Steam, a configured id, or the only one
+  with the player's name or platform; when none of those settles it the match
+  is saved without a local player instead of guessing one.
 
 ---
 

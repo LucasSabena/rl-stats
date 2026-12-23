@@ -79,13 +79,15 @@ export function formatElapsedClock(totalSeconds: number): string {
   return hours > 0 ? `${hours}:${mm}:${ss}` : `${minutes}:${ss}`;
 }
 
-export function formatSpeed(speed: number): string {
+/** The game reports every speed in km/h. A null one is not known. */
+export function formatSpeed(speed: number | null | undefined): string {
+  if (speed == null) return "—";
   // Non-breaking: the unit never ends up alone on the next line.
-  return `${Math.round(speed)}\u00a0uu/s`;
+  return `${Math.round(speed)}\u00a0km/h`;
 }
 
-export function formatBoost(amount: number): string {
-  return `${Math.round(amount)}%`;
+export function formatBoost(amount: number | null | undefined): string {
+  return amount == null ? "—" : `${Math.round(amount)}%`;
 }
 
 export function calculateWinRate(wins: number, total: number): number {

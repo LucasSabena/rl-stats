@@ -1,5 +1,45 @@
 # Changelog
 
+## v4.4.0 — Más datos por partida, partidas viejas y temporadas
+
+### Nuevo
+
+- **El detalle de cada partida cuenta más**: qué auto usó cada uno y, de tu
+  equipo, velocidad, distancia, tiempo en el aire, boost usado y juntado, y
+  cuánto tiempo estuvieron en 0 y en 100.
+- **Mapa de la cancha** con cada toque (más grande, más fuerte) y por dónde
+  entró cada gol.
+- **Rendimiento por auto** en Análisis: win rate, goles, velocidad y boost con
+  cada auto que usás. El análisis personalizado también compara por auto.
+- Los goles dicen si alguien desvió la pelota, y la cronología incluye los tiros
+  al travesaño.
+- **Partidas viejas** (Ajustes › Datos): trae al historial las repeticiones que
+  tengas guardadas, de cualquier año, y las partidas de ballchasing.com donde
+  aparece tu cuenta. Si la app ya tenía una partida, la completa en vez de
+  repetirla. Se pueden quitar todas juntas.
+- **Temporadas** en el Perfil: rango, MMR, victorias y goles de cada temporada
+  desde 2018, leídos de tu página de rlstats.net.
+
+### Cambios
+
+- La velocidad vuelve a mostrarse en km/h, que es como la informa el juego. El
+  logro de velocidad pedía un número imposible y ahora pide 75 km/h.
+- El boost y la velocidad de los rivales se ven como "—" y no como 0: el juego
+  no los informa.
+- La velocidad de cada partida es la máxima, y el boost es el promedio. Antes
+  era lo último que se había leído.
+
+### Correcciones
+
+- Mirar una repetición guardada se contaba como una partida jugada.
+- Las partidas que el juego anula contaban como derrota. Las que ya estaban
+  guardadas así se corrigen solas.
+- Un gol podía quedar anotado dos veces por su repetición. Los repetidos se
+  borran solos.
+- El podio de una partida privada o contra bots podía guardarse como otra
+  partida.
+- La velocidad de los goles y quién pegó en el travesaño no se guardaban.
+
 ## v4.3.0 — Resumen del año, Ajustes e imágenes nuevos
 
 ### Nuevo

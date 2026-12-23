@@ -1,5 +1,5 @@
 use crate::core::models::{
-    CrossbarHitData, GameState, GoalScoredData, LivePlayer, RlEvent, StatfeedEventData,
+    BallHitData, CrossbarHitData, GameState, GoalScoredData, LivePlayer, RlEvent, StatfeedEventData,
 };
 use crate::error::AppResult;
 use serde_json::Value;
@@ -61,7 +61,9 @@ pub fn parse_event(line: &str) -> AppResult<RlEvent> {
                 players,
             })
         }
-        "BallHit" | "ball_hit" => Ok(RlEvent::BallHit),
+        "BallHit" | "ball_hit" => Ok(RlEvent::BallHit {
+            data: parse_ball_hit(data_for_parse),
+        }),
         "GoalScored" | "goal_scored" => {
             let gs_data = parse_goal_scored(data_for_parse);
             Ok(RlEvent::GoalScored { data: gs_data })
@@ -73,12 +75,18 @@ pub fn parse_event(line: &str) -> AppResult<RlEvent> {
         "MatchCreated" | "match_created" => Ok(RlEvent::MatchCreated),
         "MatchInitialized" | "match_initialized" => Ok(RlEvent::MatchInitialized),
         "MatchEnded" | "match_ended" => {
-            let winner_team_num = data
+            // A match the game calls off ends with `WinnerTeamNum: -1`.
+            let reported = data
                 .get("WinnerTeamNum")
                 .or_else(|| data.get("winnerTeamNum"))
-                .and_then(|v| v.as_i64())
-                .map(|v| v as i32);
-            Ok(RlEvent::MatchEnded { winner_team_num })
+                .and_then(|v| v.as_i64());
+            let winner_team_num = reported
+                .filter(|team| matches!(team, 0 | 1))
+                .map(|team| team as i32);
+            Ok(RlEvent::MatchEnded {
+                winner_team_num,
+                no_contest: reported.is_some() && winner_team_num.is_none(),
+            })
         }
         "MatchPaused" | "match_paused" => Ok(RlEvent::MatchPaused),
         "MatchUnpaused" | "match_unpaused" => Ok(RlEvent::MatchUnpaused),
@@ -92,16 +100,9 @@ pub fn parse_event(line: &str) -> AppResult<RlEvent> {
             Ok(RlEvent::ClockUpdatedSeconds { time })
         }
         "CountdownBegin" | "countdown_begin" => Ok(RlEvent::CountdownBegin),
-        "CrossbarHit" | "crossbar_hit" => {
-            let ch_data = data
-                .get("Player")
-                .or_else(|| data.get("player"))
-                .map(|value| parse_target(Some(value)))
-                .unwrap_or_default();
-            Ok(RlEvent::CrossbarHit {
-                data: CrossbarHitData { player: ch_data },
-            })
-        }
+        "CrossbarHit" | "crossbar_hit" => Ok(RlEvent::CrossbarHit {
+            data: parse_crossbar_hit(data_for_parse),
+        }),
         "GoalReplayStart" | "goal_replay_start" => Ok(RlEvent::GoalReplayStart),
         "GoalReplayEnd" | "goal_replay_end" => Ok(RlEvent::GoalReplayEnd),
         "GoalReplayWillEnd" | "goal_replay_will_end" => Ok(RlEvent::GoalReplayWillEnd),
@@ -199,6 +200,8 @@ fn parse_game_state(data: &Value) -> GameState {
             .or_else(|| game.get("arena"))
             .and_then(|v| v.as_str())
             .map(ToOwned::to_owned),
+        is_replay: flag(&game, "bReplay"),
+        has_winner: flag(&game, "bHasWinner"),
         target: game
             .get("Target")
             .or_else(|| game.get("target"))
@@ -272,8 +275,34 @@ fn extract_player_id(player: &Value) -> String {
         .to_string()
 }
 
+/// The game writes most booleans only when they are true.
+fn flag(value: &Value, key: &str) -> bool {
+    value.get(key).and_then(Value::as_bool).unwrap_or(false)
+}
+
+/// Body among the equipped items. Its slot is not fixed, its prefix is.
+fn car_body(player: &Value) -> Option<String> {
+    player
+        .get("Loadout")?
+        .as_array()?
+        .iter()
+        .filter_map(|item| Some(item.as_str()?.to_lowercase()))
+        .find(|item| item.starts_with("body_"))
+}
+
 fn extract_single_player(player: &Value) -> LivePlayer {
     let id = extract_player_id(player);
+    let speed = player
+        .get("Speed")
+        .or_else(|| player.get("speed"))
+        .and_then(|v| v.as_f64());
+    let boost = player
+        .get("Boost")
+        .or_else(|| player.get("boost"))
+        .and_then(|v| v.as_i64());
+    // The game leaves out an empty boost and the speed of a wreck, so a
+    // missing value is a zero as long as the car is being reported at all.
+    let has_car = flag(player, "bHasCar") || speed.is_some() || boost.is_some();
     let mut parsed = LivePlayer {
         id: id.clone(),
         name: player
@@ -327,17 +356,14 @@ fn extract_single_player(player: &Value) -> LivePlayer {
             .or_else(|| player.get("demos"))
             .and_then(|v| v.as_i64())
             .unwrap_or(0) as i32,
-        speed: player
-            .get("Speed")
-            .or_else(|| player.get("speed"))
-            .and_then(|v| v.as_f64())
-            .unwrap_or(0.0),
-        boost: player
-            .get("Boost")
-            .or_else(|| player.get("boost"))
-            .and_then(|v| v.as_i64())
-            .unwrap_or(0) as i32,
+        speed: has_car.then(|| speed.unwrap_or(0.0)),
+        boost: has_car.then(|| boost.unwrap_or(0) as i32),
         kickoff_goals: 0,
+        shortcut: player.get("Shortcut").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+        car: car_body(player),
+        airborne: has_car && !flag(player, "bOnGround") && !flag(player, "bOnWall"),
+        supersonic: flag(player, "bSupersonic"),
+        demolished: flag(player, "bDemolished"),
     };
     sanitize_player(&mut parsed);
     parsed
@@ -361,6 +387,43 @@ fn parse_goal_scored(data: &Value) -> GoalScoredData {
             })
             .map(|v| v.round() as i64)
             .unwrap_or(0) as i32,
+        ball_speed: data.get("GoalSpeed").and_then(|v| v.as_f64()),
+        location: data.get("ImpactLocation").and_then(parse_location),
+        last_touch: data
+            .get("BallLastTouch")
+            .and_then(|touch| touch.get("Player"))
+            .map(|player| parse_target(Some(player))),
+    }
+}
+
+fn parse_ball_hit(data: &Value) -> BallHitData {
+    let ball = data.get("Ball").unwrap_or(&Value::Null);
+    let speed = |key: &str| ball.get(key).and_then(|v| v.as_f64()).unwrap_or(0.0);
+    BallHitData {
+        players: data
+            .get("Players")
+            .and_then(|v| v.as_array())
+            .map(|players| players.iter().map(|p| parse_target(Some(p))).collect())
+            .unwrap_or_default(),
+        pre_speed: speed("PreHitSpeed"),
+        post_speed: speed("PostHitSpeed"),
+        location: ball.get("Location").and_then(parse_location),
+    }
+}
+
+fn parse_crossbar_hit(data: &Value) -> CrossbarHitData {
+    CrossbarHitData {
+        // The event names nobody directly: the player is the last one to have
+        // touched the ball.
+        player: data
+            .get("BallLastTouch")
+            .and_then(|touch| touch.get("Player"))
+            .or_else(|| data.get("Player"))
+            .or_else(|| data.get("player"))
+            .map(|player| parse_target(Some(player)))
+            .unwrap_or_default(),
+        ball_speed: data.get("BallSpeed").and_then(|v| v.as_f64()),
+        location: data.get("BallLocation").and_then(parse_location),
     }
 }
 
@@ -417,7 +480,7 @@ fn parse_location(value: &Value) -> Option<Vec<f64>> {
 
 /// Clamp player values to valid ranges and ensure non-negative counts.
 fn sanitize_player(player: &mut LivePlayer) {
-    player.boost = player.boost.clamp(0, 100);
+    player.boost = player.boost.map(|boost| boost.clamp(0, 100));
     player.score = player.score.max(0);
     player.goals = player.goals.max(0);
     player.shots = player.shots.max(0);
@@ -426,7 +489,7 @@ fn sanitize_player(player: &mut LivePlayer) {
     player.touches = player.touches.max(0);
     player.car_touches = player.car_touches.max(0);
     player.demos = player.demos.max(0);
-    player.speed = player.speed.max(0.0);
+    player.speed = player.speed.map(|speed| speed.max(0.0));
 }
 
 /// A match guid only identifies a server match when it carries a value.
@@ -507,7 +570,7 @@ mod tests {
     fn test_parse_ball_hit() {
         let json = r#"{"event":"BallHit"}"#;
         let ev = parse_event(json).unwrap();
-        assert!(matches!(ev, RlEvent::BallHit));
+        assert!(matches!(ev, RlEvent::BallHit { .. }));
     }
 
     #[test]
@@ -857,7 +920,7 @@ mod tests {
             assert_eq!(game.teams.as_ref().unwrap().len(), 2);
             let p = players.get("P1").unwrap();
             assert_eq!(p.name, "Test");
-            assert_eq!(p.boost, 85);
+            assert_eq!(p.boost, Some(85));
             assert_eq!(p.goals, 1);
         } else {
             panic!("Expected UpdateState");
@@ -1008,7 +1071,7 @@ mod tests {
         let ev = parse_event(json).unwrap();
         if let RlEvent::UpdateState { players, .. } = ev {
             let p = players.get("P1").unwrap();
-            assert_eq!(p.boost, 100);
+            assert_eq!(p.boost, Some(100));
         } else {
             panic!("Expected UpdateState");
         }
@@ -1028,7 +1091,7 @@ mod tests {
         let ev = parse_event(json).unwrap();
         if let RlEvent::UpdateState { players, .. } = ev {
             let p = players.get("P1").unwrap();
-            assert_eq!(p.boost, 0);
+            assert_eq!(p.boost, Some(0));
         } else {
             panic!("Expected UpdateState");
         }
@@ -1048,7 +1111,7 @@ mod tests {
         let ev = parse_event(json).unwrap();
         if let RlEvent::UpdateState { players, .. } = ev {
             let p = players.get("P1").unwrap();
-            assert_eq!(p.boost, 100);
+            assert_eq!(p.boost, Some(100));
         } else {
             panic!("Expected UpdateState");
         }
@@ -1068,7 +1131,7 @@ mod tests {
         let ev = parse_event(json).unwrap();
         if let RlEvent::UpdateState { players, .. } = ev {
             let p = players.get("P1").unwrap();
-            assert_eq!(p.boost, 0, "negative boost should be clamped to 0");
+            assert_eq!(p.boost, Some(0), "negative boost should be clamped to 0");
             assert_eq!(p.score, 0);
             assert_eq!(p.goals, 0);
             assert_eq!(p.shots, 0);
@@ -1077,7 +1140,7 @@ mod tests {
             assert_eq!(p.touches, 0);
             assert_eq!(p.car_touches, 0);
             assert_eq!(p.demos, 0);
-            assert_eq!(p.speed, 0.0);
+            assert_eq!(p.speed, Some(0.0));
         } else {
             panic!("Expected UpdateState");
         }
@@ -1098,10 +1161,10 @@ mod tests {
         let ev = parse_event(json).unwrap();
         if let RlEvent::UpdateState { players, .. } = ev {
             let p = players.get("P1").unwrap();
-            assert_eq!(p.boost, 100);
+            assert_eq!(p.boost, Some(100));
             assert_eq!(p.score, 0);
             assert_eq!(p.goals, 0);
-            assert_eq!(p.speed, 0.0);
+            assert_eq!(p.speed, Some(0.0));
         } else {
             panic!("Expected UpdateState");
         }
@@ -1165,8 +1228,9 @@ mod tests {
             assert_eq!(p.score, 0);
             assert_eq!(p.goals, 0);
             assert_eq!(p.shots, 0);
-            assert_eq!(p.boost, 0);
-            assert_eq!(p.speed, 0.0);
+            // Nothing says this car is being reported, so its zeros are unknown.
+            assert_eq!(p.boost, None);
+            assert_eq!(p.speed, None);
         } else {
             panic!("Expected UpdateState");
         }
@@ -1358,7 +1422,7 @@ mod tests {
             let p = players.get("0").expect("player keyed by '0' should exist");
             assert_eq!(p.name, "Alpha");
             assert_eq!(p.score, 100);
-            assert_eq!(p.boost, 67);
+            assert_eq!(p.boost, Some(67));
         } else {
             panic!("Expected UpdateState");
         }
@@ -1443,6 +1507,28 @@ mod tests {
         } else {
             panic!("Expected StatfeedEvent");
         }
+    }
+
+    #[test]
+    fn test_parse_what_each_car_is_doing() {
+        let json = r#"{"event":"UpdateState","data":{"Game":{},"Players":[
+            {"PrimaryId":"air","bHasCar":true,"bSupersonic":true,"Speed":82.7},
+            {"PrimaryId":"wall","bHasCar":true,"bOnWall":true,"Speed":40.0,"Boost":20},
+            {"PrimaryId":"wreck","bDemolished":true,"Boost":5},
+            {"PrimaryId":"rival"}
+        ]}}"#;
+        let RlEvent::UpdateState { players, .. } = parse_event(json).unwrap() else {
+            panic!("Expected UpdateState");
+        };
+        let doing = |id: &str| {
+            let p = &players[id];
+            (p.speed, p.boost, p.airborne, p.supersonic, p.demolished)
+        };
+        assert_eq!(doing("air"), (Some(82.7), Some(0), true, true, false));
+        assert_eq!(doing("wall"), (Some(40.0), Some(20), false, false, false));
+        let wreck = doing("wreck");
+        assert_eq!((wreck.0, wreck.1, wreck.4), (Some(0.0), Some(5), true));
+        assert_eq!(doing("rival"), (None, None, false, false, false));
     }
 
     // GoalScored with/without assister tests already exist above

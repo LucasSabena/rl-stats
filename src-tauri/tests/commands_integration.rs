@@ -47,6 +47,9 @@ fn create_app(pool: Arc<DbPool>) -> tauri::App<MockRuntime> {
             rl_stats_lib::commands::analytics::get_sessions,
             rl_stats_lib::commands::analytics::get_session_matches,
             rl_stats_lib::commands::analytics::get_analytics,
+            rl_stats_lib::commands::history::get_match_detail,
+            rl_stats_lib::commands::settings::export_data_json,
+            rl_stats_lib::commands::settings::import_data_json,
         ])
         .build(mock_context(noop_assets()))
         .expect("failed to build mock tauri app");
@@ -275,4 +278,152 @@ fn get_analytics_week_summary_counts_seeded_match() {
     drop(webview);
     drop(app);
     cleanup(&path);
+}
+
+/// A JSON backup brings back what was measured in each match, and one made
+/// before that existed does not erase it.
+#[test]
+fn match_detail_tells_how_the_ball_went_in() {
+    let path = temp_db_path();
+    let pool = Arc::new(init_storage(&path).unwrap());
+    let start = chrono::Utc::now();
+    let match_id = seed_match(&pool, start);
+    let me = serde_json::json!({ "id": LOCAL_ID, "name": LOCAL_NAME, "teamNum": 0 });
+    let nobody = serde_json::json!({ "id": "", "name": "", "teamNum": 0 });
+    let rival = serde_json::json!({ "id": "", "name": "Rival", "teamNum": 1 });
+    for (kind, data) in [
+        (
+            "GoalScored",
+            serde_json::json!({
+                "scorer": me, "ballSpeed": 92.4, "location": [-242.9, 5218.5, 134.7],
+                "lastTouch": rival,
+            }),
+        ),
+        // The scorer had the last touch: nobody deflected it.
+        (
+            "GoalScored",
+            serde_json::json!({ "scorer": me, "lastTouch": me }),
+        ),
+        (
+            "CrossbarHit",
+            serde_json::json!({ "player": rival, "ballSpeed": 101.5 }),
+        ),
+        // How older versions stored it.
+        ("CrossbarHit", serde_json::json!({ "player": nobody })),
+    ] {
+        pool.get()
+            .unwrap()
+            .execute(
+                "INSERT INTO match_events (match_id, event_type, event_data, occurred_at)
+                 VALUES (?1, ?2, ?3, ?4)",
+                rusqlite::params![match_id, kind, data.to_string(), start.to_rfc3339()],
+            )
+            .unwrap();
+    }
+
+    let app = create_app(Arc::clone(&pool));
+    let detail = invoke(
+        &create_webview(&app),
+        "get_match_detail",
+        serde_json::json!({ "matchId": match_id }),
+    )
+    .unwrap();
+
+    let goals = &detail["goals"];
+    assert_eq!(goals[0]["ballSpeed"], 92.4);
+    assert_eq!(
+        goals[0]["location"],
+        serde_json::json!([-242.9, 5218.5, 134.7])
+    );
+    assert_eq!(goals[0]["deflectedBy"], "Rival");
+    assert_eq!(goals[1]["ballSpeed"], 0.0);
+    assert!(goals[1]["location"].is_null() && goals[1]["deflectedBy"].is_null());
+
+    let crossbar = |index: usize| &detail["events"][index]["data"];
+    assert_eq!(crossbar(2)["player_name"], "Rival");
+    assert_eq!(
+        (&crossbar(2)["team"], &crossbar(2)["ball_speed"]),
+        (&1.into(), &101.5.into())
+    );
+    assert!(crossbar(3)["player_name"].is_null());
+
+    drop(app);
+    drop(pool);
+    cleanup(&path);
+}
+
+#[test]
+fn json_backup_keeps_car_telemetry_and_touches() {
+    let measured = |pool: &DbPool| {
+        let conn = pool.get().unwrap();
+        conn.query_row(
+            "SELECT mp.car, mp.telemetry_json, mp.hits_json, mp.boost FROM match_players mp
+             JOIN players p ON p.id = mp.player_id WHERE p.primary_id = ?1",
+            [LOCAL_ID],
+            |row| {
+                Ok((
+                    row.get::<_, Option<String>>(0)?,
+                    row.get::<_, Option<String>>(1)?,
+                    row.get::<_, Option<String>>(2)?,
+                    row.get::<_, i32>(3)?,
+                ))
+            },
+        )
+        .unwrap()
+    };
+
+    let paths = [temp_db_path(), temp_db_path()];
+    let [source, target] = [&paths[0], &paths[1]].map(|path| Arc::new(init_storage(path).unwrap()));
+    let match_id = seed_match(&source, chrono::Utc::now());
+    let telemetry = rl_stats_lib::core::models::PlayerTelemetry {
+        seconds: 300.5,
+        boost_used: 1200,
+        ..Default::default()
+    };
+    source
+        .get()
+        .unwrap()
+        .execute(
+            "UPDATE match_players SET car = 'body_grain', telemetry_json = ?1, hits_json = ?2
+             WHERE match_id = ?3 AND team_num = 0",
+            rusqlite::params![
+                serde_json::to_string(&telemetry).unwrap(),
+                "[[-1447,4514,93,20,116,271],[0,0,93,0,60,null]]",
+                match_id,
+            ],
+        )
+        .unwrap();
+    let original = measured(&source);
+
+    let run = |pool: &Arc<DbPool>, cmd: &str, body: serde_json::Value| {
+        let app = create_app(Arc::clone(pool));
+        invoke(&create_webview(&app), cmd, body).unwrap()
+    };
+    let backup = run(&source, "export_data_json", serde_json::json!({}));
+    run(
+        &target,
+        "import_data_json",
+        serde_json::json!({ "content": backup }),
+    );
+    assert_eq!(measured(&target), original);
+
+    let mut old: serde_json::Value = serde_json::from_str(backup.as_str().unwrap()).unwrap();
+    for row in old["match_players"].as_array_mut().unwrap() {
+        let row = row.as_object_mut().unwrap();
+        for field in ["car", "telemetry", "hits"] {
+            row.remove(field);
+        }
+        row.insert("boost".into(), 7.into());
+    }
+    run(
+        &target,
+        "import_data_json",
+        serde_json::json!({ "content": old.to_string() }),
+    );
+    assert_eq!(measured(&target), original);
+
+    drop((source, target));
+    for path in &paths {
+        cleanup(path);
+    }
 }

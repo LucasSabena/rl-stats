@@ -67,14 +67,38 @@
     }
   },
   "accountMismatch": {
-    "title": "Account mismatch",
-    "detected": "Detected <bold>{{name}}</bold> playing",
-    "currentProfile": "Your active profile is <bold>{{profile}}</bold>",
-    "switchTo": "Switch to {{profile}}",
-    "associate": "Associate {{name}} with this profile",
-    "linkSameAccount": "Same account (link {{name}})",
-    "dismiss": "Dismiss",
-    "switchAndRestart": "Switch to {{name}} and restart"
+    "title": "You are on another account",
+    "seen": {
+      "steam": "Steam is signed in as <bold>{{account}}</bold>, but the profile open here is <bold>{{profile}}</bold>. Choose what to do before you play.",
+      "match": "You are playing as <bold>{{account}}</bold>, but the profile open here is <bold>{{profile}}</bold>."
+    },
+    "switch": {
+      "title": "Go to the {{target}} profile",
+      "effect": "The app restarts with that profile open. What you play from then on is saved in its history. {{profile}} stays as it is."
+    },
+    "create": {
+      "title": "Create a profile for {{account}}",
+      "effect": "For a separate account. It starts with an empty history and mixes with nothing. The app restarts and {{profile}} stays as it is."
+    },
+    "link": {
+      "title": "Join {{account}} to {{profile}}",
+      "effect": "Only if both accounts are yours and you want a single set of stats. Their matches add up as if they were one. It cannot be undone."
+    },
+    "stay": {
+      "title": "Stay on {{profile}}",
+      "effect": "Nothing changes now. If you play as {{account}}, those matches are saved in {{profile}}. You will not be asked again until you reopen the app."
+    },
+    "confirm": {
+      "title": "Join {{account}} to {{profile}}?",
+      "counts": "Matches you play as {{account}} are saved in {{profile}} and count as yours: wins, streaks, records and yearly recap.",
+      "recount": "The stats of {{profile}} are recalculated now, counting {{account}} too.",
+      "forever": "They cannot be separated afterwards. Go back if {{account}} belongs to someone else.",
+      "type": "Type {{word}} to confirm",
+      "word": "JOIN",
+      "back": "Back",
+      "action": "Join accounts"
+    },
+    "failed": "It could not be done: {{reason}}"
   },
   "career": {
     "streakWins": "{{count}} wins in a row",

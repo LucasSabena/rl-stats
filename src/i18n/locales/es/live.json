@@ -104,10 +104,12 @@
     "RoundStarted": "Ronda iniciada",
     "detail": {
       "goalWithAssist": "{{scorer}} (asist. {{assister}})"
-    }
+    },
+    "CrossbarHit": "Travesaño"
   },
   "scoreboard": {
-    "live": "En vivo"
+    "live": "En vivo",
+    "replay": "Repetición"
   },
   "overtime": "PRORROGA",
   "connectionStatus": {

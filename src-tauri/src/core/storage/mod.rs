@@ -20,6 +20,7 @@ pub mod training_packs;
 mod analytics;
 mod backup;
 mod friends;
+mod history_import;
 mod identity;
 mod maintenance;
 mod matches;
@@ -37,6 +38,7 @@ mod writes;
 pub use analytics::*;
 pub use backup::*;
 pub use friends::*;
+pub use history_import::*;
 pub(crate) use identity::*;
 pub use maintenance::*;
 pub use matches::*;
@@ -918,7 +920,7 @@ mod mood_roundtrip_tests {
                             boost: 0,
                             mmr: None,
                             kickoff_goals: 0,
-                            head_to_head: None,
+                            ..Default::default()
                         },
                         head_to_head_json: None,
                     },

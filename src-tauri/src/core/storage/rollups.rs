@@ -322,17 +322,55 @@ pub fn rebuild_daily_rollups_for_identity(
     player_names: &[String],
 ) -> AppResult<()> {
     let conn = get_conn(pool)?;
+    let rollups = match_rollups_conn(&conn, i64::MIN..=i64::MAX, local_primary_ids, player_names)?;
 
+    // DELETE + inserts must land together: a crash used to leave rollups empty.
+    let tx = conn
+        .unchecked_transaction()
+        .map_err(|e| AppError::StorageError(e.to_string()))?;
+    tx.execute("DELETE FROM daily_rollups", [])
+        .map_err(|e| AppError::StorageError(e.to_string()))?;
+    for rollup in rollups {
+        upsert_daily_rollup_conn(&tx, &rollup)
+            .map_err(|e| AppError::StorageError(e.to_string()))?;
+    }
+    tx.commit()
+        .map_err(|e| AppError::StorageError(e.to_string()))?;
+    Ok(())
+}
+
+/// Adds a match that was not counted yet to the totals of its day.
+pub(super) fn add_match_to_daily_rollups_conn(
+    conn: &rusqlite::Connection,
+    match_id: i64,
+    local_primary_ids: &[String],
+    player_names: &[String],
+) -> AppResult<()> {
+    for rollup in match_rollups_conn(conn, match_id..=match_id, local_primary_ids, player_names)? {
+        upsert_daily_rollup_conn(conn, &rollup)
+            .map_err(|e| AppError::StorageError(e.to_string()))?;
+    }
+    Ok(())
+}
+
+/// What each match of a range of ids adds to the totals of its day.
+fn match_rollups_conn(
+    conn: &rusqlite::Connection,
+    ids: std::ops::RangeInclusive<i64>,
+    local_primary_ids: &[String],
+    player_names: &[String],
+) -> AppResult<Vec<DailyRollup>> {
     let rows: Vec<(i64, String, i32, i32, Option<i32>, i32)> = {
         let mut stmt = conn.prepare(
             "SELECT id, start_time, score_blue, score_orange, winner, duration_seconds
              FROM matches
-             WHERE LOWER(COALESCE(match_type, '')) != 'training'
+             WHERE id BETWEEN ?1 AND ?2
+               AND LOWER(COALESCE(match_type, '')) != 'training'
                AND status != 'cancelled'
              ORDER BY start_time ASC",
         )?;
 
-        let iter = stmt.query_map([], |row| {
+        let iter = stmt.query_map(params![ids.start(), ids.end()], |row| {
             Ok((
                 row.get::<_, i64>(0)?,
                 row.get::<_, String>(1)?,
@@ -351,15 +389,9 @@ pub fn rebuild_daily_rollups_for_identity(
     // deletions rebuild the whole table, so this ran thousands of queries).
     let match_ids: Vec<i64> = rows.iter().map(|row| row.0).collect();
     let stats_by_match =
-        get_local_match_stats_from_conn(&conn, &match_ids, local_primary_ids, player_names)?;
+        get_local_match_stats_from_conn(conn, &match_ids, local_primary_ids, player_names)?;
 
-    // DELETE + inserts must land together: a crash used to leave rollups empty.
-    let tx = conn
-        .unchecked_transaction()
-        .map_err(|e| AppError::StorageError(e.to_string()))?;
-    tx.execute("DELETE FROM daily_rollups", [])
-        .map_err(|e| AppError::StorageError(e.to_string()))?;
-
+    let mut rollups = Vec::with_capacity(rows.len());
     for (match_id, start_time, score_blue, score_orange, winner, duration_seconds) in rows {
         let Some(stats) = stats_by_match.get(&match_id) else {
             continue;
@@ -382,7 +414,7 @@ pub fn rebuild_daily_rollups_for_identity(
             score_blue
         };
 
-        let rollup = DailyRollup {
+        rollups.push(DailyRollup {
             date: local_date_string(&start_time),
             matches_played: 1,
             wins: if winner == Some(my_team) { 1 } else { 0 },
@@ -401,13 +433,7 @@ pub fn rebuild_daily_rollups_for_identity(
             avg_score: stats.team_score,
             kickoff_goals_scored: stats.team_kickoff_goals,
             kickoff_goals_conceded: stats.opponent_kickoff_goals,
-        };
-
-        upsert_daily_rollup_conn(&tx, &rollup)
-            .map_err(|e| AppError::StorageError(e.to_string()))?;
+        });
     }
-
-    tx.commit()
-        .map_err(|e| AppError::StorageError(e.to_string()))?;
-    Ok(())
+    Ok(rollups)
 }

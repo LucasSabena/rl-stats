@@ -6,6 +6,7 @@
 //! (or any recorded player's) own `match_players` rows, so the numbers are
 //! individual by construction.
 
+use crate::core::models::PlayerTelemetry;
 use crate::core::storage::{
     get_conn, local_date_string, local_hour, local_weekday, DbPool, MIN_INSIGHT_SAMPLE,
 };
@@ -46,6 +47,9 @@ pub struct CurveRow {
     pub score: i32,
     /// Self-reported post-match mood, if the player rated the match.
     pub mood: Option<String>,
+    /// Car body asset and what the car did, for matches that recorded them.
+    pub car: Option<String>,
+    pub telemetry: Option<PlayerTelemetry>,
     /// 1-based position inside the session.
     pub ordinal: i64,
     /// Wall-clock minutes since the session's first match started, divided
@@ -72,7 +76,7 @@ fn fetch_curve_rows(
         "SELECT m.id, p.primary_id, m.start_time, m.end_time, m.duration_seconds, m.winner,
                 mp.team_num, m.playlist, m.arena, m.match_type, m.is_overtime,
                 mp.goals, mp.assists, mp.saves, mp.shots, mp.demos, mp.score,
-                m.mood
+                m.mood, mp.car, mp.telemetry_json
          FROM matches m
          JOIN match_players mp ON mp.match_id = m.id
          JOIN players p ON p.id = mp.player_id
@@ -133,6 +137,8 @@ fn fetch_curve_rows(
         i32,
         i32,
         Option<String>,
+        Option<String>,
+        Option<String>,
     );
     let raw: Vec<(i64, String, RawRow)> = stmt
         .query_map(&*params_refs, |row| {
@@ -157,6 +163,8 @@ fn fetch_curve_rows(
                     row.get::<_, i32>(15)?,
                     row.get::<_, i32>(16)?,
                     row.get::<_, Option<String>>(17)?,
+                    row.get::<_, Option<String>>(18)?,
+                    row.get::<_, Option<String>>(19)?,
                 ),
             ))
         })?
@@ -194,6 +202,8 @@ fn fetch_curve_rows(
         demos,
         score,
         mood,
+        car,
+        telemetry,
     ) in raw
     {
         let start = DateTime::parse_from_rfc3339(&start_time)
@@ -244,6 +254,8 @@ fn fetch_curve_rows(
             demos,
             score,
             mood,
+            car,
+            telemetry: telemetry.and_then(|json| serde_json::from_str(&json).ok()),
             ordinal,
             minute_bucket,
             prev_result,
@@ -267,6 +279,13 @@ struct Agg {
     shots: i32,
     demos: i32,
     score: i32,
+    /// Telemetry of the matches that have it: seconds measured, km/h times
+    /// seconds, boost spent, and seconds without boost and in the air.
+    seconds: f64,
+    speed_area: f64,
+    boost_used: i32,
+    empty_seconds: f64,
+    air_seconds: f64,
 }
 
 impl Agg {
@@ -281,6 +300,18 @@ impl Agg {
         self.shots += row.shots;
         self.demos += row.demos;
         self.score += row.score;
+        if let Some(car) = &row.telemetry {
+            self.seconds += car.seconds;
+            self.speed_area += car.avg_speed * car.seconds;
+            self.boost_used += car.boost_used;
+            self.empty_seconds += car.empty_seconds;
+            self.air_seconds += car.air_seconds;
+        }
+    }
+
+    /// `total` for every measured second; `None` when nothing was measured.
+    fn per_second(&self, total: f64) -> Option<f64> {
+        (self.seconds > 0.0).then(|| (total / self.seconds * 10.0).round() / 10.0)
     }
 
     fn win_rate(&self) -> i32 {
@@ -303,6 +334,10 @@ impl Agg {
             "avgShots": avg(self.shots, self.played),
             "avgDemos": avg(self.demos, self.played),
             "avgScore": avg(self.score, self.played),
+            "avgSpeed": self.per_second(self.speed_area),
+            "boostPerMinute": self.per_second(f64::from(self.boost_used) * 60.0),
+            "emptyPct": self.per_second(self.empty_seconds * 100.0),
+            "airPct": self.per_second(self.air_seconds * 100.0),
         })
     }
 }
@@ -668,7 +703,7 @@ pub fn get_teammate_stats(
 /// identity's matches by `dimension` and return per-bucket played/won plus
 /// summed individual stats (the frontend derives win rate and averages).
 ///
-/// Supported dimensions: `hour`, `weekday`, `playlist`, `arena`,
+/// Supported dimensions: `hour`, `weekday`, `playlist`, `arena`, `car`,
 /// `match_type`, `mood`, `game_number`, `minute_bucket`, `prev_result`.
 #[allow(clippy::too_many_arguments)]
 pub fn get_custom_breakdown(
@@ -714,6 +749,14 @@ pub fn get_custom_breakdown(
             "arena" => {
                 let name = row.arena.clone().unwrap_or_else(|| "Desconocida".into());
                 (0, format!("a{name}"), name)
+            }
+            "car" => {
+                // Most of an old history has no car: a bucket for it would
+                // bury the real ones.
+                let Some(car) = row.car.clone() else {
+                    continue;
+                };
+                (0, format!("c{car}"), car)
             }
             "match_type" => {
                 let name = row
@@ -772,7 +815,7 @@ pub fn get_custom_breakdown(
         .into_iter()
         .map(|(_, (sort, label, agg))| (sort, label.clone(), label, agg))
         .collect();
-    if dimension == "playlist" || dimension == "arena" || dimension == "match_type" {
+    if matches!(dimension, "playlist" | "arena" | "car" | "match_type") {
         ordered.sort_by_key(|b| std::cmp::Reverse(b.3.played));
     } else {
         ordered.sort_by_key(|a| a.0);
@@ -1339,7 +1382,7 @@ mod db_tests {
             boost: 50,
             mmr: None,
             kickoff_goals: 0,
-            head_to_head: None,
+            ..Default::default()
         }
     }
 
@@ -1504,6 +1547,56 @@ mod db_tests {
         )
         .is_err());
     }
+
+    #[test]
+    fn cars_compare_by_results_and_by_driving() {
+        let pool = temp_pool("cars");
+        seed_two_sessions(&pool);
+        // Five wins with one car and four losses with the other, which was
+        // recorded without telemetry. The last match has no car at all.
+        crate::core::storage::get_conn(&pool)
+            .unwrap()
+            .execute_batch(
+                r#"UPDATE match_players SET car = 'body_octane', telemetry_json =
+                     '{"seconds":300,"avgSpeed":50,"boostUsed":1500,"emptySeconds":30,"airSeconds":60}'
+                   WHERE match_id <= 5;
+                   UPDATE match_players SET car = 'body_grain' WHERE match_id BETWEEN 6 AND 9;"#,
+            )
+            .unwrap();
+
+        let cars = get_custom_breakdown(
+            &pool,
+            &["me-pid".to_string()],
+            "2026-09-01",
+            "2026-09-02",
+            None,
+            None,
+            30,
+            "car",
+        )
+        .unwrap();
+        let buckets = cars["buckets"].as_array().unwrap();
+        assert_eq!(buckets.len(), 2, "{buckets:?}");
+
+        let octane = &buckets[0];
+        assert_eq!(octane["label"], "body_octane");
+        assert_eq!(
+            (&octane["played"], &octane["winRate"]),
+            (&5.into(), &100.into())
+        );
+        assert_eq!(octane["avgSpeed"], 50.0);
+        assert_eq!(octane["boostPerMinute"], 300.0);
+        assert_eq!(octane["emptyPct"], 10.0);
+        assert_eq!(octane["airPct"], 20.0);
+
+        let grain = &buckets[1];
+        assert_eq!(grain["label"], "body_grain");
+        assert_eq!(
+            (&grain["played"], &grain["winRate"]),
+            (&4.into(), &0.into())
+        );
+        assert!(grain["avgSpeed"].is_null());
+    }
 }
 
 #[cfg(test)]
@@ -1569,7 +1662,7 @@ mod backfill_tests {
                     boost: 0,
                     mmr: None,
                     kickoff_goals: 0,
-                    head_to_head: None,
+                    ..Default::default()
                 },
                 head_to_head_json: None,
             },
@@ -1706,7 +1799,7 @@ mod insights_tests {
             boost: 0,
             mmr: None,
             kickoff_goals: 0,
-            head_to_head: None,
+            ..Default::default()
         };
 
         // (minute offset, goal team sequence, winner, blue score, orange score)

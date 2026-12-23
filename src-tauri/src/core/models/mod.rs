@@ -51,6 +51,12 @@ pub const MATCH_STATUS_CANCELLED: &str = "cancelled";
 /// produced a result.
 pub const DRAW_MIN_DURATION_SECONDS: i32 = 280;
 
+/// Whether a stored winner is the `-1` of a match the game called off. Versions
+/// up to 4.3 kept it as is, so it still comes in backups and from the cloud.
+pub fn is_no_contest(winner: Option<i64>) -> bool {
+    winner.is_some_and(|team| !matches!(team, 0 | 1))
+}
+
 /// Derive the stored `matches.status` from the recorded outcome fields.
 ///
 /// A match with a winner is `completed`. Without a winner the only
@@ -94,13 +100,52 @@ pub struct PlayerStats {
     pub touches: i32,
     pub car_touches: i32,
     pub demos: i32,
+    /// Top speed of the match in km/h. Only means something with `telemetry`:
+    /// without it, it is `0` or the last reading an older version kept.
     pub speed: f64,
+    /// Average boost of the match, 0-100. Same caveat as `speed`.
     pub boost: i32,
     pub mmr: Option<i32>,
     pub kickoff_goals: i32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub head_to_head: Option<HeadToHeadRecord>,
+    /// Car body, as the game names the asset but in lowercase (`body_octane`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub car: Option<String>,
+    /// `None` when the game never showed this player's car (rivals) or the
+    /// match was recorded by an older version.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub telemetry: Option<PlayerTelemetry>,
+    /// Every hit on the ball, in order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hits: Vec<BallHit>,
 }
+
+/// What a player's car did during one match, measured while the ball was in
+/// play. The game only reports cars of the local player's team, or everybody's
+/// when spectating.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct PlayerTelemetry {
+    /// Seconds with the car on the field; every other `seconds` is part of it.
+    pub seconds: f64,
+    /// km/h.
+    pub avg_speed: f64,
+    /// Metres.
+    pub distance: f64,
+    pub supersonic_seconds: f64,
+    pub air_seconds: f64,
+    pub boost_used: i32,
+    pub boost_collected: i32,
+    pub empty_seconds: f64,
+    pub full_seconds: f64,
+}
+
+/// One hit on the ball. Stored as a plain array because a match has hundreds:
+/// `[x, y, z, speed before, speed after, clock]`, in game units and km/h. The
+/// clock is `null` in overtime, where the game stops it.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BallHit(pub i32, pub i32, pub i32, pub i32, pub i32, pub Option<i32>);
 
 /// Live player data as received from UpdateState events.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -118,9 +163,26 @@ pub struct LivePlayer {
     pub touches: i32,
     pub car_touches: i32,
     pub demos: i32,
-    pub speed: f64,
-    pub boost: i32,
+    /// km/h. `None` when the game does not show this player's car, which is
+    /// every rival unless spectating.
+    #[serde(default)]
+    pub speed: Option<f64>,
+    /// 0-100. `None` like `speed`.
+    #[serde(default)]
+    pub boost: Option<i32>,
     pub kickoff_goals: i32,
+    /// Index of the player in the match; events identify players by it.
+    #[serde(default)]
+    pub shortcut: i32,
+    /// See [`PlayerStats::car`].
+    #[serde(default)]
+    pub car: Option<String>,
+    #[serde(skip)]
+    pub airborne: bool,
+    #[serde(skip)]
+    pub supersonic: bool,
+    #[serde(skip)]
+    pub demolished: bool,
 }
 
 /// Ball state from the API.
@@ -145,6 +207,12 @@ pub struct GameState {
     pub is_overtime: bool,
     pub ball: Option<BallState>,
     pub arena: Option<String>,
+    /// The snapshot shows a replay: the one after a goal or a saved one.
+    #[serde(default)]
+    pub is_replay: bool,
+    /// Somebody won: the match is over and only its podium is left.
+    #[serde(default)]
+    pub has_winner: bool,
     /// Player currently being observed, when the stream reports it.
     pub target: Option<LiveTarget>,
     /// Numeric playlist id reported by the official Stats API (`Game.PlaylistId`).
@@ -208,6 +276,9 @@ pub struct LiveMatchState {
     /// player can see the stint that will be persisted when they leave.
     #[serde(default)]
     pub training_elapsed_seconds: Option<i64>,
+    /// The player is watching a saved replay, so nothing here is being played.
+    #[serde(default)]
+    pub is_replay: bool,
 }
 
 /// Represents a statfeed event payload (e.g., "Shot on Goal", "Save").
@@ -234,7 +305,7 @@ pub struct StatfeedTarget {
 }
 
 /// Represents a goal scored event.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GoalScoredData {
     pub scorer: StatfeedTarget,
@@ -245,6 +316,26 @@ pub struct GoalScoredData {
     /// `0` means the stream did not report it (or it is a replay artifact).
     #[serde(default)]
     pub goal_time: i32,
+    /// Ball speed at the goal, in km/h.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ball_speed: Option<f64>,
+    /// Where the ball went in: `[x, y, z]` in game units.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location: Option<Vec<f64>>,
+    /// Last player to touch the ball. Not the scorer on a deflection.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_touch: Option<StatfeedTarget>,
+}
+
+/// One or more players hitting the ball at once.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BallHitData {
+    pub players: Vec<StatfeedTarget>,
+    /// km/h before and after the hit.
+    pub pre_speed: f64,
+    pub post_speed: f64,
+    pub location: Option<Vec<f64>>,
 }
 
 /// All possible Rocket League Stats API events.
@@ -259,7 +350,7 @@ pub enum RlEvent {
         players: HashMap<String, LivePlayer>,
     },
     #[serde(rename = "BallHit")]
-    BallHit,
+    BallHit { data: BallHitData },
     #[serde(rename = "GoalScored")]
     GoalScored { data: GoalScoredData },
     #[serde(rename = "StatfeedEvent")]
@@ -269,7 +360,12 @@ pub enum RlEvent {
     #[serde(rename = "MatchInitialized")]
     MatchInitialized,
     #[serde(rename = "MatchEnded")]
-    MatchEnded { winner_team_num: Option<i32> },
+    MatchEnded {
+        winner_team_num: Option<i32>,
+        /// The game called it off: it counts for nobody.
+        #[serde(default)]
+        no_contest: bool,
+    },
     #[serde(rename = "MatchPaused")]
     MatchPaused,
     #[serde(rename = "MatchUnpaused")]
@@ -341,6 +437,11 @@ pub struct DailyRollup {
 #[serde(rename_all = "camelCase")]
 pub struct CrossbarHitData {
     pub player: StatfeedTarget,
+    /// km/h.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ball_speed: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location: Option<Vec<f64>>,
 }
 
 /// Session summary generated when a match ends.

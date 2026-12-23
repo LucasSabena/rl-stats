@@ -1326,7 +1326,7 @@ fn get_team_period_peak_speed(
         .map_err(|e| e.to_string())
 }
 
-/// Average boost at the end of matches across the window.
+/// Average boost across the matches of the window that measured it.
 ///
 /// `scope == "me"` restricts to the local player's rows; anything else keeps
 /// the local player's team, matching how the rest of the summary aggregates.
@@ -1345,7 +1345,7 @@ fn get_period_avg_boost(
 
     let mut sql = if individual {
         format!(
-            "SELECT COALESCE(AVG(mp.boost), 0.0)
+            "SELECT COALESCE(AVG(CASE WHEN mp.telemetry_json IS NOT NULL THEN mp.boost END), 0.0)
              FROM match_players mp
              JOIN players p ON p.id = mp.player_id
              JOIN matches m ON mp.match_id = m.id
@@ -1356,7 +1356,7 @@ fn get_period_avg_boost(
         )
     } else {
         format!(
-            "SELECT COALESCE(AVG(mp.boost), 0.0)
+            "SELECT COALESCE(AVG(CASE WHEN mp.telemetry_json IS NOT NULL THEN mp.boost END), 0.0)
              FROM match_players mp
              JOIN matches m ON mp.match_id = m.id
              WHERE m.start_time >= ?
@@ -1516,6 +1516,7 @@ pub async fn get_custom_breakdown(
         "weekday",
         "playlist",
         "arena",
+        "car",
         "match_type",
         "mood",
         "game_number",

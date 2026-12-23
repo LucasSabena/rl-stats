@@ -9,6 +9,7 @@ interface ScoreDisplayProps {
   arena?: string;
   timeRemaining?: number;
   isOvertime?: boolean;
+  isReplay?: boolean;
   matchTypeLabel?: string;
   matchSizeLabel?: string;
 }
@@ -19,6 +20,7 @@ export const ScoreDisplay = memo(function ScoreDisplay({
   arena,
   timeRemaining,
   isOvertime,
+  isReplay,
   matchTypeLabel,
   matchSizeLabel,
 }: ScoreDisplayProps) {
@@ -27,6 +29,19 @@ export const ScoreDisplay = memo(function ScoreDisplay({
 
   const blueLeads = blueScore > orangeScore;
   const orangeLeads = orangeScore > blueScore;
+  const status = isReplay
+    ? { label: t("live:scoreboard.replay"), text: "text-text-secondary", dot: "bg-text-tertiary" }
+    : isOvertime
+      ? {
+          label: t("live:overtime"),
+          text: "animate-overtime text-accent-warning",
+          dot: "bg-accent-warning",
+        }
+      : {
+          label: t("live:scoreboard.live"),
+          text: "text-accent-success",
+          dot: "animate-live-pulse bg-accent-success",
+        };
 
   return (
     <section className="overflow-hidden rounded-lg border border-border-subtle bg-bg-surface">
@@ -49,21 +64,8 @@ export const ScoreDisplay = memo(function ScoreDisplay({
 
         <div className="text-center">
           <p className="flex items-center justify-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className={cn(
-                "h-1.5 w-1.5 rounded-full",
-                isOvertime ? "bg-accent-warning" : "animate-live-pulse bg-accent-success",
-              )}
-            />
-            <span
-              className={cn(
-                "micro-label",
-                isOvertime ? "animate-overtime text-accent-warning" : "text-accent-success",
-              )}
-            >
-              {isOvertime ? t("live:overtime") : t("live:scoreboard.live")}
-            </span>
+            <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", status.dot)} />
+            <span className={cn("micro-label", status.text)}>{status.label}</span>
           </p>
           <p className="mt-1.5 font-mono text-3xl font-bold tabular-nums tracking-tight text-text-primary">
             {timeRemaining !== undefined

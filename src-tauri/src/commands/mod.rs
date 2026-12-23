@@ -5,6 +5,7 @@ pub mod detect;
 pub mod diagnostics;
 pub mod friends;
 pub mod history;
+pub mod history_import;
 pub mod live;
 pub mod mmr;
 pub mod overlay;

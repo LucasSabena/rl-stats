@@ -54,7 +54,8 @@ pub fn get_career_records(
     let sql = format!(
         "SELECT m.id, p.primary_id, m.guid, m.start_time, m.duration_seconds, m.is_overtime, m.winner,
                 m.score_blue, m.score_orange, mp.team_num, mp.score, mp.goals, mp.assists,
-                mp.saves, mp.shots, mp.demos, mp.speed, mp.boost
+                mp.saves, mp.shots, mp.demos, mp.speed,
+                CASE WHEN mp.telemetry_json IS NOT NULL THEN mp.boost END
          FROM matches m
          JOIN match_players mp ON m.id = mp.match_id
          JOIN players p ON mp.player_id = p.id
@@ -80,7 +81,8 @@ pub fn get_career_records(
         shots: i32,
         demos: i32,
         speed: f64,
-        boost: i32,
+        /// `None` for the matches without telemetry.
+        boost: Option<i32>,
     }
 
     let id_args: Vec<&dyn rusqlite::ToSql> = local_primary_ids
@@ -142,6 +144,7 @@ pub fn get_career_records(
         longest_session: None,
     };
 
+    let mut measured_matches = 0i32;
     // Per-record trackers: (value, match index)
     let mut best: [Option<(f64, usize)>; 6] = [None, None, None, None, None, None];
     let record_ids = ["score", "goals", "assists", "saves", "demos", "speed"];
@@ -160,7 +163,10 @@ pub fn get_career_records(
         records.total_demos += row.demos;
         records.playtime_seconds += row.duration.max(0) as i64;
         records.avg_score += row.score as f64;
-        records.avg_boost += row.boost as f64;
+        if let Some(boost) = row.boost {
+            records.avg_boost += boost as f64;
+            measured_matches += 1;
+        }
         if row.goals >= 3 {
             records.hat_tricks += 1;
         }
@@ -195,7 +201,9 @@ pub fn get_career_records(
 
     if records.total_matches > 0 {
         records.avg_score /= records.total_matches as f64;
-        records.avg_boost /= records.total_matches as f64;
+    }
+    if measured_matches > 0 {
+        records.avg_boost /= measured_matches as f64;
     }
 
     for (slot, value) in best.iter().enumerate() {

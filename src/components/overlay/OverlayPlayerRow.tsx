@@ -76,13 +76,13 @@ export const OverlayPlayerRow = memo(function OverlayPlayerRow({
         )}
 
         {/* Speed */}
-        {display.showSpeed && (
+        {display.showSpeed && player.speed !== null && (
           <SpeedBadge speed={player.speed} fontScale={fontScale} />
         )}
       </div>
 
       {/* Boost Bar (always bottom inside the card) */}
-      {display.showBoost && (
+      {display.showBoost && player.boostAmount !== null && (
         <div className="w-full bg-black/60 h-1.5 relative z-10">
           <div
             className={cn(

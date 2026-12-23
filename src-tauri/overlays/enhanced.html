@@ -521,7 +521,7 @@ html, body {
   // Modules hidden via ?hide=scorebug,rosters,ball,series
   var hiddenModules = {};
 
-  // Optional per-player speed readout (uu/s) via ?speed=1
+  // Optional per-player speed readout (km/h) via ?speed=1
   var showSpeed = false;
 
   var MODULE_ELEMENTS = {
@@ -678,9 +678,8 @@ html, body {
       $('otBadge').classList.remove('active');
     }
 
-    // ball speed
-    var kmh = Math.round((d.ballSpeed || 0) * 3.6);
-    $('ballSpeed').textContent = kmh;
+    // ball speed, already in km/h
+    $('ballSpeed').textContent = Math.round(d.ballSpeed || 0);
     var badge = $('ballBadge');
     badge.classList.remove('blue-touch', 'orange-touch');
     if (d.lastTouchTeam === 0) badge.classList.add('blue-touch');
@@ -726,7 +725,7 @@ html, body {
         var speed = (p.speed != null && p.speed > 0) ? Math.round(p.speed) : null;
         var speedValue = document.createElement('div');
         speedValue.className = 'roster-speed';
-        speedValue.textContent = (speed !== null ? speed : '--') + ' uu/s';
+        speedValue.textContent = (speed !== null ? speed : '--') + ' km/h';
         card.appendChild(speedValue);
       }
       container.appendChild(card);

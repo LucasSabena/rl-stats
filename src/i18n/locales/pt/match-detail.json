@@ -67,6 +67,33 @@
     "selectPlayer": "Selecionar {{name}}",
     "mvp": "MVP"
   },
+  "driving": {
+    "title": "Direção e boost",
+    "avgSpeed": "Vel. méd.",
+    "topSpeed": "Vel. máx.",
+    "distance": "Distância",
+    "supersonic": "Supersônico",
+    "air": "No ar",
+    "avgBoost": "Boost méd.",
+    "boostUsed": "Usado",
+    "boostCollected": "Coletado",
+    "empty": "Em 0",
+    "full": "Em 100",
+    "note": "O jogo só mostra esses dados dos carros do seu time."
+  },
+  "fieldMap": {
+    "title": "Toques no campo",
+    "touchLegend": "Toque: maior, mais forte",
+    "goalLegend": "Gol",
+    "goalBy": "Gol de {{name}}",
+    "clock": "Faltavam {{time}}",
+    "overtime": "Na prorrogação",
+    "height": "A {{count}} m de altura",
+    "everyone": "Todos",
+    "strongest": "Mais forte",
+    "average": "Média",
+    "rivalHalf": "Campo rival"
+  },
   "roster": {
     "playerCount": "{{count}} jogador",
     "playerCount_plural": "{{count}} jogadores",
@@ -87,10 +114,12 @@
     "unknownScorer": "Desconhecido",
     "unknownPlayer": "Jogador",
     "goalsOnly": "Somente gols",
-    "showAll": "Mostrar tudo"
+    "showAll": "Mostrar tudo",
+    "crossbar": "Travessão"
   },
   "goals": {
-    "title": "Gols"
+    "title": "Gols",
+    "deflectedBy": "Desvio de {{name}}"
   },
   "page": {
     "notFoundTitle": "Partida não encontrada",

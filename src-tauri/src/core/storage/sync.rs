@@ -336,7 +336,8 @@ fn hydrate_match_player(
     conn.query_row(
         "SELECT mp.id, m.guid, p.primary_id, mp.team_num, mp.score, mp.goals, mp.shots,
                 mp.assists, mp.saves, mp.touches, mp.car_touches, mp.demos, mp.speed, mp.boost,
-                mp.mmr, mp.head_to_head_json, mp.kickoff_goals
+                mp.mmr, mp.head_to_head_json, mp.kickoff_goals, mp.car, mp.telemetry_json,
+                mp.hits_json
          FROM match_players mp
          JOIN matches m ON m.id = mp.match_id
          JOIN players p ON p.id = mp.player_id
@@ -360,6 +361,9 @@ fn hydrate_match_player(
             let mmr = row.get::<_, Option<i32>>(14)?;
             let head_to_head_json = row.get::<_, Option<String>>(15)?;
             let kickoff_goals = row.get::<_, i32>(16)?;
+            let car = row.get::<_, Option<String>>(17)?;
+            let telemetry_json = row.get::<_, Option<String>>(18)?;
+            let hits_json = row.get::<_, Option<String>>(19)?;
 
             Ok(serde_json::json!({
                 "local_id": local_id,
@@ -379,6 +383,9 @@ fn hydrate_match_player(
                 "mmr": mmr,
                 "head_to_head_json": head_to_head_json,
                 "kickoff_goals": kickoff_goals,
+                "car": car,
+                "telemetry_json": telemetry_json,
+                "hits_json": hits_json,
             }))
         },
     )

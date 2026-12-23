@@ -331,6 +331,12 @@ fn map_match_events(
                 "GoalScored" => {
                     let scorer = parsed.get("scorer").cloned().unwrap_or_else(|| serde_json::json!({}));
                     let assister = parsed.get("assister").cloned();
+                    // Only worth telling when the ball went in off somebody else.
+                    let deflected_by = parsed
+                        .get("lastTouch")
+                        .and_then(|touch| touch.get("name"))
+                        .and_then(|name| name.as_str())
+                        .filter(|name| !name.is_empty() && Some(*name) != scorer["name"].as_str());
                     serde_json::json!({
                         "team": scorer.get("teamNum").and_then(|v| v.as_i64()).unwrap_or(0),
                         "scorer_id": scorer.get("id").and_then(|v| v.as_str()).unwrap_or_default(),
@@ -343,6 +349,9 @@ fn map_match_events(
                             .as_ref()
                             .and_then(|value| value.get("name"))
                             .and_then(|v| v.as_str()),
+                        "ball_speed": parsed.get("ballSpeed").and_then(|v| v.as_f64()),
+                        "location": parsed.get("location"),
+                        "deflected_by": deflected_by,
                     })
                 }
                 "StatfeedEvent" => serde_json::json!({
@@ -358,6 +367,15 @@ fn map_match_events(
                         .and_then(|v| v.as_str())
                         .unwrap_or("Jugador"),
                 }),
+                "CrossbarHit" => {
+                    let player = &parsed["player"];
+                    serde_json::json!({
+                        "team": player["teamNum"].as_i64().unwrap_or(0),
+                        "player_id": player["id"].as_str().filter(|id| !id.is_empty()),
+                        "player_name": player["name"].as_str().filter(|name| !name.is_empty()),
+                        "ball_speed": parsed["ballSpeed"].as_f64(),
+                    })
+                }
                 _ => parsed,
             };
 
@@ -381,11 +399,6 @@ fn build_goals_from_events(events: &[Value]) -> Vec<Value> {
             }
 
             let data = event.get("data")?;
-            let ball_speed = data
-                .get("ball_speed")
-                .and_then(|v| v.as_f64())
-                .or_else(|| data.get("ballSpeed").and_then(|v| v.as_f64()))
-                .unwrap_or(0.0);
 
             Some(serde_json::json!({
                 "id": event.get("id").and_then(|v| v.as_str()).map(|s| s.to_string()).unwrap_or_else(|| idx.to_string()),
@@ -395,7 +408,9 @@ fn build_goals_from_events(events: &[Value]) -> Vec<Value> {
                 "assisterId": data.get("assister_id").and_then(|v| v.as_str()),
                 "assisterName": data.get("assister_name").and_then(|v| v.as_str()),
                 "time": event.get("timestamp").and_then(|v| v.as_i64()).unwrap_or(0),
-                "ballSpeed": ball_speed,
+                "ballSpeed": data.get("ball_speed").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                "location": data.get("location"),
+                "deflectedBy": data.get("deflected_by"),
             }))
         })
         .collect()

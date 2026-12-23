@@ -14,7 +14,7 @@ import { periodCard, shareIdentity } from "@/lib/share/build";
 import type { ShareCard } from "@/lib/share/model";
 import { Button } from "@/components/ui/Button";
 import { evaluateAchievements } from "@/lib/achievements";
-import { formatDuration, formatNumber } from "@/lib/utils";
+import { formatDuration, formatNumber, formatSpeed } from "@/lib/utils";
 import {
   AlertTriangle,
   ArrowRight,
@@ -293,7 +293,7 @@ export function RecordsPage() {
                         </p>
                         <p className="numeral text-xl font-bold text-text-primary">
                           {isSpeed
-                            ? `${formatNumber(Math.round(record.value))} uu/s`
+                            ? formatSpeed(record.value)
                             : formatNumber(Math.round(record.value))}
                         </p>
                         {record.startTime && (

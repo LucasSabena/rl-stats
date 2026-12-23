@@ -3,7 +3,7 @@ use crate::core::mmr::{playlist_label_to_key, update_local_mmr_estimate};
 use crate::core::models::{
     LiveMatchState, LivePlayer, Player, PlayerStats, RlEvent, SessionSummary,
 };
-use crate::core::settings::{get_settings, set_settings, AppSettings};
+use crate::core::settings::{get_settings, set_settings, signed_in_steam_id, AppSettings};
 use crate::core::storage::{
     compute_head_to_head_conn, finish_match_conn, get_conn, get_or_create_player_conn,
     insert_match_conn, insert_match_event_conn, insert_match_player_conn, insert_session_conn,
@@ -11,9 +11,12 @@ use crate::core::storage::{
     MatchMmrSnapshot, MatchPlayerRow,
 };
 use crate::error::AppResult;
-use chrono::{Local, Utc};
+use chrono::{DateTime, Local, Utc};
 use std::collections::HashMap;
+use telemetry::{Measured, TelemetryTracker};
 use tracing::{debug, info, warn};
+
+mod telemetry;
 
 /// State machine for match lifecycle tracking.
 #[derive(Clone, Debug, PartialEq)]
@@ -36,12 +39,28 @@ pub struct SessionManager {
     score_blue: i32,
     score_orange: i32,
     players: HashMap<String, LivePlayer>,
+    account_taken: bool,
     events: Vec<(String, String, chrono::DateTime<chrono::Utc>, Option<i32>)>, // (event_type, json, occurred_at, game clock)
     ball_speed: f64,
     /// Numeric playlist id reported by the Stats API for the current match.
     /// `None` for streams that do not emit it.
     playlist_id: Option<i32>,
     winner_team_num: Option<i32>,
+    /// The game called the match off (somebody never joined or left early).
+    no_contest: bool,
+    /// A replay is on screen: the one after a goal, or a saved one.
+    in_replay: bool,
+    /// The game announced a saved replay (Match History) instead of a match.
+    replay_loaded: bool,
+    /// At least one snapshot was being played and not replayed.
+    seen_live_play: bool,
+    /// The match on screen is on record. The game keeps reporting it until the
+    /// podium closes, which must not be taken for another match.
+    saved: bool,
+    /// Scorer, team and clock of the goal this round ended with. The clock
+    /// stops with a goal, so the same three again are the same goal.
+    last_goal: Option<(String, i32, i32)>,
+    telemetry: TelemetryTracker,
     /// Highest number of distinct players any UpdateState snapshot reported.
     /// Sticky: once the roster grew it never drops back, so a teammate leaving
     /// mid-match cannot turn a real match into a solo session.
@@ -107,10 +126,18 @@ impl SessionManager {
             score_blue: 0,
             score_orange: 0,
             players: HashMap::new(),
+            account_taken: false,
             events: Vec::new(),
             ball_speed: 0.0,
             playlist_id: None,
             winner_team_num: None,
+            no_contest: false,
+            in_replay: false,
+            replay_loaded: false,
+            seen_live_play: false,
+            saved: false,
+            last_goal: None,
+            telemetry: TelemetryTracker::default(),
             max_player_count: 0,
             had_opposing_teams: false,
             last_touch_team: None,
@@ -133,6 +160,12 @@ impl SessionManager {
     /// When the current session started, if it has started.
     pub fn started_at(&self) -> Option<chrono::DateTime<chrono::Utc>> {
         self.start_time
+    }
+
+    /// Keeps this match from giving the profile its identity: the account
+    /// playing it already belongs to another profile.
+    pub fn mark_account_taken(&mut self) {
+        self.account_taken = true;
     }
 
     pub fn players(&self) -> &HashMap<String, LivePlayer> {
@@ -166,10 +199,10 @@ impl SessionManager {
     /// - any score at all, which shows the other side exists even if the
     ///   roster snapshot only ever listed one team.
     fn is_training_by_content(&self) -> bool {
-        // A winner reported by MatchEnded is proof of a real match: Free Play
+        // An end reported by MatchEnded is proof of a real match: Free Play
         // never ends. This is checked first so it also covers the degenerate
         // case where no roster snapshot ever arrived.
-        if self.winner_team_num.is_some() {
+        if self.winner_team_num.is_some() || self.no_contest {
             return false;
         }
         // A server-side match carries a real match_guid (`is_online`): it can
@@ -188,23 +221,52 @@ impl SessionManager {
         !self.had_opposing_teams && self.score_blue == 0 && self.score_orange == 0
     }
 
-    /// Map a goal's scorer onto a key that exists in `self.players`.
+    /// Whether this is a saved replay being watched, not a match being
+    /// played. A replay reports the same events as the match it shows, so
+    /// saving it would count the match again, on the day it was watched.
+    pub fn is_saved_replay(&self) -> bool {
+        self.replay_loaded || (self.in_replay && !self.seen_live_play)
+    }
+
+    /// Whether the session shows something that is on record already, or must
+    /// never be.
+    fn has_nothing_to_record(&self) -> bool {
+        self.saved || self.is_saved_replay()
+    }
+
+    /// Whether what is on screen already happened (goal replay included).
+    pub fn is_replaying(&self) -> bool {
+        self.in_replay || self.replay_loaded
+    }
+
+    /// Map the player of an event onto a key that exists in `self.players`.
     ///
-    /// Kickoff goals are stored per player and read back by the session's
-    /// player key at persist time. The scorer id comes from a different
-    /// parser path (`PrimaryId`/`Id`) than the player map key
+    /// Kickoff goals and ball hits are stored per player and read back by the
+    /// session's player key at persist time. The scorer id comes from a
+    /// different parser path (`PrimaryId`/`Id`) than the player map key
     /// (`PrimaryId`/`id`, falling back to the object index or the name), so an
     /// exact match is not guaranteed — and a mismatch means the count is
     /// written under a key nobody ever reads, leaving kickoff goals at zero.
-    fn resolve_scorer_key(&self, scorer: &crate::core::models::StatfeedTarget) -> Option<String> {
-        if !scorer.id.is_empty() {
-            if self.players.contains_key(&scorer.id) {
-                return Some(scorer.id.clone());
+    fn resolve_player_key(&self, target: &crate::core::models::StatfeedTarget) -> Option<String> {
+        if !target.id.is_empty() {
+            if self.players.contains_key(&target.id) {
+                return Some(target.id.clone());
             }
             if let Some(key) = self
                 .players
                 .keys()
-                .find(|k| k.eq_ignore_ascii_case(&scorer.id))
+                .find(|k| k.eq_ignore_ascii_case(&target.id))
+            {
+                return Some(key.clone());
+            }
+        }
+
+        // Real events carry no id, only the index the player has in this match.
+        if target.shortcut > 0 {
+            if let Some((key, _)) = self
+                .players
+                .iter()
+                .find(|(_, p)| p.shortcut == target.shortcut && p.name == target.name)
             {
                 return Some(key.clone());
             }
@@ -214,17 +276,17 @@ impl SessionManager {
         // when no id is present. Two roster entries can share a name (party
         // members, bots vs humans): a bare first-match could attribute the
         // kickoff goal to the wrong team. Only accept a unique name, or
-        // disambiguate by the scorer's team from the goal payload.
-        if !scorer.name.is_empty() {
+        // disambiguate by the team from the event payload.
+        if !target.name.is_empty() {
             let mut by_name = self
                 .players
                 .iter()
-                .filter(|(_, p)| p.name.eq_ignore_ascii_case(&scorer.name));
+                .filter(|(_, p)| p.name.eq_ignore_ascii_case(&target.name));
             match (by_name.next(), by_name.next()) {
                 (Some((key, _)), None) => return Some(key.clone()),
                 (Some(_), Some(_)) => {
                     if let Some((key, _)) = self.players.iter().find(|(_, p)| {
-                        p.name.eq_ignore_ascii_case(&scorer.name) && p.team == scorer.team_num
+                        p.name.eq_ignore_ascii_case(&target.name) && p.team == target.team_num
                     }) {
                         return Some(key.clone());
                     }
@@ -237,9 +299,9 @@ impl SessionManager {
     }
 
     /// Anchor the start of a round for kickoff-goal detection.
-    fn mark_round_start(&mut self) {
+    fn mark_round_start(&mut self, at: DateTime<Utc>) {
         self.round_start_game_time = Some(self.time_remaining);
-        self.round_start_wall_time = Some(Utc::now());
+        self.round_start_wall_time = Some(at);
     }
 
     /// Was the goal being processed scored straight off a kickoff?
@@ -254,7 +316,11 @@ impl SessionManager {
     /// do not report `GoalTime`. Returns false when no anchor has been
     /// observed, so an unknown anchor can never mark every goal as a kickoff
     /// goal.
-    fn is_kickoff_goal(&self, goal: &crate::core::models::GoalScoredData) -> bool {
+    fn is_kickoff_goal(
+        &self,
+        goal: &crate::core::models::GoalScoredData,
+        at: DateTime<Utc>,
+    ) -> bool {
         if goal.goal_time > 0 {
             return goal.goal_time <= self.kickoff_threshold_seconds;
         }
@@ -265,7 +331,7 @@ impl SessionManager {
             return self
                 .round_start_wall_time
                 .map(|start| {
-                    let elapsed = (Utc::now() - start).num_seconds();
+                    let elapsed = (at - start).num_seconds();
                     (0..=i64::from(self.kickoff_threshold_seconds)).contains(&elapsed)
                 })
                 .unwrap_or(false);
@@ -317,32 +383,56 @@ impl SessionManager {
             } else {
                 None
             },
+            is_replay: self.is_saved_replay(),
         }
     }
 
     /// Process an incoming RL event and update session state.
     pub fn handle_event(&mut self, event: RlEvent) {
+        self.handle_event_at(event, Utc::now());
+    }
+
+    /// `handle_event` for something that happened at a known moment, so a
+    /// recorded stream can be fed faster than it was played.
+    pub fn handle_event_at(&mut self, event: RlEvent, at: DateTime<Utc>) {
         if !matches!(event, RlEvent::Unknown) {
-            self.last_activity = Some(Utc::now());
+            self.last_activity = Some(at);
             self.idle_finalized = false;
         }
         match &event {
             RlEvent::MatchCreated | RlEvent::MatchInitialized => {
                 info!("Match created/initialized");
+                // A replay is announced before or after the match it loads.
+                let replay_loaded = self.replay_loaded && !self.has_meaningful_match_data();
                 self.reset();
+                self.saved = false;
+                self.replay_loaded = replay_loaded;
                 self.phase = MatchPhase::Active;
-                self.start_time = Some(Utc::now());
+                self.start_time = Some(at);
+            }
+            // Never for goal replays, but a match already being played must not
+            // be lost if that ever changes.
+            RlEvent::ReplayCreated if !self.seen_live_play => {
+                info!("Saved replay loaded; it will not be recorded");
+                self.replay_loaded = true;
             }
             RlEvent::UpdateState {
                 match_guid,
                 game,
                 players,
             } => {
+                if self.saved && !game.has_winner {
+                    // Another match, whose start the app missed.
+                    self.reset();
+                    self.saved = false;
+                }
                 if self.phase == MatchPhase::Waiting {
                     self.phase = MatchPhase::Active;
-                    self.start_time = Some(Utc::now());
+                    self.start_time = Some(at);
                 }
                 if self.phase == MatchPhase::Active {
+                    self.in_replay = game.is_replay;
+                    self.seen_live_play |= !game.is_replay;
                     if let Some(guid) = match_guid {
                         self.match_guid = Some(guid.clone());
                         self.is_online = true;
@@ -365,7 +455,7 @@ impl SessionManager {
                         && game.time > 0
                         && game.time >= REGULATION_CLOCK_SECONDS - self.kickoff_threshold_seconds
                     {
-                        self.mark_round_start();
+                        self.mark_round_start(at);
                     }
                     // NOTE: a score change in this snapshot must NOT re-anchor
                     // the round. In the real stream the score update arrives
@@ -413,7 +503,16 @@ impl SessionManager {
                     // (e.g. teammate who left before MatchEnded). Without this, departed
                     // players are lost and the match looks like it had fewer participants.
                     for (key, player) in players.iter() {
-                        self.players.insert(key.clone(), player.clone());
+                        let mut player = player.clone();
+                        if player.car.is_none() {
+                            player.car = self.players.get(key).and_then(|p| p.car.clone());
+                        }
+                        self.players.insert(key.clone(), player);
+                    }
+                    if game.is_replay {
+                        self.telemetry.stop_play();
+                    } else {
+                        self.telemetry.tick(at, game.time, players);
                     }
                     info!(
                         player_count = players.len(),
@@ -437,32 +536,49 @@ impl SessionManager {
                     _ => "CountdownBegin",
                 };
                 info!("{} event", event_name);
-                self.mark_round_start();
+                self.in_replay = false;
+                if matches!(&event, RlEvent::RoundStarted) {
+                    self.last_goal = None;
+                    self.telemetry.start_play();
+                } else {
+                    self.telemetry.stop_play();
+                }
+                self.mark_round_start(at);
                 // GoalReplayEnd is only used as a kickoff anchor; it is not
                 // part of the persisted match timeline.
                 if !matches!(&event, RlEvent::GoalReplayEnd) {
                     let json =
                         serde_json::json!({"time_remaining": self.time_remaining}).to_string();
-                    self.events.push((
-                        event_name.into(),
-                        json,
-                        Utc::now(),
-                        Some(self.time_remaining),
-                    ));
+                    self.events
+                        .push((event_name.into(), json, at, Some(self.time_remaining)));
                 }
+            }
+            RlEvent::GoalReplayStart if self.phase == MatchPhase::Active => {
+                self.in_replay = true;
+                self.telemetry.stop_play();
             }
             RlEvent::GoalScored { data } if self.phase == MatchPhase::Active => {
                 // Replay artifacts: real streams emit a second `GoalScored`
-                // with an empty scorer, `GoalTime=0` and no `Shortcut` while
-                // the replay plays. Persisting it added ghost goals to the
-                // backfill timeline and re-anchoring on it corrupted the round
-                // bookkeeping mid-replay.
+                // while the replay plays, either with an empty scorer and
+                // `GoalTime=0` or as a copy of the first one. Persisting it
+                // added ghost goals to the backfill timeline and re-anchoring
+                // on it corrupted the round bookkeeping mid-replay.
                 let unknown_scorer = data.scorer.name.trim().is_empty()
                     || data.scorer.name.eq_ignore_ascii_case("unknown");
-                if unknown_scorer && data.goal_time <= 0 {
-                    debug!("Ignoring replay-artifact GoalScored without a scorer");
+                let goal = (
+                    data.scorer.name.clone(),
+                    data.scorer.team_num,
+                    self.time_remaining,
+                );
+                if self.in_replay
+                    || (unknown_scorer && data.goal_time <= 0)
+                    || self.last_goal.as_ref() == Some(&goal)
+                {
+                    debug!("Ignoring replay-artifact GoalScored");
                     return;
                 }
+                self.last_goal = Some(goal);
+                self.telemetry.stop_play();
 
                 info!(
                     scorer = %data.scorer.name,
@@ -483,15 +599,15 @@ impl SessionManager {
                 let json = serde_json::to_string(&value).unwrap_or_default();
                 let goal_clock = self.time_remaining;
                 self.events
-                    .push(("GoalScored".into(), json, Utc::now(), Some(goal_clock)));
+                    .push(("GoalScored".into(), json, at, Some(goal_clock)));
 
                 // Classify before the anchor moves: `GoalTime` is authoritative
                 // when present, and the fallback anchors must be read as they
                 // were during the round that just ended.
-                let is_kickoff_goal = self.is_kickoff_goal(data);
+                let is_kickoff_goal = self.is_kickoff_goal(data, at);
 
                 if is_kickoff_goal {
-                    match self.resolve_scorer_key(&data.scorer) {
+                    match self.resolve_player_key(&data.scorer) {
                         Some(key) => {
                             *self.kickoff_goals_by_player.entry(key.clone()).or_insert(0) += 1;
                             info!(
@@ -520,25 +636,44 @@ impl SessionManager {
                 // GoalReplayEnd (see above): re-anchoring at the goal moment
                 // would push every overtime kickoff goal outside the window.
                 if !self.is_overtime {
-                    self.mark_round_start();
+                    self.mark_round_start(at);
+                }
+            }
+            RlEvent::BallHit { data } if self.phase == MatchPhase::Active && !self.in_replay => {
+                let clock = (!self.is_overtime).then_some(self.time_remaining);
+                for player in &data.players {
+                    if let Some(key) = self.resolve_player_key(player) {
+                        self.telemetry.hit(at, key, clock, data);
+                    }
                 }
             }
             RlEvent::StatfeedEvent { data } if self.phase == MatchPhase::Active => {
                 debug!(event = %data.event_name, target = %data.main_target.name, "Statfeed event");
                 let json = serde_json::to_string(&data).unwrap_or_default();
-                self.events
-                    .push(("StatfeedEvent".into(), json, Utc::now(), None));
+                self.events.push(("StatfeedEvent".into(), json, at, None));
             }
-            RlEvent::MatchEnded { winner_team_num } if self.phase == MatchPhase::Active => {
-                info!(?winner_team_num, "Match ended");
+            RlEvent::MatchEnded { .. } | RlEvent::MatchDestroyed | RlEvent::PodiumStart
+                if self.has_nothing_to_record() =>
+            {
+                info!("Podium or saved replay closed; nothing to record");
+                self.reset();
+            }
+            RlEvent::MatchEnded {
+                winner_team_num,
+                no_contest,
+            } if self.phase == MatchPhase::Active => {
+                info!(?winner_team_num, no_contest, "Match ended");
                 self.winner_team_num = *winner_team_num;
+                self.no_contest = *no_contest;
                 self.phase = MatchPhase::Finished;
             }
             RlEvent::MatchPaused => {
                 info!("Match paused");
+                self.telemetry.stop_play();
             }
             RlEvent::MatchUnpaused => {
                 info!("Match unpaused");
+                self.telemetry.start_play();
             }
             RlEvent::MatchDestroyed | RlEvent::PodiumStart => {
                 if self.phase == MatchPhase::Active && self.has_meaningful_match_data() {
@@ -550,17 +685,18 @@ impl SessionManager {
                     if matches!(&event, RlEvent::PodiumStart) {
                         info!("Podium start");
                         let json = serde_json::json!({"type": "PodiumStart"}).to_string();
-                        self.events
-                            .push(("PodiumStart".into(), json, Utc::now(), None));
+                        self.events.push(("PodiumStart".into(), json, at, None));
                     }
                     info!("Match destroyed / podium start");
                 }
             }
-            RlEvent::CrossbarHit { data } if self.phase == MatchPhase::Active => {
+            RlEvent::CrossbarHit { data }
+                if self.phase == MatchPhase::Active && !self.in_replay =>
+            {
                 info!(player = %data.player.name, "Crossbar hit");
                 let json = serde_json::to_string(&data).unwrap_or_default();
                 self.events
-                    .push(("CrossbarHit".into(), json, Utc::now(), None));
+                    .push(("CrossbarHit".into(), json, at, Some(self.time_remaining)));
             }
             _ => {}
         }
@@ -595,7 +731,10 @@ impl SessionManager {
         let arena = self.arena.clone();
 
         let winner = self.winner_team_num.or({
-            if self.score_blue > self.score_orange {
+            // A match called off has no winner, whatever the scoreboard says.
+            if self.no_contest {
+                None
+            } else if self.score_blue > self.score_orange {
                 Some(0)
             } else if self.score_orange > self.score_blue {
                 Some(1)
@@ -610,6 +749,8 @@ impl SessionManager {
         // must not count as a played match anywhere.
         let status = if is_training {
             crate::core::models::MATCH_STATUS_COMPLETED
+        } else if self.no_contest {
+            crate::core::models::MATCH_STATUS_CANCELLED
         } else {
             crate::core::models::derive_match_status(
                 winner,
@@ -682,7 +823,11 @@ impl SessionManager {
         conn.execute("BEGIN IMMEDIATE", [])
             .map_err(|e| crate::error::AppError::StorageError(format!("BEGIN failed: {e}")))?;
 
-        let local_identity = resolve_local_player_identity(self.players.values(), &settings);
+        let local_identity = resolve_local_player_identity(
+            self.players.values(),
+            &settings,
+            signed_in_steam_id().as_deref(),
+        );
 
         let h2h_map: HashMap<String, crate::core::models::HeadToHeadRecord> =
             if let Some((local_pid, _)) = &local_identity {
@@ -718,6 +863,18 @@ impl SessionManager {
                     .copied()
                     .flatten();
                 let kickoff_goals = *self.kickoff_goals_by_player.get(primary_id).unwrap_or(&0);
+                let Measured {
+                    telemetry,
+                    top_speed,
+                    avg_boost,
+                    hits,
+                } = if is_training {
+                    // Free Play has unlimited boost and no rounds: its numbers
+                    // would not compare with anything.
+                    Measured::default()
+                } else {
+                    self.telemetry.measured(primary_id)
+                };
                 let player_stats = PlayerStats {
                     score: live.score,
                     goals: live.goals,
@@ -727,11 +884,14 @@ impl SessionManager {
                     touches: live.touches,
                     car_touches: live.car_touches,
                     demos: live.demos,
-                    speed: live.speed,
-                    boost: live.boost,
+                    speed: top_speed,
+                    boost: avg_boost,
                     mmr,
                     kickoff_goals,
                     head_to_head: None,
+                    car: live.car.clone(),
+                    telemetry,
+                    hits,
                 };
 
                 let player_id = get_or_create_player_conn(&conn, primary_id, &live.name)?;
@@ -755,7 +915,12 @@ impl SessionManager {
                     primary_id: primary_id.clone(),
                     name: live.name.clone(),
                     team_num: live.team,
-                    stats: player_stats,
+                    // The summary goes to the UI and is stored again whole:
+                    // hundreds of hits have no place in it.
+                    stats: PlayerStats {
+                        hits: Vec::new(),
+                        ..player_stats
+                    },
                 });
             }
 
@@ -795,8 +960,6 @@ impl SessionManager {
             }
         };
         self.match_id = Some(match_id);
-
-        let local_identity = resolve_local_player_identity(self.players.values(), &settings);
 
         let my_team = local_identity.as_ref().map(|(_, team_num)| *team_num);
 
@@ -970,8 +1133,7 @@ impl SessionManager {
             // primary id (or linked ids) already exists and the detected player
             // resolved through another path, silently overwriting it would hide
             // prior match history — the mismatch flow decides instead.
-            let should_save =
-                settings.local_primary_id.is_none() && settings.linked_player_ids.is_empty();
+            let should_save = settings.local_identity_ids().is_empty() && !self.account_taken;
             if should_save {
                 settings.local_primary_id = Some(local_primary_id.clone());
                 settings.link_player_id(local_primary_id);
@@ -995,6 +1157,7 @@ impl SessionManager {
         // collide on) this minted a duplicate row with an inflated duration,
         // which is what polluted the history and the match analytics.
         self.reset();
+        self.saved = true;
         Ok(PersistResult {
             match_id,
             is_training,
@@ -1005,6 +1168,7 @@ impl SessionManager {
         })
     }
 
+    /// Forgets the match. `saved` outlives it: the podium comes after the save.
     fn reset(&mut self) {
         self.phase = MatchPhase::Waiting;
         self.match_id = None;
@@ -1017,9 +1181,16 @@ impl SessionManager {
         self.score_blue = 0;
         self.score_orange = 0;
         self.players.clear();
+        self.account_taken = false;
         self.events.clear();
         self.ball_speed = 0.0;
         self.winner_team_num = None;
+        self.no_contest = false;
+        self.in_replay = false;
+        self.replay_loaded = false;
+        self.seen_live_play = false;
+        self.last_goal = None;
+        self.telemetry = TelemetryTracker::default();
         self.playlist_id = None;
         self.max_player_count = 0;
         self.had_opposing_teams = false;
@@ -1052,7 +1223,10 @@ impl SessionManager {
     }
 
     fn finalize_training_stint(&mut self, min_idle_secs: i64) -> bool {
-        if self.phase != MatchPhase::Active || !self.is_training_by_content() {
+        if self.phase != MatchPhase::Active
+            || !self.is_training_by_content()
+            || self.has_nothing_to_record()
+        {
             return false;
         }
         let Some(last) = self.last_activity else {
@@ -1082,7 +1256,7 @@ impl SessionManager {
     /// signal — `MatchCreated` also fires when hopping into Free Play, and
     /// Free Play with a party reports multiple players on one team).
     pub fn is_real_match(&self) -> bool {
-        !self.is_training_by_content()
+        !self.is_training_by_content() && !self.is_saved_replay()
     }
 
     /// Force-finalizes the in-memory session when the app is exiting.
@@ -1092,7 +1266,10 @@ impl SessionManager {
     /// this to persist whatever is in memory instead of dropping it.
     /// Returns `true` when there is something worth persisting.
     pub fn force_finalize_for_exit(&mut self) -> bool {
-        if self.phase != MatchPhase::Active || !self.has_meaningful_match_data() {
+        if self.phase != MatchPhase::Active
+            || !self.has_meaningful_match_data()
+            || self.has_nothing_to_record()
+        {
             return false;
         }
         // Use the last activity as the end time: it is the closest we get to
@@ -1157,11 +1334,32 @@ impl Default for SessionManager {
     }
 }
 
+/// Finds which player of the roster is the local one, or `None` when that
+/// cannot be told. The game never says it, and the answer is stored as the
+/// profile's identity and decides who won: an unknown player is recoverable
+/// (the rosters are kept and re-read once the account is known), a stranger
+/// taken for the local player is not.
+///
+/// `signed_in_id` is the account the launcher has open
+/// (see [`crate::core::settings::signed_in_steam_id`]).
 pub fn resolve_local_player_identity<'a>(
     players: impl Iterator<Item = &'a LivePlayer>,
     settings: &AppSettings,
+    signed_in_id: Option<&str>,
 ) -> Option<(String, i32)> {
     let players = players.collect::<Vec<_>>();
+    let found = |player: &LivePlayer| Some((player.id.clone(), player.team));
+
+    // The open account beats the configured one: both can be in the same
+    // lobby when someone else is using the other.
+    if settings.active_platform.as_deref() != Some("epic") {
+        if let Some(player) = players
+            .iter()
+            .find(|player| signed_in_id == Some(player.id.as_str()))
+        {
+            return found(player);
+        }
+    }
 
     // Any linked identity counts as the local player — Steam and Epic report
     // different PrimaryIds for the same Rocket League account.
@@ -1171,45 +1369,41 @@ pub fn resolve_local_player_identity<'a>(
             .iter()
             .find(|player| linked_ids.iter().any(|id| id == &player.id))
         {
-            return Some((player.id.clone(), player.team));
+            return found(player);
         }
     }
 
-    // When the running install's platform is known (Steam vs Epic), prefer the
-    // in-match player whose PrimaryId belongs to that platform before falling
-    // back to name matching. This prevents a name match from resolving to the
-    // wrong platform account when the same name exists on both.
-    if let Some(platform) = settings.active_platform.as_deref() {
-        let prefix = match platform {
-            "steam" => "Steam|",
-            "epic" => "Epic|",
-            _ => "",
-        };
-        if !prefix.is_empty() {
-            if let Some(player) = players.iter().find(|player| player.id.starts_with(prefix)) {
-                return Some((player.id.clone(), player.team));
-            }
-        }
-    }
+    // The local player is on the platform the game was started from. That
+    // rules players out; it only points at one when nobody else is on it.
+    let prefix = match settings.active_platform.as_deref() {
+        Some("steam") => "Steam|",
+        Some("epic") => "Epic|",
+        _ => "",
+    };
+    let on_platform: Vec<&LivePlayer> = players
+        .iter()
+        .copied()
+        .filter(|player| !prefix.is_empty() && player.id.starts_with(prefix))
+        .collect();
+    let candidates = if on_platform.is_empty() {
+        &players
+    } else {
+        &on_platform
+    };
 
-    for candidate_name in [
-        &settings.player_name,
-        settings.tracker_username.as_deref().unwrap_or(""),
-    ] {
-        let candidate_name = candidate_name.trim();
-        if candidate_name.is_empty() {
-            continue;
-        }
-
-        if let Some(player) = players
+    for name in identity_candidate_names(settings) {
+        let mut same_name = candidates
             .iter()
-            .find(|player| player.name.trim().eq_ignore_ascii_case(candidate_name))
-        {
-            return Some((player.id.clone(), player.team));
+            .filter(|player| player.name.trim().eq_ignore_ascii_case(&name));
+        if let (Some(player), None) = (same_name.next(), same_name.next()) {
+            return found(player);
         }
     }
 
-    None
+    match on_platform.as_slice() {
+        [player] => found(player),
+        _ => None,
+    }
 }
 
 pub fn identity_candidate_names(settings: &AppSettings) -> Vec<String> {
@@ -1244,8 +1438,7 @@ mod tests {
                 team_num: 0,
                 shortcut: 1,
             },
-            assister: None,
-            goal_time: 0,
+            ..Default::default()
         }
     }
 
@@ -1258,8 +1451,8 @@ mod tests {
                 team_num: 0,
                 shortcut: 1,
             },
-            assister: None,
             goal_time,
+            ..Default::default()
         }
     }
 
@@ -1267,19 +1460,88 @@ mod tests {
         LivePlayer {
             id: id.to_string(),
             name: name.to_string(),
-            team: 0,
-            score: 0,
-            goals: 0,
-            shots: 0,
-            assists: 0,
-            saves: 0,
-            touches: 0,
-            car_touches: 0,
-            demos: 0,
-            speed: 0.0,
-            boost: 0,
-            kickoff_goals: 0,
+            ..Default::default()
         }
+    }
+
+    fn local_id(
+        roster: &[(&str, &str)],
+        settings: &AppSettings,
+        signed_in: Option<&str>,
+    ) -> Option<String> {
+        let roster: Vec<LivePlayer> = roster
+            .iter()
+            .map(|(id, name)| live_player(id, name))
+            .collect();
+        resolve_local_player_identity(roster.iter(), settings, signed_in).map(|(id, _)| id)
+    }
+
+    fn playing_on(platform: &str) -> AppSettings {
+        AppSettings {
+            active_platform: Some(platform.into()),
+            ..AppSettings::default()
+        }
+    }
+
+    #[test]
+    fn a_stranger_on_the_same_platform_is_never_the_local_player() {
+        let roster = [
+            ("Epic|1|0", "Stranger"),
+            ("Epic|2|0", "Me"),
+            ("Steam|3|0", "Other"),
+        ];
+        let mut settings = playing_on("epic");
+        assert_eq!(local_id(&roster, &settings, None), None);
+
+        // Same with an account set up that is not in this lobby.
+        settings.local_primary_id = Some("Steam|9|0".into());
+        assert_eq!(local_id(&roster, &settings, None), None);
+
+        // The name settles it, and only on the platform being played.
+        settings.player_name = "me".into();
+        assert_eq!(
+            local_id(&roster, &settings, None).as_deref(),
+            Some("Epic|2|0")
+        );
+        settings.player_name = "Other".into();
+        assert_eq!(local_id(&roster, &settings, None), None);
+    }
+
+    #[test]
+    fn the_only_player_on_the_platform_is_the_local_one() {
+        let settings = playing_on("epic");
+        let lobby = [("Steam|1|0", "A"), ("Epic|2|0", "B"), ("PS4|3|0", "C")];
+        assert_eq!(
+            local_id(&lobby, &settings, None).as_deref(),
+            Some("Epic|2|0")
+        );
+    }
+
+    #[test]
+    fn two_players_with_the_same_name_settle_nothing() {
+        let mut settings = playing_on("steam");
+        settings.player_name = "Me".into();
+        let lobby = [("Steam|1|0", "Me"), ("Steam|2|0", "Me")];
+        assert_eq!(local_id(&lobby, &settings, None), None);
+    }
+
+    #[test]
+    fn the_open_steam_account_wins_over_the_configured_one() {
+        let mut settings = playing_on("steam");
+        settings.local_primary_id = Some("Steam|1|0".into());
+        let lobby = [("Steam|1|0", "Brother"), ("Steam|2|0", "Me")];
+        let signed_in = Some("Steam|2|0");
+        assert_eq!(
+            local_id(&lobby, &settings, signed_in).as_deref(),
+            Some("Steam|2|0")
+        );
+
+        // Steam can be open with anything while the game runs from Epic.
+        settings.active_platform = Some("epic".into());
+        assert_eq!(
+            local_id(&lobby, &settings, signed_in).as_deref(),
+            Some("Steam|1|0")
+        );
     }
 
     fn update_state_with(time: i32, players: HashMap<String, LivePlayer>) -> RlEvent {
@@ -1291,8 +1553,7 @@ mod tests {
                 is_overtime: false,
                 ball: None,
                 arena: Some("stadium_p".into()),
-                target: None,
-                playlist_id: None,
+                ..Default::default()
             },
             players,
         }
@@ -1340,8 +1601,7 @@ mod tests {
                 is_overtime: false,
                 ball: None,
                 arena: Some("stadium_p".into()),
-                target: None,
-                playlist_id: None,
+                ..Default::default()
             },
             players: two_players(),
         }
@@ -1645,6 +1905,7 @@ mod tests {
         session.handle_event(RlEvent::GoalScored { data: scorer("p1") });
         session.handle_event(RlEvent::MatchEnded {
             winner_team_num: Some(0),
+            no_contest: false,
         });
         assert_eq!(session.phase(), &MatchPhase::Finished);
 
@@ -1751,8 +2012,7 @@ mod tests {
                 is_overtime: false,
                 ball: None,
                 arena: Some("stadium_p".into()),
-                target: None,
-                playlist_id: None,
+                ..Default::default()
             },
             players,
         });
@@ -1770,6 +2030,7 @@ mod tests {
         session.handle_event(RlEvent::MatchCreated);
         session.handle_event(RlEvent::MatchEnded {
             winner_team_num: Some(0),
+            no_contest: false,
         });
 
         assert!(session.is_real_match());
@@ -1797,8 +2058,7 @@ mod tests {
                 is_overtime: false,
                 ball: None,
                 arena: Some("stadium_p".into()),
-                target: None,
-                playlist_id: None,
+                ..Default::default()
             },
             players,
         });
@@ -1878,13 +2138,14 @@ mod tests {
                     is_overtime: false,
                     ball: None,
                     arena: Some("stadium_p".into()),
-                    target: None,
                     playlist_id: Some(playlist_id),
+                    ..Default::default()
                 },
                 players,
             });
             session.handle_event(RlEvent::MatchEnded {
                 winner_team_num: Some(0),
+                no_contest: false,
             });
 
             let result = session.persist_finished_match(&pool).unwrap();
@@ -1983,8 +2244,7 @@ mod tests {
                 is_overtime,
                 ball: None,
                 arena: Some("stadium_p".into()),
-                target: None,
-                playlist_id: None,
+                ..Default::default()
             },
             players: {
                 let mut players = HashMap::new();

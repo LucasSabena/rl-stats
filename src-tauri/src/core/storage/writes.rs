@@ -174,15 +174,31 @@ pub(crate) fn get_or_create_player_conn(
     Ok(id)
 }
 
+/// `telemetry_json` and `hits_json` of a player row, `NULL` without data.
+pub(super) fn measured_json(
+    stats: &crate::core::models::PlayerStats,
+) -> AppResult<(Option<String>, Option<String>)> {
+    let telemetry = stats
+        .telemetry
+        .as_ref()
+        .map(serde_json::to_string)
+        .transpose()?;
+    let hits = (!stats.hits.is_empty())
+        .then(|| serde_json::to_string(&stats.hits))
+        .transpose()?;
+    Ok((telemetry, hits))
+}
+
 pub(crate) fn insert_match_player_conn(
     conn: &rusqlite::Connection,
     match_id: i64,
     player: MatchPlayerRow,
 ) -> AppResult<()> {
     let player_id = player.player_id;
+    let (telemetry, hits) = measured_json(&player.stats)?;
     conn.execute(
-        "INSERT INTO match_players (match_id, player_id, team_num, score, goals, shots, assists, saves, touches, car_touches, demos, speed, boost, mmr, head_to_head_json, kickoff_goals)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
+        "INSERT INTO match_players (match_id, player_id, team_num, score, goals, shots, assists, saves, touches, car_touches, demos, speed, boost, mmr, head_to_head_json, kickoff_goals, car, telemetry_json, hits_json)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)
          ON CONFLICT(match_id, player_id) DO UPDATE SET
          score = excluded.score,
          goals = excluded.goals,
@@ -196,7 +212,10 @@ pub(crate) fn insert_match_player_conn(
          boost = excluded.boost,
          mmr = excluded.mmr,
          head_to_head_json = excluded.head_to_head_json,
-         kickoff_goals = excluded.kickoff_goals",
+         kickoff_goals = excluded.kickoff_goals,
+         car = excluded.car,
+         telemetry_json = excluded.telemetry_json,
+         hits_json = excluded.hits_json",
         params![
             match_id,
             player_id,
@@ -214,6 +233,9 @@ pub(crate) fn insert_match_player_conn(
             player.stats.mmr,
             player.head_to_head_json,
             player.stats.kickoff_goals,
+            player.stats.car,
+            telemetry,
+            hits,
         ],
     )
     .map_err(|e| AppError::StorageError(e.to_string()))?;

@@ -667,6 +667,15 @@
       "tour": {
         "label": "App tour",
         "hint": "Goes through the screens and the game detection."
+      },
+      "pastReplays": {
+        "label": "Replays saved in the game"
+      },
+      "pastBallchasing": {
+        "label": "ballchasing.com account"
+      },
+      "pastSeasons": {
+        "label": "Ranks of past seasons"
       }
     }
   }

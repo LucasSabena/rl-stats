@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Crosshair, Shield, ShieldAlert, Swords, Zap } from "lucide-react";
+import { Crosshair, PanelTop, Shield, ShieldAlert, Swords, Zap } from "lucide-react";
 import { cn, formatDuration } from "@/lib/utils";
 import { useFriends } from "@/hooks/useFriends";
 import { PlayerLink } from "@/components/ui/PlayerLink";
@@ -12,7 +12,7 @@ interface ScoreTimelineProps {
   team1Name?: string;
 }
 
-type Kind = "goal" | "assist" | "save" | "epicSave" | "shot" | "demo";
+type Kind = "goal" | "assist" | "save" | "epicSave" | "shot" | "crossbar" | "demo";
 
 const KIND_META: Record<
   Exclude<Kind, "goal">,
@@ -26,11 +26,17 @@ const KIND_META: Record<
     tone: "text-accent-success",
   },
   shot: { icon: Crosshair, labelKey: "matchDetail:timeline.shot", tone: "text-text-tertiary" },
+  crossbar: {
+    icon: PanelTop,
+    labelKey: "matchDetail:timeline.crossbar",
+    tone: "text-accent-warning",
+  },
   demo: { icon: Swords, labelKey: "matchDetail:timeline.demolish", tone: "text-accent-danger" },
 };
 
 function classify(event: RlEvent): Kind | null {
   if (event.type === "GoalScored") return "goal";
+  if (event.type === "CrossbarHit") return "crossbar";
   if (event.type !== "StatfeedEvent") return null;
 
   const raw = String(

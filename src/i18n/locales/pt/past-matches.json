@@ -1,0 +1,135 @@
+{
+  "title": "Partidas antigas",
+  "intro": "O Rocket League não entrega o histórico a ninguém. O que dá para recuperar são os replays salvos por você ou por alguém que jogou com você.",
+  "bring": "Importar",
+  "failed": "Não foi possível concluir",
+  "replays": {
+    "hint": "Os que você salvou no jogo, de qualquer ano.",
+    "found_one": "Há {{count}} neste PC.",
+    "found_other": "Há {{count}} neste PC.",
+    "none": "Não há nenhum na pasta do jogo."
+  },
+  "folder": {
+    "title": "Outra pasta com replays",
+    "hint": "Uma cópia de outro PC ou de um disco antigo. Também procura nas subpastas."
+  },
+  "ballchasing": {
+    "hint": "Procura as partidas em que sua conta aparece, inclusive as enviadas por outros. Precisa de uma chave grátis, obtida entrando com a Steam, e envia ao site os ids das suas contas. Com milhares de partidas pode levar horas: se você parar, depois continua de onde estava.",
+    "key": "Chave da API",
+    "getKey": "Obter a chave",
+    "forget": "Esquecer a chave"
+  },
+  "progress": {
+    "looking": "Procurando partidas…",
+    "reading": "Lendo {{done}} de {{total}}",
+    "waiting": "O site pediu para esperar. Continua sozinho às {{time}}.",
+    "stop": "Parar",
+    "stopped": "Foi interrompido",
+    "paused": "Parado. O que foi importado fica salvo.",
+    "done": "Pronto",
+    "nothing": "Não há nada novo para importar"
+  },
+  "counts": {
+    "added_one": "{{count}} partida nova",
+    "added_other": "{{count}} partidas novas",
+    "linked_one": "{{count}} que você já tinha",
+    "linked_other": "{{count}} que você já tinha",
+    "notMine_one": "{{count}} sem a sua conta",
+    "notMine_other": "{{count}} sem a sua conta",
+    "unusable_one": "{{count}} que não serve (treino, bots ou danificada)",
+    "unusable_other": "{{count}} que não servem (treinos, bots ou danificadas)"
+  },
+  "errors": {
+    "invalidKey": "O ballchasing.com não aceitou a chave. Copie de novo.",
+    "blocked": "O ballchasing.com restringiu sua conta. Veja o que o site diz.",
+    "unreachable": "O ballchasing.com não responde. Tente mais tarde: continua de onde parou.",
+    "storage": "Não foi possível salvar no banco de dados.",
+    "folderNotFound": "Essa pasta não existe.",
+    "importRunning": "Espere a importação terminar ou pare-a."
+  },
+  "accounts": {
+    "question": "Alguma destas contas também é sua? Marque-a e importe as partidas de novo.",
+    "matches_one": "{{count}} partida",
+    "matches_other": "{{count}} partidas",
+    "mine": "É minha",
+    "linked": "É sua"
+  },
+  "totals": {
+    "added_one": "{{count}} partida importada.",
+    "added_other": "{{count}} partidas importadas.",
+    "range": "Vão de {{from}} a {{to}}.",
+    "linked_one": "Outra foi unida a uma que já estava.",
+    "linked_other": "Outras {{count}} foram unidas às que já estavam."
+  },
+  "remove": {
+    "button": "Remover",
+    "title_one": "Remover {{count}} partida importada?",
+    "title_other": "Remover {{count}} partidas importadas?",
+    "description": "As que o app gravou ficam. Você pode importar estas de novo quando quiser.",
+    "done_one": "{{count}} partida removida",
+    "done_other": "{{count}} partidas removidas"
+  },
+  "origin": {
+    "replay": "Vem de um replay salvo no jogo; o app não a gravou.",
+    "ballchasing": "Vem do ballchasing.com; o app não a gravou.",
+    "timeApproximate": "O horário é aproximado."
+  },
+  "playlists": {
+    "duel": "1v1",
+    "doubles": "2v2",
+    "standard": "3v3",
+    "soloStandard": "3v3 solo",
+    "quads": "4v4",
+    "tournament": "Torneios",
+    "heatseeker": "Heatseeker",
+    "hoops": "Hoops",
+    "rumble": "Rumble",
+    "dropshot": "Dropshot",
+    "snowday": "Snow Day"
+  },
+  "stats": {
+    "wins": "Vitórias",
+    "mvps": "MVP",
+    "goals": "Gols",
+    "assists": "Assistências",
+    "saves": "Defesas",
+    "shots": "Chutes"
+  },
+  "seasons": {
+    "title": "Temporadas",
+    "hint": "Seu rank, MMR e vitórias de cada temporada, segundo o rlstats.net.",
+    "open": "Ver temporadas",
+    "account": "Conta",
+    "openProfile": "Abrir meu perfil",
+    "chooseFile": "Escolher a página",
+    "saved_one": "{{count}} temporada salva",
+    "saved_other": "{{count}} temporadas salvas",
+    "notAProfile": "Essa página não é um perfil do rlstats.net",
+    "notAProfileHint": "Espere seu perfil carregar inteiro e salve de novo.",
+    "forget": "Apagar estas temporadas",
+    "forgetTitle": "Apagar as temporadas de {{account}}?",
+    "forgetDescription": "Suas partidas ficam. Para recuperar estas é preciso salvar a página de novo.",
+    "season": "Temporada",
+    "matches": "Partidas ranqueadas",
+    "played_one": "{{count}} partida",
+    "played_other": "{{count}} partidas",
+    "unranked": "Sem rank",
+    "casual": "MMR casual",
+    "reward": "Recompensa",
+    "number": "T{{number}}",
+    "legacy": "T{{number}} antiga",
+    "source": "Dados do rlstats.net ao salvar a página. O site só tem as temporadas em que alguém procurou seu perfil.",
+    "chart": {
+      "title": "MMR",
+      "seasons": "Por temporada",
+      "latest": "Últimas leituras"
+    },
+    "empty": {
+      "title": "Seu rank em cada temporada",
+      "description": "O rlstats.net guarda ranks desde 2018, mas não deixa programas entrarem. São três passos, uma vez só:",
+      "open": "Abra seu perfil no navegador. Se não aparecer, procure pelo seu nome.",
+      "save": "Com o perfil na tela, aperte Ctrl+S e salve a página.",
+      "choose": "Escolha o arquivo .html que foi salvo."
+    }
+  }
+}

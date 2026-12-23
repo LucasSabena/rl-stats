@@ -38,7 +38,7 @@ This app is designed with a "local-first, privacy-by-default" architecture. No m
 **Mitigation**:
 - No analytics libraries (Google Analytics, Mixpanel, etc.)
 - No crash reporting without explicit opt-in
-- No network requests except for updater checks
+- No network requests except for updater checks and the features the user turns on
 - CSP `default-src 'self'` prevents inline scripts and external resources
 - Code review required for any new dependency with network capability
 
@@ -121,6 +121,8 @@ The app operates entirely on your local machine. Your match data, statistics, an
 
 **Cloud Sync**: If you create an account and activate a cloud sync plan, the app may upload profile metadata, settings, match history, player rows, match events, sessions, caches, friends, and presets needed to reproduce the same local experience on another device. Cloud sync remains off unless the user explicitly enables it.
 
+**Past Matches**: If you enter a ballchasing.com key and start an import, the app asks that site for the replays your account ids are in. The key stays in the local database, out of exports and cloud sync. Importing replay files and rlstats.net pages happens on your PC and sends nothing.
+
 **Update Checks**: The app checks our GitHub releases page for updates. This sends your app version and OS platform so we can serve the correct update file.
 
 ### Your Data Rights
@@ -138,6 +140,7 @@ Logs: %APPDATA%\rl-stats\logs\
 
 ### Third-Party Services
 - **GitHub**: Used for hosting releases and update manifests
+- **ballchasing.com**: Optional source of past matches, only with the key you enter
 - **Supabase**: Planned optional cloud sync backend for authenticated users only
 - **Stripe**: Planned optional subscription billing provider
 

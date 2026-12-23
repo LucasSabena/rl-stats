@@ -14,12 +14,12 @@ const player = (
 };
 
 const PLAYERS: Player[] = [
-  player("Kaelis", 0, [412, 2, 0, 1, 78, 1410]),
-  player("Riptide", 0, [286, 1, 1, 0, 34, 980]),
-  player("Atenea", 0, [190, 0, 1, 3, 100, 2200]),
-  player("Voltari", 1, [301, 1, 0, 2, 12, 1530]),
-  player("Momo", 1, [244, 1, 0, 1, 55, 760]),
-  player("NyxShadow", 1, [128, 0, 1, 0, 90, 1890]),
+  player("Kaelis", 0, [412, 2, 0, 1, 78, 51]),
+  player("Riptide", 0, [286, 1, 1, 0, 34, 35]),
+  player("Atenea", 0, [190, 0, 1, 3, 100, 80]),
+  player("Voltari", 1, [301, 1, 0, 2, 12, 55]),
+  player("Momo", 1, [244, 1, 0, 1, 55, 27]),
+  player("NyxShadow", 1, [128, 0, 1, 0, 90, 68]),
 ];
 const MATCH: LiveMatchState = {
   matchGuid: "preview",

@@ -14,6 +14,7 @@ import { useUIStore } from "@/stores/uiStore";
 import { useUpdateStore } from "@/stores/updateStore";
 import {
   ARENAS,
+  carOf,
   FRIEND_PRIMARY_IDS,
   generateDetail,
   generateHistory,
@@ -22,6 +23,7 @@ import {
   ROSTER,
   type MockMatch,
 } from "./mockData";
+import { mockPastMatches } from "./mockPastMatches";
 import { mockRecaps } from "./mockRecap";
 
 interface LivePlayerSim {
@@ -35,8 +37,10 @@ interface LivePlayerSim {
   saves: number;
   touches: number;
   demos: number;
-  speed: number;
-  boost: number;
+  /** Null for the rivals: the game does not show their cars. */
+  speed: number | null;
+  boost: number | null;
+  car: string;
 }
 
 interface LiveSim {
@@ -84,8 +88,9 @@ function createMatch(matchNumber: number): LiveSim {
       saves: 0,
       touches: 0,
       demos: 0,
-      speed: 0,
-      boost: 34 + ((i * 17) % 60),
+      speed: p.team === 0 ? 0 : null,
+      boost: p.team === 0 ? 34 + ((i * 17) % 60) : null,
+      car: carOf(p.id),
     })),
   };
 }
@@ -100,7 +105,7 @@ function rawLiveState() {
     score_blue: sim.scoreBlue,
     score_orange: sim.scoreOrange,
     players: sim.players,
-    ball_speed: 1200 + Math.round(Math.random() * 4800),
+    ball_speed: 20 + Math.round(Math.random() * 90),
   };
 }
 
@@ -166,9 +171,11 @@ function tick() {
   }
 
   for (const player of sim.players) {
-    player.boost = Math.max(0, Math.min(100, player.boost + (Math.random() * 26 - 11)));
+    if (player.boost !== null) {
+      player.boost = Math.max(0, Math.min(100, player.boost + (Math.random() * 26 - 11)));
+      player.speed = 30 + Math.random() * 52;
+    }
     player.touches += Math.random() < 0.32 ? 1 : 0;
-    player.speed = Math.round(6000 + Math.random() * 9000);
     if (Math.random() < 0.05) {
       player.shots += 1;
       player.score += 4;
@@ -379,6 +386,55 @@ const SETTINGS: Record<string, unknown> = {
   auto_sync_on_match_end: false,
 };
 
+function analyticsSummary() {
+  const totalMatches = history.length;
+  const wins = history.filter((m) => m.winner === m.localTeamNum).length;
+  const per = { avgScore: 412, avgGoals: 0.9, avgAssists: 0.6, avgSaves: 1.4, avgShots: 2.8 };
+  return {
+    ...per,
+    totalMatches,
+    wins,
+    losses: totalMatches - wins,
+    avgBoost: 41,
+    totalGoals: Math.round(totalMatches * per.avgGoals),
+    totalAssists: Math.round(totalMatches * per.avgAssists),
+    totalSaves: Math.round(totalMatches * per.avgSaves),
+    totalShots: Math.round(totalMatches * per.avgShots),
+    totalDemos: Math.round(totalMatches * 0.5),
+    bestStreak: 5,
+    currentStreak: 2,
+    peakSpeed: 82.8,
+    avgDuration: 332,
+  };
+}
+
+/** Played, won, goals; then km/h, boost a minute, % without boost and % in the air. */
+const CAR_BUCKETS = (
+  [
+    ["body_octane", 18, 11, 1.1, 53.2, 338, 12.4, 21.5],
+    ["body_grain", 9, 5, 0.8, 55.8, 371, 16.1, 26.2],
+    ["body_force", 4, 1, 0.5, 51.3, 322, 9.7, 18.8],
+    ["body_musclecar", 1, 1, 2, null, null, null, null],
+  ] as const
+).map(([car, played, won, avgGoals, avgSpeed, boostPerMinute, emptyPct, airPct]) => ({
+  key: `car:${car}`,
+  label: car,
+  played,
+  won,
+  lost: played - won,
+  winRate: Math.round((won / played) * 100),
+  avgGoals,
+  avgAssists: 0.6,
+  avgSaves: 1.4,
+  avgShots: 2.8,
+  avgDemos: 0.5,
+  avgScore: 412,
+  avgSpeed,
+  boostPerMinute,
+  emptyPct,
+  airPct,
+}));
+
 const PROFILE = {
   id: "mock-profile",
   name: "Principal",
@@ -412,6 +468,8 @@ export function installMockBackend() {
   });
 
   mockIPC((cmd, args) => {
+    const past = mockPastMatches(cmd, args);
+    if (past !== undefined) return past;
     switch (cmd) {
       case "get_settings_cmd":
         return { ...SETTINGS };
@@ -538,7 +596,11 @@ export function installMockBackend() {
       case "get_daily_rollups":
         return { rollups: [] };
       case "get_analytics":
-        return { summary: { totalMatches: 0, wins: 0, losses: 0, avgScore: 0, avgGoals: 0, avgAssists: 0, avgSaves: 0, avgShots: 0, avgBoost: 0, totalGoals: 0, totalAssists: 0, totalSaves: 0, totalShots: 0, totalDemos: 0, bestStreak: 0, currentStreak: 0, peakSpeed: 0, avgDuration: 0 } };
+        return { summary: analyticsSummary() };
+      case "get_custom_breakdown":
+        return (args as { dimension: string }).dimension === "car"
+          ? { available: true, dimension: "car", minSample: 3, buckets: CAR_BUCKETS }
+          : { available: false };
       case "get_storage_stats_cmd":
         return {
           total_matches: history.length,

@@ -1,6 +1,6 @@
 use crate::core::profiles::{
-    create_profile, delete_profile, find_matching_profile, get_active_profile,
-    get_db_path_for_profile, list_profiles, rename_profile, switch_profile,
+    create_profile, delete_profile, find_matching_profile, find_profile_by_primary_id,
+    get_active_profile, get_db_path_for_profile, list_profiles, rename_profile, switch_profile,
     update_profile_player_identity, Profile,
 };
 use crate::core::settings::{set_settings, AppSettings};
@@ -209,9 +209,13 @@ pub async fn update_profile_player_identity_cmd(
     primary_id: String,
     player_name: String,
     app_handle: tauri::AppHandle,
+    state: State<'_, AppState>,
 ) -> AppResult<()> {
     let app_dir = app_data_dir(&app_handle)?;
-    update_profile_player_identity(&app_dir, &profile_id, &primary_id, &player_name)
+    update_profile_player_identity(&app_dir, &profile_id, &primary_id, &player_name)?;
+    // It writes through its own connection, which may be to the open profile.
+    state.db_pool.invalidate_settings_cache();
+    Ok(())
 }
 
 /// Links an additional platform id (e.g. the Epic id of an account that also
@@ -220,6 +224,7 @@ pub async fn update_profile_player_identity_cmd(
 /// never split per platform.
 #[tauri::command]
 pub async fn link_player_identity_cmd(
+    app_handle: tauri::AppHandle,
     state: State<'_, AppState>,
     primary_id: String,
     player_name: Option<String>,
@@ -227,6 +232,16 @@ pub async fn link_player_identity_cmd(
     let primary_id = primary_id.trim().to_string();
     if primary_id.is_empty() {
         return Err(AppError::ConfigError("primary_id is empty".into()));
+    }
+    // Same rule as `update_profile_player_identity`: one account, one profile.
+    let app_dir = app_data_dir(&app_handle)?;
+    if let Some(owner) = find_profile_by_primary_id(&app_dir, &primary_id)? {
+        if owner.id != get_active_profile(&app_dir)?.id {
+            return Err(AppError::ConfigError(format!(
+                "La cuenta ya está asignada al perfil '{}'.",
+                owner.name
+            )));
+        }
     }
     let pool = state.db_pool.clone();
     tauri::async_runtime::spawn_blocking(move || -> AppResult<()> {

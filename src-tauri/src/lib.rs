@@ -35,6 +35,7 @@ use crate::core::broadcast::chat::ChatManager;
 use crate::core::broadcast::recording::RecordingManager;
 use crate::core::broadcast::store as broadcast_store;
 use crate::core::broadcast::BroadcastHub;
+use crate::core::history_import::job::ImportJob;
 use crate::core::ingestor::{start_ingestor, CommandSender, IngestorHandle};
 use crate::core::models::RlEvent;
 use crate::core::obs_text;
@@ -48,7 +49,9 @@ use crate::core::profiles::{
 use crate::core::session::{
     resolve_local_player_identity, MatchPhase, PersistResult, SessionManager,
 };
-use crate::core::settings::{get_settings, set_settings, sync_rl_installations};
+use crate::core::settings::{
+    get_settings, set_settings, signed_in_steam_id, sync_rl_installations,
+};
 use crate::core::storage::{init_storage, DbPool};
 use crate::core::tracker_api::TrackerClient;
 
@@ -164,6 +167,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
+        .manage(Arc::<ImportJob>::default())
         .invoke_handler(tauri::generate_handler![
             commands::live::get_live_state,
             commands::live::get_live_head_to_head,
@@ -182,6 +186,16 @@ pub fn run() {
             commands::history::get_adjacent_matches,
             commands::history::set_match_mood_cmd,
             commands::history::export_history_csv,
+            commands::history_import::get_history_import,
+            commands::history_import::import_replays,
+            commands::history_import::import_ballchasing,
+            commands::history_import::stop_history_import,
+            commands::history_import::forget_ballchasing_key,
+            commands::history_import::remove_imported_matches,
+            commands::history_import::get_match_origin,
+            commands::history_import::get_season_histories,
+            commands::history_import::save_season_history,
+            commands::history_import::delete_season_history,
             commands::analytics::get_analytics,
             commands::analytics::get_analytics_comparison,
             commands::analytics::get_sessions,
@@ -485,21 +499,30 @@ pub fn run() {
                         &pool,
                         "analytics_repair_v21",
                     );
+                    // Goals repeated by their own replay skew the kickoff
+                    // counts, so they go first. Runs every startup because the
+                    // cloud can bring them back from a device still on 4.3.
+                    let goals_removed = crate::core::storage::remove_replayed_goals(&pool)
+                        .unwrap_or_else(|error| {
+                            tracing::warn!(error = %error, "Repeated goal cleanup failed");
+                            0
+                        });
                     // v21's backfill ran with the old classification (no
                     // GoalTime, no OT handling, false positives from the live
                     // re-anchor bug kept in matches it never touched). v25
                     // re-derives every kickoff count from stored evidence and
                     // rewrites whole matches, so run it once on top of v21.
-                    let kickoff_repair_pending = !crate::core::storage::get_kv_flag(
-                        &pool,
-                        "analytics_repair_kickoff_v25",
-                    );
+                    let kickoff_repair_pending = goals_removed > 0
+                        || !crate::core::storage::get_kv_flag(
+                            &pool,
+                            "analytics_repair_kickoff_v25",
+                        );
                     if rollups_dirty || kickoff_repair_pending {
                         if rollups_dirty {
                             info!("Running one-off v21 analytics repair");
                         }
                         if kickoff_repair_pending {
-                            info!("Running v25 kickoff-goal recount");
+                            info!("Running kickoff-goal recount");
                         }
                         let settings =
                             crate::core::settings::get_settings(&pool).unwrap_or_default();
@@ -543,6 +566,12 @@ pub fn run() {
                         tracing::warn!(error = %error, "Stale match cleanup failed");
                     }
 
+                    let no_contests = crate::core::storage::cancel_no_contest_matches(&pool)
+                        .unwrap_or_else(|error| {
+                            tracing::warn!(error = %error, "No-contest cleanup failed");
+                            0
+                        });
+
                     // Free Play with a party used to be persisted as a real
                     // match: every player sat on one team, 0–0, with no winner.
                     // Reclassify those legacy rows before the rollup rebuild so
@@ -563,6 +592,7 @@ pub fn run() {
                         || training_repair_pending
                         || kickoff_repair_pending
                         || one_sided_repair_pending
+                        || no_contests > 0
                     {
                         let settings =
                             crate::core::settings::get_settings(&pool).unwrap_or_default();

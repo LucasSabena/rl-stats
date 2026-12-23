@@ -489,6 +489,14 @@ fn import_data_json_internal(
                     .get("kickoff_goals")
                     .and_then(|v| v.as_i64())
                     .unwrap_or(0) as i32;
+                let car = mp.get("car").and_then(|v| v.as_str()).map(str::to_string);
+                let telemetry = mp
+                    .get("telemetry")
+                    .and_then(|v| serde_json::from_value(v.clone()).ok());
+                let hits = mp
+                    .get("hits")
+                    .and_then(|v| serde_json::from_value(v.clone()).ok())
+                    .unwrap_or_default();
 
                 storage::upsert_match_player_row(
                     &conn,
@@ -510,6 +518,9 @@ fn import_data_json_internal(
                             mmr: None,
                             kickoff_goals,
                             head_to_head: None,
+                            car,
+                            telemetry,
+                            hits,
                         },
                         head_to_head_json: None,
                     },

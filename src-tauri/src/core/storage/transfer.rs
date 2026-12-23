@@ -30,11 +30,14 @@ pub fn get_all_match_players(pool: &DbPool) -> AppResult<Vec<serde_json::Value>>
     let mut stmt = conn.prepare(
         "SELECT mp.match_id, mp.player_id, mp.team_num, mp.score, mp.goals, mp.shots,
                 mp.assists, mp.saves, mp.touches, mp.car_touches, mp.demos, mp.speed, mp.boost,
-                mp.kickoff_goals, m.guid, p.primary_id
+                mp.kickoff_goals, m.guid, p.primary_id, mp.car, mp.telemetry_json, mp.hits_json
          FROM match_players mp
          JOIN matches m ON mp.match_id = m.id
          JOIN players p ON mp.player_id = p.id",
     )?;
+    let json = |text: Option<String>| -> Option<serde_json::Value> {
+        text.and_then(|text| serde_json::from_str(&text).ok())
+    };
     let rows = stmt
         .query_map([], |row| {
             Ok(serde_json::json!({
@@ -53,6 +56,9 @@ pub fn get_all_match_players(pool: &DbPool) -> AppResult<Vec<serde_json::Value>>
                 "speed": row.get::<_, f64>(11)?,
                 "boost": row.get::<_, i32>(12)?,
                 "kickoff_goals": row.get::<_, i32>(13)?,
+                "car": row.get::<_, Option<String>>(16)?,
+                "telemetry": json(row.get(17)?),
+                "hits": json(row.get(18)?),
             }))
         })
         .map_err(|e| AppError::StorageError(e.to_string()))?;
@@ -152,8 +158,12 @@ pub fn get_all_daily_rollups_all(pool: &DbPool) -> AppResult<Vec<DailyRollup>> {
 /// Upsert a match by its GUID. Returns the row id.
 pub fn upsert_match_by_guid(
     conn: &rusqlite::Connection,
-    record: MatchUpsert<'_>,
+    mut record: MatchUpsert<'_>,
 ) -> AppResult<i64> {
+    if crate::core::models::is_no_contest(record.winner.map(i64::from)) {
+        record.winner = None;
+        record.status = Some(crate::core::models::MATCH_STATUS_CANCELLED);
+    }
     let status = record.status.unwrap_or_else(|| {
         crate::core::models::derive_match_status(
             record.winner,
@@ -246,9 +256,12 @@ pub fn upsert_match_player_row(
     player: MatchPlayerRow,
 ) -> AppResult<()> {
     let player_id = player.player_id;
+    let (telemetry, hits) = measured_json(&player.stats)?;
+    // Backups made by older versions know nothing of cars or telemetry:
+    // restoring one keeps what is here.
     conn.execute(
-        "INSERT INTO match_players (match_id, player_id, team_num, score, goals, shots, assists, saves, touches, car_touches, demos, speed, boost, kickoff_goals)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+        "INSERT INTO match_players (match_id, player_id, team_num, score, goals, shots, assists, saves, touches, car_touches, demos, speed, boost, kickoff_goals, car, telemetry_json, hits_json)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
          ON CONFLICT(match_id, player_id) DO UPDATE SET
             team_num = excluded.team_num,
             score = excluded.score,
@@ -259,9 +272,14 @@ pub fn upsert_match_player_row(
             touches = excluded.touches,
             car_touches = excluded.car_touches,
             demos = excluded.demos,
-            speed = excluded.speed,
-            boost = excluded.boost,
-            kickoff_goals = excluded.kickoff_goals",
+            speed = CASE WHEN excluded.telemetry_json IS NULL AND match_players.telemetry_json IS NOT NULL
+                         THEN match_players.speed ELSE excluded.speed END,
+            boost = CASE WHEN excluded.telemetry_json IS NULL AND match_players.telemetry_json IS NOT NULL
+                         THEN match_players.boost ELSE excluded.boost END,
+            kickoff_goals = excluded.kickoff_goals,
+            car = COALESCE(excluded.car, match_players.car),
+            telemetry_json = COALESCE(excluded.telemetry_json, match_players.telemetry_json),
+            hits_json = COALESCE(excluded.hits_json, match_players.hits_json)",
         params![
             match_id,
             player_id,
@@ -277,6 +295,9 @@ pub fn upsert_match_player_row(
             player.stats.speed,
             player.stats.boost,
             player.stats.kickoff_goals,
+            player.stats.car,
+            telemetry,
+            hits,
         ],
     )
     .map_err(|e| AppError::StorageError(e.to_string()))?;

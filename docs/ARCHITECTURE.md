@@ -129,6 +129,7 @@ src-tauri/src/
 │   ├── analytics.rs          # Analytics commands
 │   └── settings.rs           # Settings commands
 ├── core/
+│   ├── history_import/       # Old matches: replay files and ballchasing.com
 │   ├── ingestor/
 │   │   ├── mod.rs            # TCP connection manager
 │   │   ├── stream.rs         # Byte stream handling
@@ -289,11 +290,11 @@ CREATE TABLE match_players (
     touches INTEGER DEFAULT 0,
     car_touches INTEGER DEFAULT 0,
     demos INTEGER DEFAULT 0,
-    avg_speed REAL,
-    max_speed REAL,
-    avg_boost REAL,
-    estimated_distance REAL,           -- Derived metric
-    estimated_boost_used REAL,         -- Derived metric
+    speed REAL DEFAULT 0,              -- Top speed, km/h (local team only)
+    boost INTEGER DEFAULT 0,           -- Average boost, 0-100 (local team only)
+    car TEXT,                          -- Body asset, "body_octane"
+    telemetry_json TEXT,               -- PlayerTelemetry: driving and boost totals
+    hits_json TEXT,                    -- [[x, y, z, km/h before, km/h after, clock], ...]
     UNIQUE(match_id, player_id)
 );
 
@@ -354,6 +355,19 @@ CREATE TABLE session_matches (
 -- Yearly recap: what a pruned match leaves behind, and the years already played
 CREATE TABLE recap_archive (guid TEXT PRIMARY KEY, start_time TEXT, row_json TEXT);
 CREATE TABLE recap_views (year INTEGER PRIMARY KEY, seen_at TEXT);
+
+-- Recordings of old matches already read. `match_id` is NULL when it gave no match or
+-- the match was deleted since; `created` tells added matches from ones already there
+CREATE TABLE imported_matches (
+    source TEXT, source_id TEXT, recording_id TEXT,
+    match_id INTEGER REFERENCES matches(id) ON DELETE SET NULL,
+    created INTEGER, time_approximate INTEGER, imported_at TEXT,
+    PRIMARY KEY (source, source_id)
+);
+
+-- Seasons and ratings of an account, from the rlstats.net page the player saved
+CREATE TABLE season_history (account TEXT, season INTEGER, data_json TEXT, PRIMARY KEY (account, season));
+CREATE TABLE rating_history (account TEXT, playlist TEXT, rated_at TEXT, mmr INTEGER, PRIMARY KEY (account, playlist, rated_at));
 ```
 
 ### Indexes

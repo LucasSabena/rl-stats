@@ -104,7 +104,8 @@
     "RoundStarted": "Round started",
     "detail": {
       "goalWithAssist": "{{scorer}} (assist: {{assister}})"
-    }
+    },
+    "CrossbarHit": "Crossbar"
   },
   "overtime": "OVERTIME",
   "connectionStatus": {
@@ -114,7 +115,8 @@
     "gameNotRunning": "Game closed"
   },
   "scoreboard": {
-    "live": "Live"
+    "live": "Live",
+    "replay": "Replay"
   },
   "share": {
     "win": "Victory",
