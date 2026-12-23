@@ -395,5 +395,14 @@
       "patterns": "Patterns",
       "sessions": "Sessions"
     }
+  },
+  "zones": {
+    "title": "Your zones",
+    "sample_one": "{{count}} match with a replay · {{minutes}} min",
+    "sample_other": "{{count}} matches with a replay · {{minutes}} min",
+    "empty": "Save the replays of your matches in the game to see here which areas of the pitch you spend the most time in.",
+    "defense": "Defense",
+    "middle": "Middle",
+    "attack": "Attack"
   }
 }

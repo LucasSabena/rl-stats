@@ -395,5 +395,14 @@
       "patterns": "Patrones",
       "sessions": "Sesiones"
     }
+  },
+  "zones": {
+    "title": "Tus zonas",
+    "sample_one": "{{count}} partida con repetición · {{minutes}} min",
+    "sample_other": "{{count}} partidas con repetición · {{minutes}} min",
+    "empty": "Guardá la repetición de tus partidas en el juego y acá vas a ver en qué zonas de la cancha pasás más tiempo.",
+    "defense": "Defensa",
+    "middle": "Medio",
+    "attack": "Ataque"
   }
 }

@@ -46,10 +46,19 @@ export interface PlayerTelemetry {
 }
 
 /**
- * A hit on the ball: `[x, y, z, km/h before, km/h after, clock]`, in game
- * units. The clock is null in overtime.
+ * A hit on the ball: `[x, y, z, km/h before, km/h after, clock, when]`, in game
+ * units. The clock is null in overtime. `when` is in tenths of a second since
+ * the match started; matches recorded by 4.4.0 do not have it.
  */
-export type BallHit = [number, number, number, number, number, number | null];
+export type BallHit = [
+  x: number,
+  y: number,
+  z: number,
+  before: number,
+  after: number,
+  clock: number | null,
+  when?: number | null,
+];
 
 export interface PlayerStats extends Player {
   mvp?: boolean;
@@ -130,6 +139,8 @@ export interface RlEvent {
   id: string;
   type: RlEventType;
   timestamp: number;
+  /** Tenths of a second since the match started. */
+  tenths?: number;
   data: Record<string, unknown>;
 }
 

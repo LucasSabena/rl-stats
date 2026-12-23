@@ -18,7 +18,7 @@ import { TeamRoster } from "@/components/match-detail/TeamRoster";
 import { ScoreTimeline } from "@/components/match-detail/ScoreTimeline";
 import { PlayerStatsTable } from "@/components/match-detail/PlayerStatsTable";
 import { DrivingTable } from "@/components/match-detail/DrivingTable";
-import { FieldMap } from "@/components/match-detail/FieldMap";
+import { FieldSection } from "@/components/match-detail/field/FieldSection";
 import { GoalDetail } from "@/components/match-detail/GoalDetail";
 import { ShareModal } from "@/components/share/ShareModal";
 import { PageContainer } from "@/components/layout/PageContainer";
@@ -474,11 +474,9 @@ export function MatchDetailPage() {
 
       <DrivingTable players={data.players} />
 
-      <FieldMap
+      <FieldSection
         key={data.id}
-        players={data.players}
-        goals={data.goals}
-        arena={data.arena}
+        match={data}
         localPlayerId={data.players.find((player) => localIds.has(player.id))?.id}
       />
 

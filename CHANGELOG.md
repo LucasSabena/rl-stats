@@ -1,5 +1,25 @@
 # Changelog
 
+## v4.5.0 — La partida en la cancha: repetición en 2D y 3D y mapas de calor
+
+### Nuevo
+
+- **La partida en la cancha**: en el detalle de cada partida ahora se puede
+  volver a ver todo lo que pasó, en 2D desde arriba o en 3D, con cámara de
+  transmisión, siguiendo un auto o libre. Tiene la lista de jugadas para ir
+  directo a cada gol, velocidad de 0,5× a 4×, pantalla completa y una línea de
+  tiempo que muestra quién presionaba.
+- **Mapa de calor** de cada jugador, para toda la partida, atacando o
+  defendiendo, y con o sin boost. También cuánto estuvo en cada tercio de la
+  cancha, detrás de la pelota y a qué distancia.
+- **Tus zonas** en Análisis: el mapa de calor de todas tus partidas juntas.
+- Para todo eso, guardá la repetición en el juego al terminar la partida: la app
+  la encuentra sola y te avisa. También completa velocidad, boost y manejo de
+  los rivales.
+- **Sin repetición** hay una versión liviana: la pelota de toque en toque con
+  quién le pegó, y el mapa de calor de los toques. Es para las partidas que se
+  jueguen desde esta versión.
+
 ## v4.4.0 — Más datos por partida, partidas viejas y temporadas
 
 ### Nuevo

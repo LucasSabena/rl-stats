@@ -3415,13 +3415,14 @@ dependencies = [
 
 [[package]]
 name = "rl-stats"
-version = "4.4.0"
+version = "4.5.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
  "boxcars",
  "chrono",
  "dirs",
+ "flate2",
  "form_urlencoded",
  "futures-util",
  "mime_guess",

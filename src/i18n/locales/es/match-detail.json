@@ -79,10 +79,9 @@
     "boostCollected": "Juntado",
     "empty": "En 0",
     "full": "En 100",
-    "note": "El juego solo muestra estos datos de los autos de tu equipo."
+    "note": "El juego en vivo solo muestra estos datos de los autos de tu equipo. Con la repetición de la partida aparecen los de todos."
   },
   "fieldMap": {
-    "title": "Toques en la cancha",
     "touchLegend": "Toque: más grande, más fuerte",
     "goalLegend": "Gol",
     "goalBy": "Gol de {{name}}",
@@ -133,5 +132,80 @@
     "deleteError": "No se pudo eliminar la partida.",
     "previousMatch": "Partida anterior",
     "nextMatch": "Partida siguiente"
+  },
+  "field": {
+    "title": "La partida en la cancha",
+    "saveReplay": "Para ver los autos, el recorrido de cada uno y su mapa de calor completo, guardá la repetición en el juego al terminar la partida. La app la encuentra sola.",
+    "tabs": {
+      "replay": "Repetición",
+      "light": "Jugadas",
+      "heat": "Mapa de calor",
+      "touches": "Toques"
+    },
+    "moments": {
+      "goal": "Gol",
+      "shot": "Tiro",
+      "save": "Salvada",
+      "epicSave": "Salvada épica",
+      "assist": "Asistencia",
+      "demo": "Demolición"
+    },
+    "tags": {
+      "goal": "¡Gol!",
+      "shot": "Tiro",
+      "save": "Salvada",
+      "epicSave": "¡Salvada épica!",
+      "assist": "Asistencia",
+      "demo": "Demolición"
+    },
+    "replay": {
+      "view": "Vista",
+      "play": "Reproducir",
+      "pause": "Pausar",
+      "loading": "Cargando la cancha",
+      "previousGoal": "Gol anterior",
+      "nextGoal": "Gol siguiente",
+      "speed": "Velocidad",
+      "camera": "Cámara",
+      "cameras": {
+        "tv": "Transmisión",
+        "chase": "Seguir auto",
+        "free": "Libre"
+      },
+      "follow": "Seguir a un jugador",
+      "timeline": "Momento de la partida",
+      "plays": "Jugadas",
+      "goals": "Goles",
+      "all": "Todas",
+      "fullscreen": "Pantalla completa",
+      "exitFullscreen": "Salir de pantalla completa"
+    },
+    "heat": {
+      "label": "Dónde estuvo {{name}}",
+      "touchLabel": "Dónde tocó la pelota {{name}}",
+      "phase": "Dónde estaba la pelota",
+      "phases": {
+        "all": "Toda la partida",
+        "attack": "Atacando",
+        "defense": "Defendiendo"
+      },
+      "tank": "Boost",
+      "tanks": {
+        "all": "Con o sin boost",
+        "boost": "Con boost",
+        "empty": "Sin boost"
+      },
+      "less": "Menos",
+      "more": "Más",
+      "attacksLeft": "Ataca hacia la izquierda",
+      "attacksRight": "Ataca hacia la derecha",
+      "defense": "Defensa",
+      "middle": "Medio",
+      "attack": "Ataque",
+      "behindBall": "Detrás de la pelota",
+      "toBall": "A la pelota",
+      "touches": "Toques",
+      "territory": "Presión: tiempo con la pelota en campo rival"
+    }
   }
 }

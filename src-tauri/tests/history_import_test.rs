@@ -596,7 +596,7 @@ async fn reads_the_replays_of_a_folder() {
     let progress = import_folder(&pool, folder).await;
     assert_eq!((progress.total, progress.added), (2, 0));
 
-    // The same replay, uploaded: it adds the boost, which files do not count.
+    // The same replay, uploaded: the boost read from the file stays.
     let mut uploaded = replay("AA", "2026-06-10T21:14:45Z");
     uploaded["rocket_league_id"] = json!("0f1e2d3c4b5a69788796a5b4c3d2e1f0");
     uploaded["match_guid"] = Value::Null;
@@ -609,7 +609,7 @@ async fn reads_the_replays_of_a_folder() {
     let progress = import(&pool, &api, KEY).await;
     assert_eq!((progress.added, progress.linked), (0, 1));
     let rival = stats(&pool, saved[0].0, "Epic|e2000000000000000000000000000002|0");
-    assert_eq!((rival.goals, rival.boost), (1, 51));
+    assert_eq!((rival.goals, rival.boost), (1, 28));
 }
 
 #[tokio::test]

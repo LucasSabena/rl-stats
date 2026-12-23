@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.5.0] - 2026-12-22
+
+### Added
+- Match replay in the match detail, from above (canvas) or in 3D (three.js,
+  loaded on demand), with cameras, plays to jump to, speeds and full screen.
+- Position heat map of every player by phase and boost, time in each third,
+  time behind the ball and distance to it.
+- "Your zones" in Analytics: position heat over the filtered matches.
+- The app watches the replay folder and completes the matches it already has
+  with their replays (`match-replay-found`): positions, and driving and boost of
+  both teams. Positions live in `rl_stats.tracks/`, about 95 KB a match.
+- Light version without a replay, from the touches. `hits_json` keeps when each
+  touch happened as a seventh value.
+
 ## [4.4.0] - 2026-12-22
 
 ### Added

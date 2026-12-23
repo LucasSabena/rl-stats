@@ -1549,6 +1549,34 @@ pub async fn get_custom_breakdown(
     .map_err(|e| format!("task join error: {e}"))?
 }
 
+/// Where the player spends their time, over the matches with a replay.
+#[tauri::command]
+pub async fn get_position_heat(
+    state: State<'_, AppState>,
+    period: AnalyticsPeriod,
+    playlist: Option<String>,
+    match_type: Option<String>,
+    player_id: Option<String>,
+) -> Result<storage::PositionHeat, String> {
+    let pool = state.db_pool.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let Ok((identity, start, end)) = pattern_window(&pool, &period, player_id) else {
+            return Ok(storage::PositionHeat::default());
+        };
+        storage::position_heat(
+            &pool,
+            &identity,
+            &start,
+            &end,
+            playlist.as_deref(),
+            match_type.as_deref(),
+        )
+        .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| format!("task join error: {e}"))?
+}
+
 /// One-shot kickoff-goal recount from the persisted goal timeline.
 /// Refreshes the daily rollups afterwards so the summary cards pick up the
 /// corrected totals.

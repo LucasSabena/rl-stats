@@ -172,6 +172,11 @@
     "sessionSaved": {
       "title": "Sessão de {{count}} partidas",
       "message": "{{wins}}V · {{losses}}D · {{duration}}"
+    },
+    "replayFound": {
+      "title_one": "Replay pronto",
+      "title_other": "{{count}} replays prontos",
+      "message": "Já dá para ver a partida em 2D e 3D, com o mapa de calor."
     }
   },
   "update": {

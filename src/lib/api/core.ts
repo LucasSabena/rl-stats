@@ -126,6 +126,7 @@ export interface RawRlEvent {
   id: string;
   type: string;
   timestamp: number;
+  tenths?: number;
   data: Record<string, unknown>;
 }
 
@@ -297,6 +298,7 @@ export function mapRlEvent(event: RawRlEvent): RlEvent {
     id: event.id,
     type: event.type as RlEvent["type"],
     timestamp: event.timestamp,
+    tenths: event.tenths,
     data: event.data,
   };
 }

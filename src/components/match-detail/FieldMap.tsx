@@ -1,27 +1,10 @@
 import { memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn, formatDuration, formatSpeed } from "@/lib/utils";
+import { VIEW } from "@/lib/pitch";
 import type { Goal, PlayerStats, Team } from "@/lib/types";
-
-// The pitch seen from above, in game units, with the blue goal on the left.
-const HALF_LENGTH = 5120;
-const HALF_WIDTH = 4096;
-const CORNER = 1152;
-const GOAL_DEPTH = 880;
-const GOAL_HALF_WIDTH = 893;
-const VIEW = { x: -6160, y: -4256, width: 12320, height: 8512 };
-const OUTLINE = [
-  [HALF_LENGTH - CORNER, -HALF_WIDTH],
-  [HALF_LENGTH, CORNER - HALF_WIDTH],
-  [HALF_LENGTH, HALF_WIDTH - CORNER],
-  [HALF_LENGTH - CORNER, HALF_WIDTH],
-  [CORNER - HALF_LENGTH, HALF_WIDTH],
-  [-HALF_LENGTH, HALF_WIDTH - CORNER],
-  [-HALF_LENGTH, CORNER - HALF_WIDTH],
-  [CORNER - HALF_LENGTH, -HALF_WIDTH],
-].join(" ");
-/** Modes played on another pitch: these positions would land nowhere. */
-const OTHER_PITCH = /^(hoops|shattershot|throwback)/i;
+import { Pitch, VIEW_BOX } from "./field/Pitch";
+import { PlayerTable } from "./field/PlayerTable";
 
 const GOAL_MARK = 190;
 /** How close the pointer has to be to a mark to show it. */
@@ -42,7 +25,6 @@ interface Mark {
 interface FieldMapProps {
   players: PlayerStats[];
   goals: Goal[];
-  arena: string | null;
   localPlayerId?: string | null;
 }
 
@@ -50,7 +32,6 @@ interface FieldMapProps {
 export const FieldMap = memo(function FieldMap({
   players,
   goals,
-  arena,
   localPlayerId,
 }: FieldMapProps) {
   const { t } = useTranslation("matchDetail");
@@ -112,7 +93,7 @@ export const FieldMap = memo(function FieldMap({
     return [...touches, ...scored];
   }, [rows, goals, selected, t]);
 
-  if (rows.length === 0 || OTHER_PITCH.test(arena ?? "")) return null;
+  if (rows.length === 0) return null;
 
   const findNearest = (event: React.PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -131,27 +112,13 @@ export const FieldMap = memo(function FieldMap({
   };
 
   return (
-    <section className="overflow-hidden rounded-lg border border-border-subtle bg-bg-surface">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border-subtle px-4 py-2.5">
-        <h3 className="micro-label">{t("fieldMap.title")}</h3>
-        <p className="flex items-center gap-4 text-[11px] text-text-tertiary">
-          <span className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-text-tertiary" />
-            {t("fieldMap.touchLegend")}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-2.5 w-2.5 rotate-45 bg-text-tertiary" />
-            {t("fieldMap.goalLegend")}
-          </span>
-        </p>
-      </header>
-
-      <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)]">
-        <div className="relative self-start">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)]">
+        <div className="self-start">
+          <div className="relative">
           <svg
-            viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`}
+            viewBox={VIEW_BOX}
             role="img"
-            aria-label={t("fieldMap.title")}
+            aria-label={t("field.tabs.touches")}
             className="block w-full"
             onPointerMove={findNearest}
             onPointerLeave={() => setHovered(null)}
@@ -199,47 +166,38 @@ export const FieldMap = memo(function FieldMap({
               )}
             </div>
           )}
+          </div>
+          <p className="mt-2 flex items-center gap-4 text-[11px] text-text-tertiary">
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-text-tertiary" />
+              {t("fieldMap.touchLegend")}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-2.5 w-2.5 rotate-45 bg-text-tertiary" />
+              {t("fieldMap.goalLegend")}
+            </span>
+          </p>
         </div>
 
-        <table className="w-full table-fixed self-start text-[12px]">
-          <thead>
-            <tr className="border-b border-border-subtle align-bottom text-[11px] text-text-tertiary">
-              <th scope="col" className="w-2/5 px-2 py-2 text-left font-medium">
-                {t("stats.player")}
-              </th>
-              <th scope="col" className="px-2 py-2 text-right font-medium">
-                {t("fieldMap.strongest")}
-              </th>
-              <th scope="col" className="px-2 py-2 text-right font-medium">
-                {t("fieldMap.average")}
-              </th>
-              <th scope="col" className="px-2 py-2 text-right font-medium">
-                {t("fieldMap.rivalHalf")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <Row
-              name={t("fieldMap.everyone")}
-              isSelected={!selected}
-              onSelect={() => setPicked(null)}
-              {...summarize(players)}
-              rivalHalf={null}
-            />
-            {rows.map(({ player, ...summary }) => (
-              <Row
-                key={player.id}
-                name={player.name}
-                team={player.team}
-                isSelected={player === selected}
-                onSelect={() => setPicked(player.id)}
-                {...summary}
-              />
-            ))}
-          </tbody>
-        </table>
+        <PlayerTable
+          headers={[t("fieldMap.strongest"), t("fieldMap.average"), t("fieldMap.rivalHalf")]}
+          rows={[
+            {
+              id: null,
+              name: t("fieldMap.everyone"),
+              cells: cellsOf({ ...summarize(players), rivalHalf: null }),
+            },
+            ...rows.map(({ player, ...summary }) => ({
+              id: player.id,
+              name: player.name,
+              team: player.team,
+              cells: cellsOf(summary),
+            })),
+          ]}
+          selected={selected?.id ?? null}
+          onSelect={setPicked}
+        />
       </div>
-    </section>
   );
 });
 
@@ -271,81 +229,10 @@ function summarize(players: PlayerStats[]): Summary {
   };
 }
 
-function Row({
-  name,
-  team,
-  isSelected,
-  onSelect,
-  strongest,
-  average,
-  rivalHalf,
-}: Summary & {
-  name: string;
-  team?: Team;
-  isSelected: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <tr
-      onClick={onSelect}
-      className={cn(
-        "cursor-pointer border-b border-border-subtle/50 transition-colors hover:bg-bg-hover",
-        isSelected && "bg-accent-primary-muted",
-      )}
-    >
-      <th scope="row" className="px-2 py-2 text-left font-medium">
-        <button
-          type="button"
-          aria-pressed={isSelected}
-          className="flex w-full min-w-0 items-center gap-2 text-text-primary"
-        >
-          {team !== undefined && (
-            <span
-              aria-hidden="true"
-              className={cn(
-                "h-2 w-2 shrink-0 rounded-full",
-                team === 0 ? "bg-team-blue" : "bg-team-orange",
-              )}
-            />
-          )}
-          <span className="truncate">{name}</span>
-        </button>
-      </th>
-      <td className="tabular px-2 py-2 text-right whitespace-nowrap text-text-primary">
-        {formatSpeed(strongest)}
-      </td>
-      <td className="tabular px-2 py-2 text-right whitespace-nowrap text-text-secondary">
-        {formatSpeed(average)}
-      </td>
-      <td className="tabular px-2 py-2 text-right text-text-secondary">
-        {rivalHalf === null ? "—" : `${rivalHalf}%`}
-      </td>
-    </tr>
-  );
-}
-
-function Pitch() {
-  const line = { strokeWidth: 1, vectorEffect: "non-scaling-stroke" as const };
-  return (
-    <g aria-hidden="true">
-      {([-1, 1] as const).map((side) => (
-        <rect
-          key={side}
-          x={side === -1 ? -HALF_LENGTH - GOAL_DEPTH : HALF_LENGTH}
-          y={-GOAL_HALF_WIDTH}
-          width={GOAL_DEPTH}
-          height={GOAL_HALF_WIDTH * 2}
-          className={
-            side === -1
-              ? "fill-team-blue-bg stroke-team-blue"
-              : "fill-team-orange-bg stroke-team-orange"
-          }
-          {...line}
-        />
-      ))}
-      <polygon points={OUTLINE} className="fill-bg-panel stroke-border-default" {...line} />
-      <line y1={-HALF_WIDTH} y2={HALF_WIDTH} className="stroke-border-default" {...line} />
-      <circle r={920} className="fill-none stroke-border-default" {...line} />
-    </g>
-  );
+function cellsOf({ strongest, average, rivalHalf }: Summary): string[] {
+  return [
+    formatSpeed(strongest),
+    formatSpeed(average),
+    rivalHalf === null ? "—" : `${rivalHalf}%`,
+  ];
 }

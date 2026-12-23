@@ -395,5 +395,14 @@
       "patterns": "Padrões",
       "sessions": "Sessões"
     }
+  },
+  "zones": {
+    "title": "Suas zonas",
+    "sample_one": "{{count}} partida com replay · {{minutes}} min",
+    "sample_other": "{{count}} partidas com replay · {{minutes}} min",
+    "empty": "Salve o replay das suas partidas no jogo e veja aqui em quais zonas do campo você passa mais tempo.",
+    "defense": "Defesa",
+    "middle": "Meio",
+    "attack": "Ataque"
   }
 }

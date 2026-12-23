@@ -29,6 +29,7 @@ import { useCloudAutoSync } from "@/hooks/useCloudAutoSync";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { reportFrontendError } from "@/lib/api";
 import { pushNotification } from "@/stores/notificationStore";
+import { useReplaysFound } from "@/hooks/useMatchTrack";
 
 const OverlayView = lazy(() =>
   import("@/components/overlay/OverlayView").then((module) => ({
@@ -145,6 +146,7 @@ function MainWindowHooks() {
   useCloudAutoSync();
   useMoodInboxEvents();
   useLanguageSetting();
+  useReplaysFound();
   const queryClient = useQueryClient();
 
   // The backend fills missing per-match MMR after persistence; refresh the

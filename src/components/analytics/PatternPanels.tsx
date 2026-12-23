@@ -2,6 +2,7 @@ import { FatiguePanel } from "@/components/analytics/FatiguePanel";
 import { ChemistryPanel } from "@/components/analytics/ChemistryPanel";
 import { MoodPanel } from "@/components/analytics/MoodPanel";
 import { CarsPanel } from "@/components/analytics/CarsPanel";
+import { ZonesPanel } from "@/components/analytics/ZonesPanel";
 import { CustomBuilderPanel } from "@/components/analytics/CustomBuilderPanel";
 import { LazyMount } from "@/components/ui/LazyMount";
 import type { AnalyticsPeriod, DateRange, PlaylistFilter, MatchTypeFilter, DataScope } from "@/lib/types";
@@ -39,6 +40,9 @@ export function PatternPanels(props: PatternPanelsProps) {
       </div>
       <LazyMount minHeight={200} className="empty:hidden">
         <CarsPanel {...shared} />
+      </LazyMount>
+      <LazyMount minHeight={320}>
+        <ZonesPanel {...{ period, playlist, matchType, playerId, dateRange }} />
       </LazyMount>
       <LazyMount minHeight={320}>
         <CustomBuilderPanel {...shared} />

@@ -164,4 +164,17 @@ describe("IPC argument contract", () => {
       args: { playerId: "Steam|1|2", series: "ranked:doubles", period: { days: 30 } },
     });
   });
+
+  it("asks for the track of a match and for the zones of a player", async () => {
+    invokeMock.mockResolvedValueOnce([1, 2, 3]);
+    // Bytes, even when Tauri falls back to plain numbers.
+    expect((await api.getMatchTrack(7)).byteLength).toBe(3);
+    expect(lastCall()).toMatchObject({ command: "get_match_track", args: { matchId: 7 } });
+
+    await api.getPositionHeat("week", { playlist: "doubles", matchType: "ranked", playerId: "a" });
+    expect(lastCall()).toMatchObject({
+      command: "get_position_heat",
+      args: { playlist: "doubles", matchType: "ranked", playerId: "a" },
+    });
+  });
 });

@@ -10,6 +10,7 @@ use boxcars::{ActorId, Attribute, HeaderProp, ParserBuilder, RemoteId, Replay};
 use chrono::{DateTime, Duration, NaiveDateTime, TimeZone, Utc};
 
 use super::cars::body_asset;
+use super::track::read_track;
 use super::{
     playlist_of_size, winner_of, Account, ImportSource, ImportedGoal, ImportedMatch,
     ImportedPlayer, Unusable, PRIVATE_MATCH,
@@ -36,7 +37,7 @@ pub fn read_replay<Tz: TimeZone>(data: &[u8], tz: &Tz) -> Result<ImportedMatch, 
         .and_then(parse_date)
         .ok_or(Unusable::Unreadable)?;
 
-    let players = read_players(&header, &recording);
+    let mut players = read_players(&header, &recording);
     let side = |team| players.iter().filter(|p| p.team_num == team).count();
     let (match_type, playlist) = queue(
         header.text("MatchType").unwrap_or_default(),
@@ -76,6 +77,38 @@ pub fn read_replay<Tz: TimeZone>(data: &[u8], tz: &Tz) -> Result<ImportedMatch, 
         winner_of(score_blue, score_orange)
     };
 
+    let arena = header.text("MapName").map(str::to_lowercase);
+    // Other pitches have their own shape: nothing could be drawn on this one.
+    let has_usual_pitch = !arena.as_deref().is_some_and(|arena| {
+        ["hoops", "shattershot", "throwback"]
+            .iter()
+            .any(|other| arena.starts_with(other))
+    });
+    let goal_frames: Vec<_> = header
+        .rows("Goals")
+        .iter()
+        .filter_map(|goal| {
+            let scorer = scorer_of(goal, &players);
+            Some((
+                usize::try_from(goal.int("frame")?).ok()?,
+                scorer,
+                goal.int("PlayerTeam").unwrap_or(0),
+            ))
+        })
+        .collect();
+    let recorded = has_usual_pitch
+        .then(|| read_track(&replay, &players, &goal_frames))
+        .flatten();
+    let track = recorded.map(|recorded| {
+        for (player, measured) in players.iter_mut().zip(recorded.measured) {
+            player.stats.speed = measured.top_speed;
+            player.stats.boost = measured.avg_boost;
+            player.stats.telemetry = measured.telemetry;
+            player.stats.hits = measured.hits;
+        }
+        recorded.track
+    });
+
     Ok(ImportedMatch {
         source: ImportSource::Replay,
         source_id: id.clone(),
@@ -89,7 +122,7 @@ pub fn read_replay<Tz: TimeZone>(data: &[u8], tz: &Tz) -> Result<ImportedMatch, 
         start_time,
         end_time,
         time_approximate: false,
-        arena: header.text("MapName").map(str::to_lowercase),
+        arena,
         score_blue,
         score_orange,
         winner,
@@ -98,6 +131,7 @@ pub fn read_replay<Tz: TimeZone>(data: &[u8], tz: &Tz) -> Result<ImportedMatch, 
         playlist,
         goals: read_goals(&header, &recording, &players, start_time),
         players,
+        track,
         recorder: header.text("PlayerName").map(str::to_string),
     })
 }
@@ -322,9 +356,7 @@ fn read_goals(
             let kickoff = last_before(&recording.kickoffs, |at| *at <= frame);
             let clock = last_before(&recording.clock, |(at, _)| *at <= frame);
             Some(ImportedGoal {
-                scorer: players
-                    .iter()
-                    .position(|player| player.name == name && player.team_num == team_num),
+                scorer: scorer_of(goal, players),
                 scorer_name: name.to_string(),
                 team_num,
                 at: start_time
@@ -339,6 +371,15 @@ fn read_goals(
             })
         })
         .collect()
+}
+
+/// Position in `players` of who scored a row of `Goals`.
+fn scorer_of(goal: &Header, players: &[ImportedPlayer]) -> Option<usize> {
+    let name = goal.text("PlayerName")?;
+    let team_num = goal.int("PlayerTeam").unwrap_or(0);
+    players
+        .iter()
+        .position(|player| player.name == name && player.team_num == team_num)
 }
 
 fn last_before<T>(marks: &[T], is_before: impl Fn(&T) -> bool) -> Option<&T> {
@@ -540,7 +581,7 @@ impl Recording {
     }
 }
 
-fn account_of(id: &RemoteId) -> Option<Account> {
+pub(super) fn account_of(id: &RemoteId) -> Option<Account> {
     Some(match id {
         RemoteId::Steam(id) => Account::new("Steam", id.to_string()),
         RemoteId::Epic(id) if !id.is_empty() => Account::new("Epic", id),
@@ -551,7 +592,7 @@ fn account_of(id: &RemoteId) -> Option<Account> {
     })
 }
 
-fn attacker_and_victim(attribute: &Attribute) -> Option<(ActorId, ActorId)> {
+pub(super) fn attacker_and_victim(attribute: &Attribute) -> Option<(ActorId, ActorId)> {
     match attribute {
         Attribute::Demolish(demo) if demo.attacker_flag => Some((demo.attacker, demo.victim)),
         Attribute::DemolishFx(demo) if demo.attacker_flag => Some((demo.attacker, demo.victim)),

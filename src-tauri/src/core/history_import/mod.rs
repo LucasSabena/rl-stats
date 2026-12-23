@@ -9,11 +9,14 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 
 use crate::core::models::PlayerStats;
+use track::Track;
 
 pub mod ballchasing;
 mod cars;
 pub mod job;
 pub mod replay;
+pub mod track;
+pub mod watch;
 
 /// `matches.match_type` of a game against people outside the public queues.
 pub const PRIVATE_MATCH: &str = "other";
@@ -92,6 +95,8 @@ pub struct ImportedMatch {
     pub goals: Vec<ImportedGoal>,
     /// Name of who recorded it, when the source tells.
     pub recorder: Option<String>,
+    /// Where everything was, when the source is the recording itself.
+    pub track: Option<Track>,
 }
 
 #[derive(Clone, Debug)]

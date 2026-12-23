@@ -325,7 +325,8 @@ fn map_match_events(
         .into_iter()
         .map(|event| {
             let parsed = serde_json::from_str::<Value>(&event.event_data).unwrap_or_else(|_| serde_json::json!({}));
-            let relative_seconds = (event.occurred_at - start_time).num_seconds().max(0);
+            let since_start = event.occurred_at - start_time;
+            let relative_seconds = since_start.num_seconds().max(0);
 
             let data = match event.event_type.as_str() {
                 "GoalScored" => {
@@ -383,6 +384,8 @@ fn map_match_events(
                 "id": event.id.to_string(),
                 "type": event.event_type,
                 "timestamp": relative_seconds,
+                // As fine as the hits on the ball, to tell what came first.
+                "tenths": since_start.num_milliseconds() / 100,
                 "data": data,
             })
         })

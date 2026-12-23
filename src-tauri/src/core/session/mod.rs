@@ -16,7 +16,7 @@ use std::collections::HashMap;
 use telemetry::{Measured, TelemetryTracker};
 use tracing::{debug, info, warn};
 
-mod telemetry;
+pub(crate) mod telemetry;
 
 /// State machine for match lifecycle tracking.
 #[derive(Clone, Debug, PartialEq)]
@@ -873,7 +873,7 @@ impl SessionManager {
                     // would not compare with anything.
                     Measured::default()
                 } else {
-                    self.telemetry.measured(primary_id)
+                    self.telemetry.measured(primary_id, Some(start_time))
                 };
                 let player_stats = PlayerStats {
                     score: live.score,

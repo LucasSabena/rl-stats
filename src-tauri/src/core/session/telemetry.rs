@@ -92,6 +92,7 @@ impl TelemetryTracker {
             data.pre_speed.round() as i32,
             data.post_speed.round() as i32,
             clock,
+            None,
         );
         // Nobody can hit the ball before the kickoff.
         if !self.in_play {
@@ -112,14 +113,22 @@ impl TelemetryTracker {
         }
     }
 
-    pub fn measured(&self, key: &str) -> Measured {
+    /// The hits are timed from `start`.
+    pub fn measured(&self, key: &str, start: Option<DateTime<Utc>>) -> Measured {
         let mut measured = self
             .cars
             .get(key)
             .map(CarTotals::summary)
             .unwrap_or_default();
         if let Some(hits) = self.hits.get(key) {
-            measured.hits = hits.iter().map(|(_, hit)| *hit).collect();
+            measured.hits = hits
+                .iter()
+                .map(|(at, hit)| {
+                    let mut hit = *hit;
+                    hit.6 = start.map(|start| ((*at - start).num_milliseconds() / 100) as i32);
+                    hit
+                })
+                .collect();
         }
         measured
     }
@@ -241,7 +250,7 @@ mod tests {
             .collect();
         play(&mut tracker, 0, &readings);
 
-        let telemetry = tracker.measured("me").telemetry.unwrap();
+        let telemetry = tracker.measured("me", None).telemetry.unwrap();
         assert_eq!(telemetry.boost_used, 3 + 5 + 17 + 20 + 12);
         assert_eq!(telemetry.boost_collected, 12 + 100);
         assert_eq!(telemetry.empty_seconds, 0.1);
@@ -261,7 +270,7 @@ mod tests {
         readings.extend(vec![car(10.0, 33); 2]);
         play(&mut tracker, 0, &readings);
 
-        let telemetry = tracker.measured("me").telemetry.unwrap();
+        let telemetry = tracker.measured("me", None).telemetry.unwrap();
         assert_eq!(telemetry.boost_collected, 0);
         // The three seconds as a wreck are not play.
         assert!(telemetry.seconds < 2.0, "{}", telemetry.seconds);
@@ -278,7 +287,7 @@ mod tests {
         tracker.start_play();
         play(&mut tracker, now, &vec![car(72.0, 33); 41]);
 
-        let measured = tracker.measured("me");
+        let measured = tracker.measured("me", None);
         let telemetry = measured.telemetry.unwrap();
         assert_eq!(telemetry.seconds, 4.0);
         assert_eq!(telemetry.avg_speed, 72.0);
@@ -298,7 +307,7 @@ mod tests {
             }
         }
         // Counts from the reading that says 298 on.
-        let seconds = tracker.measured("me").telemetry.unwrap().seconds;
+        let seconds = tracker.measured("me", None).telemetry.unwrap().seconds;
         assert_eq!(seconds, 2.9);
     }
 
@@ -307,7 +316,7 @@ mod tests {
         let mut tracker = TelemetryTracker::default();
         tracker.start_play();
         play(&mut tracker, 0, &vec![LivePlayer::default(); 60]);
-        assert!(tracker.measured("me").telemetry.is_none());
+        assert!(tracker.measured("me", None).telemetry.is_none());
     }
 
     #[test]
@@ -323,10 +332,10 @@ mod tests {
             tracker.hit(at(millis), "me".into(), Some(120), &hit(speed));
         }
         assert_eq!(
-            tracker.measured("me").hits,
+            tracker.measured("me", None).hits,
             vec![
-                BallHit(100, -2001, 93, 20, 90, Some(120)),
-                BallHit(100, -2001, 93, 20, 30, Some(120)),
+                BallHit(100, -2001, 93, 20, 90, Some(120), None),
+                BallHit(100, -2001, 93, 20, 30, Some(120), None),
             ]
         );
     }

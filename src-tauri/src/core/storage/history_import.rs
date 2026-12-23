@@ -51,11 +51,7 @@ impl HistoryImporter {
     }
 
     pub fn save(&mut self, pool: &DbPool, found: &ImportedMatch) -> AppResult<Saved> {
-        if !found
-            .players
-            .iter()
-            .any(|player| self.me.contains(&player.account.uid))
-        {
+        if !self.is_mine(found) {
             return Ok(Saved::NotMine);
         }
         let conn = get_conn(pool)?;
@@ -76,7 +72,34 @@ impl HistoryImporter {
             Some((found, match_id, saved)),
         )?;
         tx.commit()?;
+        keep_track(&conn, found);
         Ok(saved)
+    }
+
+    /// Completes the match `found` is a recording of. `None` when the history
+    /// does not have it: it is not for this to decide whether to add it.
+    pub fn link(&self, pool: &DbPool, found: &ImportedMatch) -> AppResult<Option<i64>> {
+        if !self.is_mine(found) {
+            return Ok(None);
+        }
+        let conn = get_conn(pool)?;
+        let tx = Transaction::new_unchecked(&conn, TransactionBehavior::Immediate)?;
+        let Some(match_id) = find_same_match(&tx, found)? else {
+            return Ok(None);
+        };
+        self.complete(&tx, match_id, found)?;
+        let saved = Some((found, match_id, Saved::Linked));
+        remember(&tx, found.source, &found.source_id, saved)?;
+        tx.commit()?;
+        keep_track(&conn, found);
+        Ok(Some(match_id))
+    }
+
+    fn is_mine(&self, found: &ImportedMatch) -> bool {
+        found
+            .players
+            .iter()
+            .any(|player| self.me.contains(&player.account.uid))
     }
 
     fn insert(&mut self, conn: &rusqlite::Connection, found: &ImportedMatch) -> AppResult<i64> {
@@ -165,7 +188,7 @@ impl HistoryImporter {
             else {
                 continue;
             };
-            let (telemetry, _) = measured_json(&player.stats)?;
+            let (telemetry, hits) = measured_json(&player.stats)?;
             let kickoff_goals = if has_goals {
                 0
             } else {
@@ -180,10 +203,12 @@ impl HistoryImporter {
                     boost = CASE WHEN telemetry_json IS NULL AND ?2 IS NOT NULL
                                  THEN ?4 ELSE boost END,
                     telemetry_json = COALESCE(telemetry_json, ?2),
+                    hits_json = COALESCE(hits_json, ?8),
                     kickoff_goals = MAX(kickoff_goals, ?5)
                  WHERE match_id = ?6 AND player_id = ?7
                    AND ((car IS NULL AND ?1 IS NOT NULL)
                         OR (telemetry_json IS NULL AND ?2 IS NOT NULL)
+                        OR (hits_json IS NULL AND ?8 IS NOT NULL)
                         OR kickoff_goals < ?5)",
                 params![
                     player.stats.car,
@@ -192,7 +217,8 @@ impl HistoryImporter {
                     player.stats.boost,
                     kickoff_goals,
                     match_id,
-                    player_id
+                    player_id,
+                    hits
                 ],
             )?;
             if changed > 0 {
@@ -248,6 +274,16 @@ impl HistoryImporter {
             .get(&player.account.uid)
             .cloned()
             .unwrap_or_else(|| player.account.primary_id())
+    }
+}
+
+/// The match is worth having without its movement.
+fn keep_track(conn: &rusqlite::Connection, found: &ImportedMatch) {
+    if found.source != ImportSource::Replay {
+        return;
+    }
+    if let Err(error) = tracks::save_track(conn, &found.source_id, found.track.as_ref()) {
+        tracing::warn!(%error, "Could not save the movement of a match");
     }
 }
 
@@ -525,6 +561,35 @@ pub fn set_ballchasing_key(pool: &DbPool, key: Option<&str>) -> AppResult<()> {
             params![BALLCHASING_KEY],
         )?,
     };
+    Ok(())
+}
+
+const REPLAYS_SEEN_UNTIL: &str = "replays_seen_until";
+
+/// Replays older than this were already looked at. At first, the ones older
+/// than the first match the app recorded: they cannot be of any of its own.
+pub fn replays_seen_until(pool: &DbPool) -> AppResult<DateTime<Utc>> {
+    let conn = get_conn(pool)?;
+    let time: Option<String> = conn.query_row(
+        "SELECT COALESCE(
+            (SELECT value FROM app_settings WHERE key = ?1),
+            (SELECT MIN(start_time) FROM matches
+             WHERE id NOT IN (SELECT match_id FROM imported_matches
+                              WHERE created = 1 AND match_id IS NOT NULL)))",
+        params![REPLAYS_SEEN_UNTIL],
+        |row| row.get(0),
+    )?;
+    let time = time.and_then(|time| DateTime::parse_from_rfc3339(&time).ok());
+    Ok(time.map_or_else(Utc::now, |time| time.to_utc()))
+}
+
+pub fn set_replays_seen_until(pool: &DbPool, time: DateTime<Utc>) -> AppResult<()> {
+    let conn = get_conn(pool)?;
+    conn.execute(
+        "INSERT INTO app_settings (key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![REPLAYS_SEEN_UNTIL, time.to_rfc3339()],
+    )?;
     Ok(())
 }
 

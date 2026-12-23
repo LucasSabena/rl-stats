@@ -142,10 +142,22 @@ pub struct PlayerTelemetry {
 }
 
 /// One hit on the ball. Stored as a plain array because a match has hundreds:
-/// `[x, y, z, speed before, speed after, clock]`, in game units and km/h. The
-/// clock is `null` in overtime, where the game stops it.
+/// `[x, y, z, speed before, speed after, clock, at]`, in game units and km/h.
+/// The clock is `null` in overtime, where the game stops it. `at` is when, in
+/// tenths of a second since the match started: it puts the hits of all the
+/// players in order.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct BallHit(pub i32, pub i32, pub i32, pub i32, pub i32, pub Option<i32>);
+pub struct BallHit(
+    pub i32,
+    pub i32,
+    pub i32,
+    pub i32,
+    pub i32,
+    pub Option<i32>,
+    /// `None` in the hits of 4.4.0, which did not keep it.
+    #[serde(default)]
+    pub Option<i32>,
+);
 
 /// Live player data as received from UpdateState events.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

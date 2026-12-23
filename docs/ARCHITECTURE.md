@@ -129,7 +129,7 @@ src-tauri/src/
 │   ├── analytics.rs          # Analytics commands
 │   └── settings.rs           # Settings commands
 ├── core/
-│   ├── history_import/       # Old matches: replay files and ballchasing.com
+│   ├── history_import/       # Replay files (old and new) and ballchasing.com
 │   ├── ingestor/
 │   │   ├── mod.rs            # TCP connection manager
 │   │   ├── stream.rs         # Byte stream handling
@@ -294,7 +294,7 @@ CREATE TABLE match_players (
     boost INTEGER DEFAULT 0,           -- Average boost, 0-100 (local team only)
     car TEXT,                          -- Body asset, "body_octane"
     telemetry_json TEXT,               -- PlayerTelemetry: driving and boost totals
-    hits_json TEXT,                    -- [[x, y, z, km/h before, km/h after, clock], ...]
+    hits_json TEXT,                    -- [[x, y, z, km/h before, km/h after, clock, tenths], ...]
     UNIQUE(match_id, player_id)
 );
 
@@ -369,6 +369,19 @@ CREATE TABLE imported_matches (
 CREATE TABLE season_history (account TEXT, season INTEGER, data_json TEXT, PRIMARY KEY (account, season));
 CREATE TABLE rating_history (account TEXT, playlist TEXT, rated_at TEXT, mmr INTEGER, PRIMARY KEY (account, playlist, rated_at));
 ```
+
+### Tracks
+
+Matches with a replay keep every position outside the database, in `rl_stats.tracks/<replay id>.track`: the
+daily backups copy the whole database, and these are about 95 KB each. `history_import/track.rs`
+defines the format (15 samples a second, deltas, zlib) and `storage/tracks.rs` reads and writes them.
+`history_import/watch.rs` looks for new replays every 5 seconds and only completes matches the app
+already has; it emits `match-replay-found` with their ids. `get_match_track` answers the samples as
+raw bytes and `get_position_heat` adds them up over a period.
+
+In the frontend, `components/match-detail/field/` parses them (`track.ts`), builds a lighter one from
+the touches when there is no replay (`lightTrack.ts`) and draws either with the same interface
+(`view2d.ts`, `view3d.ts`).
 
 ### Indexes
 

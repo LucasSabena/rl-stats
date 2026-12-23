@@ -136,9 +136,17 @@ Hay datos que la aplicación **no guarda** porque el API de Rocket League **no l
 | **MMR / rango / división** | El API oficial de Rocket League no expone estos datos |
 | **Puntos ganados o perdidos** | No forman parte de los datos que envía el API |
 | **Nombre de la lista de juego** | El API no indica si es 1v1, 2v2, 3v3, competitivo o casual. Solo se conoce la arena y la cantidad de jugadores |
-| **Recorrido de los autos o de la pelota** | El API no informa dónde están los autos. De la pelota solo se guarda el lugar de cada toque y de cada gol |
+| **Recorrido de los autos sin repetición** | El API no informa dónde están los autos. Si guardás la repetición en el juego, la app lo saca de ahí (ver "Recorridos"); si no, de la pelota se guarda el lugar de cada toque y de cada gol |
 | **Mensajes del chat** | El chat no se intercepta ni se almacena |
-| **Archivos de repetición (.replay)** | Solo se leen si pedís traer partidas viejas. De cada uno se guarda la partida, no el archivo |
+| **Archivos de repetición (.replay)** | Se leen los de la carpeta del juego para completar tus partidas, y los que elijas al traer partidas viejas. No se copian, modifican ni borran |
+
+---
+
+## Recorridos
+
+Cuando una partida tiene repetición, la app guarda dónde estuvieron la pelota y cada auto, 15 veces por segundo, para poder volver a verla y armar los mapas de calor. Ocupa unos 95 KB por partida y va en una carpeta al lado de la base (`rl_stats.tracks`), no adentro, para que las copias de seguridad sigan siendo chicas. Si borrás la partida, su recorrido se borra la próxima vez que abras la app.
+
+Las copias de seguridad y la exportación no incluyen los recorridos: mientras tengas las repeticiones en la carpeta del juego, la app los vuelve a armar.
 
 ---
 

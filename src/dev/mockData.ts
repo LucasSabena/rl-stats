@@ -206,7 +206,13 @@ export interface MockDetailPlayer {
 export interface MockDetail {
   players: MockDetailPlayer[];
   goals: MockGoal[];
-  events: { id: string; type: string; timestamp: number; data: Record<string, unknown> }[];
+  events: {
+    id: string;
+    type: string;
+    timestamp: number;
+    tenths?: number;
+    data: Record<string, unknown>;
+  }[];
 }
 
 function mmrFor(def: MockPlayerDef, playlist: string): number | null {
@@ -235,13 +241,15 @@ function hitBall(rng: () => number, count: number, team: number, seconds: number
   const forward = team === 0 ? 1 : -1;
   return Array.from({ length: count }, (_, i) => {
     const speed = 18 + rng() * 55 + (rng() < 0.2 ? 40 : 0);
+    const second = ((i + rng()) / count) * seconds;
     return [
       Math.round((rng() + rng() - 1) * 3900),
       Math.round(((rng() + rng() - 1) * 4900 + forward * 500) * 0.95),
       rng() < 0.7 ? 93 : Math.round(150 + rng() * 1300),
       Math.round(rng() * 70),
       Math.round(speed),
-      Math.max(0, 300 - Math.round(((i + rng()) / count) * seconds)),
+      Math.max(0, 300 - Math.round(second)),
+      Math.round(second * 10),
     ];
   });
 }
@@ -375,5 +383,9 @@ export function generateDetail(match: MockMatch): MockDetail {
   const topScorer = [...players].sort((a, b) => b.stats.goals - a.stats.goals)[0];
   if (topScorer) topScorer.stats.score = Math.max(topScorer.stats.score, 480 + Math.floor(rng() * 220));
 
-  return { players, goals, events };
+  return {
+    players,
+    goals,
+    events: events.map((event) => ({ ...event, tenths: event.timestamp * 10 })),
+  };
 }

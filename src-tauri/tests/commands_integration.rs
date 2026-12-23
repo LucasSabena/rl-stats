@@ -388,7 +388,7 @@ fn json_backup_keeps_car_telemetry_and_touches() {
              WHERE match_id = ?3 AND team_num = 0",
             rusqlite::params![
                 serde_json::to_string(&telemetry).unwrap(),
-                "[[-1447,4514,93,20,116,271],[0,0,93,0,60,null]]",
+                "[[-1447,4514,93,20,116,271,310],[0,0,93,0,60,null,null]]",
                 match_id,
             ],
         )

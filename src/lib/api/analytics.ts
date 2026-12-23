@@ -382,6 +382,26 @@ export async function getCustomBreakdown(
   });
 }
 
+/** Where the player spends their time, always attacking to the right. */
+export interface PositionHeat {
+  /** Matches with a replay. */
+  matches: number;
+  columns: number;
+  rows: number;
+  /** In each cell, row by row from the top left. */
+  seconds: number[];
+}
+
+export async function getPositionHeat(
+  period: AnalyticsPeriod,
+  { playlist, matchType, playerId, dateRange }: PatternFilters,
+): Promise<PositionHeat> {
+  return invokeCommand(
+    "get_position_heat",
+    patternArgs(period, { playlist, matchType, playerId, dateRange }),
+  );
+}
+
 export async function recomputeKickoffGoals(): Promise<KickoffBackfillReport> {
   return invokeCommand("recompute_kickoff_goals", {});
 }

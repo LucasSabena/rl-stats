@@ -32,6 +32,7 @@ mod records;
 mod rollups;
 mod sessions;
 mod stats;
+mod tracks;
 mod transfer;
 mod writes;
 
@@ -50,6 +51,7 @@ pub use records::*;
 pub use rollups::*;
 pub use sessions::*;
 pub use stats::*;
+pub use tracks::*;
 pub use transfer::*;
 pub use writes::*;
 

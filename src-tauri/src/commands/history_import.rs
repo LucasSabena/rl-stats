@@ -7,6 +7,7 @@ use crate::AppState;
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::Arc;
+use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
 const PROGRESS_EVENT: &str = "history-import-progress";
@@ -117,10 +118,14 @@ pub async fn remove_imported_matches(
         return Err("importRunning".into());
     }
     let pool = state.db_pool.clone();
-    tauri::async_runtime::spawn_blocking(move || storage::remove_imported_matches(&pool))
-        .await
-        .map_err(|e| format!("task join error: {e}"))?
-        .map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || {
+        let removed = storage::remove_imported_matches(&pool)?;
+        storage::remove_lost_tracks(&pool)?;
+        Ok(removed)
+    })
+    .await
+    .map_err(|e| format!("task join error: {e}"))?
+    .map_err(|e: crate::error::AppError| e.to_string())
 }
 
 /// `None` when the app recorded the match itself.
@@ -130,6 +135,25 @@ pub async fn get_match_origin(
     match_id: i64,
 ) -> Result<Option<MatchOrigin>, String> {
     storage::match_origin(&state.db_pool, match_id).map_err(|e| e.to_string())
+}
+
+/// The movement of a match, laid out like `Track::plain`. Empty when nobody
+/// saved its replay.
+#[tauri::command]
+pub async fn get_match_track(
+    state: State<'_, AppState>,
+    match_id: i64,
+) -> Result<Response, String> {
+    let pool = state.db_pool.clone();
+    let track = tauri::async_runtime::spawn_blocking(move || {
+        let track = storage::match_track(&pool, match_id).map_err(|e| e.to_string())?;
+        track.map_or(Ok(Vec::new()), |track| {
+            track.plain().map_err(|e| e.to_string())
+        })
+    })
+    .await
+    .map_err(|e| format!("task join error: {e}"))??;
+    Ok(Response::new(track))
 }
 
 #[tauri::command]

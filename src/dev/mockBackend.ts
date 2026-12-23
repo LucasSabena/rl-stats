@@ -23,6 +23,7 @@ import {
   ROSTER,
   type MockMatch,
 } from "./mockData";
+import { makePositionHeat, makeTrack } from "./mockTrack";
 import { mockPastMatches } from "./mockPastMatches";
 import { mockRecaps } from "./mockRecap";
 
@@ -597,6 +598,13 @@ export function installMockBackend() {
         return { rollups: [] };
       case "get_analytics":
         return { summary: analyticsSummary() };
+      // Every third match keeps no replay, to see how that looks too.
+      case "get_match_track": {
+        const match = history.find((m) => m.id === (args as { matchId: number }).matchId);
+        return match && match.id % 3 !== 0 ? makeTrack(match, generateDetail(match)) : new ArrayBuffer(0);
+      }
+      case "get_position_heat":
+        return makePositionHeat();
       case "get_custom_breakdown":
         return (args as { dimension: string }).dimension === "car"
           ? { available: true, dimension: "car", minSample: 3, buckets: CAR_BUCKETS }

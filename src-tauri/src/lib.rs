@@ -35,7 +35,8 @@ use crate::core::broadcast::chat::ChatManager;
 use crate::core::broadcast::recording::RecordingManager;
 use crate::core::broadcast::store as broadcast_store;
 use crate::core::broadcast::BroadcastHub;
-use crate::core::history_import::job::ImportJob;
+use crate::core::history_import::job::{game_folders, ImportJob};
+use crate::core::history_import::watch::ReplayWatcher;
 use crate::core::ingestor::{start_ingestor, CommandSender, IngestorHandle};
 use crate::core::models::RlEvent;
 use crate::core::obs_text;
@@ -193,6 +194,7 @@ pub fn run() {
             commands::history_import::forget_ballchasing_key,
             commands::history_import::remove_imported_matches,
             commands::history_import::get_match_origin,
+            commands::history_import::get_match_track,
             commands::history_import::get_season_histories,
             commands::history_import::save_season_history,
             commands::history_import::delete_season_history,
@@ -207,6 +209,7 @@ pub fn run() {
             commands::analytics::get_session_curve,
             commands::analytics::get_teammate_stats,
             commands::analytics::get_custom_breakdown,
+            commands::analytics::get_position_heat,
             commands::analytics::get_training_analytics,
             commands::analytics::get_career_records,
             commands::analytics::get_year_recaps,
@@ -641,6 +644,37 @@ pub fn run() {
                             tracing::warn!(error = %error, "Failed to auto-configure Stats API INIs");
                         }
                     }
+                });
+            }
+
+            // A replay saved in the game completes its match by itself.
+            {
+                let pool = db_pool.clone();
+                let app_handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    // The window comes first.
+                    tokio::time::sleep(tokio::time::Duration::from_secs(8)).await;
+                    let _ = tauri::async_runtime::spawn_blocking(move || {
+                        if let Err(error) = crate::core::storage::remove_lost_tracks(&pool) {
+                            tracing::warn!(%error, "Could not tidy up the tracks");
+                        }
+                        let mut watcher = ReplayWatcher::default();
+                        loop {
+                            match watcher.scan(&pool, &game_folders()) {
+                                Ok(completed) => {
+                                    if !completed.is_empty() {
+                                        info!(?completed, "Completed matches with their replays");
+                                        let _ = app_handle.emit("match-replay-found", completed);
+                                    }
+                                }
+                                Err(error) => {
+                                    tracing::warn!(%error, "Could not look for new replays");
+                                }
+                            }
+                            std::thread::sleep(std::time::Duration::from_secs(5));
+                        }
+                    })
+                    .await;
                 });
             }
 

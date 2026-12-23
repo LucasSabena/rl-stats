@@ -295,6 +295,7 @@ impl Replay {
             playlist,
             players: blue.into_iter().chain(orange).collect(),
             goals: Vec::new(),
+            track: None,
             recorder: known(self.recorder),
         })
     }

@@ -210,7 +210,7 @@ fn a_match_keeps_cars_boost_goals_and_touches() {
     assert_eq!(mine.boost, 44);
     assert_eq!(
         mine.hits,
-        vec![BallHit(-1447, 4514, 93, 20, 116, Some(271))]
+        vec![BallHit(-1447, 4514, 93, 20, 116, Some(271), Some(310))]
     );
     let telemetry = mine.telemetry.unwrap();
     assert!((29.9..=30.1).contains(&telemetry.seconds), "{telemetry:?}");

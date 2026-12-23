@@ -76,6 +76,13 @@ export async function getMatchOrigin(matchId: number): Promise<MatchOrigin | nul
   return invokeCommand("get_match_origin", { matchId });
 }
 
+/** Where everything was during a match. Empty when it has no replay. */
+export async function getMatchTrack(matchId: number): Promise<ArrayBuffer> {
+  const data = await invokeCommand<ArrayBuffer | number[]>("get_match_track", { matchId });
+  // Without its custom protocol, Tauri sends bytes as plain numbers.
+  return Array.isArray(data) ? Uint8Array.from(data).buffer : data;
+}
+
 export async function getSeasonHistories(): Promise<SeasonHistory[]> {
   return invokeCommand("get_season_histories", {});
 }

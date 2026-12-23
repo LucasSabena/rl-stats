@@ -403,6 +403,7 @@ pub fn delete_profile(app_dir: &Path, id: &str) -> AppResult<()> {
                 let _ = fs::remove_file(sidecar);
             }
         }
+        let _ = fs::remove_dir_all(crate::core::storage::tracks_folder(&db_path));
         debug!(profile_id = %id, db_path = %db_path.display(), "Deleted profile database");
     } else {
         warn!(profile_id = %id, db_path = %db_path.display(), "Profile database not found for deletion");

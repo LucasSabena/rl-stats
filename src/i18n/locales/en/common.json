@@ -172,6 +172,11 @@
     "sessionSaved": {
       "title": "{{count}}-match session",
       "message": "{{wins}}W · {{losses}}L · {{duration}}"
+    },
+    "replayFound": {
+      "title_one": "Replay ready",
+      "title_other": "{{count}} replays ready",
+      "message": "The match can now be watched in 2D and 3D, with its heat map."
     }
   },
   "update": {

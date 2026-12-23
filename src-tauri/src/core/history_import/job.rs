@@ -350,7 +350,7 @@ impl Run<'_> {
     }
 }
 
-fn read_file(file: &Path) -> Result<ImportedMatch, Unusable> {
+pub(super) fn read_file(file: &Path) -> Result<ImportedMatch, Unusable> {
     let data = std::fs::read(file).map_err(|error| {
         warn!(file = %file.display(), %error, "Could not open a replay");
         Unusable::Unreadable

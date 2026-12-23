@@ -66,7 +66,7 @@ describe("DrivingTable", () => {
 describe("FieldMap", () => {
   const draw = (props: Partial<React.ComponentProps<typeof FieldMap>> = {}) =>
     render(
-      <FieldMap players={[me, rival]} goals={goals} arena="stadium_p" localPlayerId="me" {...props} />,
+      <FieldMap players={[me, rival]} goals={goals} localPlayerId="me" {...props} />,
     ).container;
   const count = (container: HTMLElement) => ({
     touches: container.querySelectorAll("svg circle[cx]").length,
@@ -86,9 +86,9 @@ describe("FieldMap", () => {
   });
 
   it("chooses the local player even when it is known late", () => {
-    const { container, rerender } = render(<FieldMap players={[me, rival]} goals={[]} arena={null} />);
+    const { container, rerender } = render(<FieldMap players={[me, rival]} goals={[]} />);
     expect(count(container).touches).toBe(4);
-    rerender(<FieldMap players={[me, rival]} goals={[]} arena={null} localPlayerId="me" />);
+    rerender(<FieldMap players={[me, rival]} goals={[]} localPlayerId="me" />);
     expect(count(container).touches).toBe(3);
   });
 
@@ -111,6 +111,5 @@ describe("FieldMap", () => {
 
   it("stays away when there is nothing to place on this pitch", () => {
     expect(draw({ players: [player({})] }).textContent).toBe("");
-    expect(draw({ arena: "HoopsStadium_P" }).textContent).toBe("");
   });
 });

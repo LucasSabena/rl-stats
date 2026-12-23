@@ -79,10 +79,9 @@
     "boostCollected": "Collected",
     "empty": "At 0",
     "full": "At 100",
-    "note": "The game only shows this for the cars on your team."
+    "note": "Live, the game only shows this for the cars on your team. With the replay of the match you get everybody's."
   },
   "fieldMap": {
-    "title": "Touches on the field",
     "touchLegend": "Touch: bigger is stronger",
     "goalLegend": "Goal",
     "goalBy": "Goal by {{name}}",
@@ -133,5 +132,80 @@
     "deleteError": "Could not delete the match.",
     "previousMatch": "Previous match",
     "nextMatch": "Next match"
+  },
+  "field": {
+    "title": "The match on the pitch",
+    "saveReplay": "To see the cars, everybody's movement and full heat maps, save the replay in the game when the match ends. The app finds it by itself.",
+    "tabs": {
+      "replay": "Replay",
+      "light": "Plays",
+      "heat": "Heat map",
+      "touches": "Touches"
+    },
+    "moments": {
+      "goal": "Goal",
+      "shot": "Shot",
+      "save": "Save",
+      "epicSave": "Epic save",
+      "assist": "Assist",
+      "demo": "Demolition"
+    },
+    "tags": {
+      "goal": "Goal!",
+      "shot": "Shot",
+      "save": "Save",
+      "epicSave": "Epic save!",
+      "assist": "Assist",
+      "demo": "Demolition"
+    },
+    "replay": {
+      "view": "View",
+      "play": "Play",
+      "pause": "Pause",
+      "loading": "Loading the pitch",
+      "previousGoal": "Previous goal",
+      "nextGoal": "Next goal",
+      "speed": "Speed",
+      "camera": "Camera",
+      "cameras": {
+        "tv": "Broadcast",
+        "chase": "Follow car",
+        "free": "Free"
+      },
+      "follow": "Follow a player",
+      "timeline": "Moment of the match",
+      "plays": "Plays",
+      "goals": "Goals",
+      "all": "All",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen"
+    },
+    "heat": {
+      "label": "Where {{name}} was",
+      "touchLabel": "Where {{name}} touched the ball",
+      "phase": "Where the ball was",
+      "phases": {
+        "all": "Whole match",
+        "attack": "Attacking",
+        "defense": "Defending"
+      },
+      "tank": "Boost",
+      "tanks": {
+        "all": "With or without boost",
+        "boost": "With boost",
+        "empty": "Without boost"
+      },
+      "less": "Less",
+      "more": "More",
+      "attacksLeft": "Attacks to the left",
+      "attacksRight": "Attacks to the right",
+      "defense": "Defense",
+      "middle": "Middle",
+      "attack": "Attack",
+      "behindBall": "Behind the ball",
+      "toBall": "To the ball",
+      "touches": "Touches",
+      "territory": "Pressure: time with the ball in the rival half"
+    }
   }
 }
