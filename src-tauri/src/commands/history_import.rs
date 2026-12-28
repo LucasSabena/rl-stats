@@ -1,4 +1,5 @@
 use crate::core::history_import::ballchasing::{Client, Refusal, API};
+use crate::core::history_import::epic_report::{self, EpicTotals};
 use crate::core::history_import::job::{
     find_replays, game_folders, ImportJob, ImportProgress, Origin,
 };
@@ -177,4 +178,26 @@ pub async fn delete_season_history(
     account: String,
 ) -> Result<(), String> {
     storage::delete_season_history(&state.db_pool, &account).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn get_epic_totals(state: State<'_, AppState>) -> Result<Option<EpicTotals>, String> {
+    storage::epic_totals(&state.db_pool).map_err(|e| e.to_string())
+}
+
+/// Reads the PDF Epic sent the player and keeps its totals.
+#[tauri::command]
+pub async fn save_epic_report(state: State<'_, AppState>, pdf: Vec<u8>) -> Result<(), String> {
+    let pool = state.db_pool.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let totals = epic_report::read(&pdf).ok_or("notAReport")?;
+        storage::set_epic_totals(&pool, Some(&totals)).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| format!("task join error: {e}"))?
+}
+
+#[tauri::command]
+pub async fn delete_epic_totals(state: State<'_, AppState>) -> Result<(), String> {
+    storage::set_epic_totals(&state.db_pool, None).map_err(|e| e.to_string())
 }

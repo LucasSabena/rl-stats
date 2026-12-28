@@ -370,6 +370,9 @@ CREATE TABLE season_history (account TEXT, season INTEGER, data_json TEXT, PRIMA
 CREATE TABLE rating_history (account TEXT, playlist TEXT, rated_at TEXT, mmr INTEGER, PRIMARY KEY (account, playlist, rated_at));
 ```
 
+The totals of Epic's data report (`history_import/epic_report.rs`) are one JSON value in `app_settings`,
+under `epic_totals`.
+
 ### Tracks
 
 Matches with a replay keep every position outside the database, in `rl_stats.tracks/<replay id>.track`: the

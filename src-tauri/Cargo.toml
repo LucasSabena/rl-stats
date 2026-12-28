@@ -1,6 +1,6 @@
 [package]
 name = "rl-stats"
-version = "4.5.0"
+version = "4.6.0"
 description = "Local-first desktop companion for Rocket League Stats API"
 authors = ["Lucas Sabena"]
 edition = "2021"
@@ -45,6 +45,8 @@ base64 = "0.22"
 # Reads saved Rocket League replays (`.replay`) when importing old matches.
 boxcars = "0.13"
 flate2 = "1"
+# Reads the PDF Epic sends to the players who ask for their data.
+lopdf = { version = "0.48", default-features = false }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 winreg = "0.55"

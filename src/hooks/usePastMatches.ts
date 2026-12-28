@@ -2,10 +2,13 @@ import { useEffect } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  deleteEpicTotals,
   deleteSeasonHistory,
+  getEpicTotals,
   getHistoryImport,
   getMatchOrigin,
   getSeasonHistories,
+  saveEpicReport,
   saveSeasonHistory,
   type HistoryImportStatus,
   type ImportProgress,
@@ -13,6 +16,7 @@ import {
 
 const IMPORT_KEY = ["history-import"];
 const SEASONS_KEY = ["season-histories"];
+const EPIC_KEY = ["epic-totals"];
 
 /** What was imported so far, and the import that is running, live. */
 export function useHistoryImport() {
@@ -62,5 +66,26 @@ export function useDeleteSeasonHistory() {
   return useMutation({
     mutationFn: deleteSeasonHistory,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: SEASONS_KEY }),
+  });
+}
+
+/** Totals of the account since it was created. `null` without Epic's report. */
+export function useEpicTotals() {
+  return useQuery({ queryKey: EPIC_KEY, queryFn: getEpicTotals });
+}
+
+export function useSaveEpicReport() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: saveEpicReport,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: EPIC_KEY }),
+  });
+}
+
+export function useDeleteEpicTotals() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteEpicTotals,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: EPIC_KEY }),
   });
 }

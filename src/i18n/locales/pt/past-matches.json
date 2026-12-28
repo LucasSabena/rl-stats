@@ -131,5 +131,31 @@
       "save": "Com o perfil na tela, aperte Ctrl+S e salve a página.",
       "choose": "Escolha o arquivo .html que foi salvo."
     }
+  },
+  "epic": {
+    "title": "Toda a sua conta, segundo a Epic",
+    "hint": "Os totais desde a sua primeira partida, de antes de o programa existir. Peça à Epic por e-mail, a partir do endereço da sua conta, e eles mandam um PDF.",
+    "ask": "Escrever para a Epic",
+    "choose": "Escolher o PDF",
+    "saved": "Totais salvos",
+    "notAReport": "Esse PDF não é o relatório da Epic",
+    "notAReportHint": "Precisa ser o arquivo com os seus dados do Rocket League que eles mandaram.",
+    "matches": "Partidas",
+    "since": "Desde {{date}}",
+    "days": "Dias em que você jogou",
+    "perDay": "{{count}} partidas por dia",
+    "ranked": "Partidas ranqueadas",
+    "share": "{{percent}}% do total",
+    "passes": "Rocket Pass premium",
+    "items": "Itens no inventário",
+    "itemsEver": "{{total}} em toda a história",
+    "trades": "Trocas",
+    "crates": "Caixas abertas",
+    "byMode": "Ranqueadas por modo",
+    "others": "Outros modos",
+    "source": "Dados da Epic em {{date}}. Não entram nas suas estatísticas porque não dizem nada sobre cada partida.",
+    "forget": "Apagar estes totais",
+    "forgetTitle": "Apagar os totais da Epic?",
+    "forgetDescription": "Suas partidas não são alteradas. Para recuperá-los, escolha o PDF de novo."
   }
 }

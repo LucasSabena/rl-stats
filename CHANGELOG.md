@@ -1,5 +1,13 @@
 # Changelog
 
+## v4.6.0 — Toda tu cuenta, según Epic
+
+### Nuevo
+
+- **Toda tu cuenta, según Epic** en el Perfil: partidas desde el primer día,
+  días jugados, ranked por modo e inventario, leídos del PDF que Epic manda
+  cuando le pedís tus datos.
+
 ## v4.5.0 — La partida en la cancha: repetición en 2D y 3D y mapas de calor
 
 ### Nuevo

@@ -201,6 +201,7 @@ pub fn clear_all_data(pool: &DbPool) -> AppResult<()> {
          DELETE FROM imported_matches;
          DELETE FROM season_history;
          DELETE FROM rating_history;
+         DELETE FROM app_settings WHERE key = 'epic_totals';
          DELETE FROM recap_archive;
          DELETE FROM recap_views;
          DELETE FROM players;

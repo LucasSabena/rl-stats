@@ -13,6 +13,7 @@ use track::Track;
 
 pub mod ballchasing;
 mod cars;
+pub mod epic_report;
 pub mod job;
 pub mod replay;
 pub mod track;

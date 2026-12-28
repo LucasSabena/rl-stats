@@ -13,6 +13,7 @@ use axum::routing::get;
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use rl_stats_lib::core::history_import::ballchasing::Client;
+use rl_stats_lib::core::history_import::epic_report::EpicTotals;
 use rl_stats_lib::core::history_import::job::{ImportError, ImportJob, ImportProgress, Origin};
 use rl_stats_lib::core::models::PlayerStats;
 use rl_stats_lib::core::settings::{get_settings, set_settings};
@@ -673,4 +674,30 @@ fn seasons_add_up_over_time() {
 
     storage::delete_season_history(&pool, ME).unwrap();
     assert!(storage::get_season_histories(&pool).unwrap().is_empty());
+}
+
+#[test]
+fn epic_totals_are_kept_until_forgotten() {
+    let pool = database(ME);
+    assert_eq!(storage::epic_totals(&pool).unwrap(), None);
+
+    let mut totals = EpicTotals {
+        matches: 5120,
+        ..Default::default()
+    };
+    storage::set_epic_totals(&pool, Some(&totals)).unwrap();
+    // A newer report takes the place of the old one.
+    totals.matches = 5300;
+    storage::set_epic_totals(&pool, Some(&totals)).unwrap();
+    // They are not one of the settings: saving those leaves them alone.
+    let settings = get_settings(&pool).unwrap();
+    set_settings(&pool, &settings).unwrap();
+    assert_eq!(storage::epic_totals(&pool).unwrap(), Some(totals.clone()));
+
+    storage::set_epic_totals(&pool, None).unwrap();
+    assert_eq!(storage::epic_totals(&pool).unwrap(), None);
+
+    storage::set_epic_totals(&pool, Some(&totals)).unwrap();
+    storage::clear_all_data(&pool).unwrap();
+    assert_eq!(storage::epic_totals(&pool).unwrap(), None);
 }

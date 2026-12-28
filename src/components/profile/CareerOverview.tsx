@@ -12,7 +12,7 @@ interface CareerOverviewProps {
   isLoading: boolean;
 }
 
-function Metric({
+export function Metric({
   label,
   value,
   hint,

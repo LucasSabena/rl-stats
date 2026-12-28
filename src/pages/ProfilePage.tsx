@@ -9,6 +9,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
 import { ShareModal } from "@/components/share/ShareModal";
 import { CareerOverview } from "@/components/profile/CareerOverview";
+import { EpicTotals } from "@/components/profile/EpicTotals";
 import { SeasonsTab } from "@/components/profile/SeasonsTab";
 import { UserPresetList } from "@/components/profile/UserPresetList";
 import { UserPresetEditor } from "@/components/profile/UserPresetEditor";
@@ -200,6 +201,8 @@ export function ProfilePage() {
               })}
             />
           )}
+
+          <EpicTotals />
 
           {/* Legacy tracker data, only if a profile was cached before the
               integration stopped being usable. Nothing fetches it any more. */}

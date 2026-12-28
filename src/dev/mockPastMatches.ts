@@ -1,5 +1,5 @@
 import { emit } from "@tauri-apps/api/event";
-import type { HistoryImportStatus, ImportProgress, SeasonHistory } from "@/lib/api";
+import type { EpicTotals, HistoryImportStatus, ImportProgress, SeasonHistory } from "@/lib/api";
 
 const IDLE: ImportProgress = {
   source: null,
@@ -109,6 +109,25 @@ let histories: SeasonHistory[] = [
   },
 ];
 
+const EPIC: EpicTotals = {
+  matches: 9850,
+  firstMatch: "2017-03-04",
+  lastMatch: "2026-12-20",
+  daysPlayed: 1240,
+  ranked: 7420,
+  duel: 210,
+  doubles: 4630,
+  standard: 1890,
+  soloStandard: 45,
+  premiumPasses: 14,
+  trades: 120,
+  cratesOpened: 640,
+  items: 2150,
+  itemsEver: 4300,
+  updated: "2026-12-23",
+};
+let epic: EpicTotals | null = EPIC;
+
 /** Commands about old matches and seasons. `undefined` for any other one. */
 export function mockPastMatches(command: string, args: unknown): unknown {
   switch (command) {
@@ -142,6 +161,14 @@ export function mockPastMatches(command: string, args: unknown): unknown {
       histories = [...histories.filter(({ account }) => account !== history.account), history];
       return null;
     }
+    case "get_epic_totals":
+      return epic;
+    case "save_epic_report":
+      epic = EPIC;
+      return null;
+    case "delete_epic_totals":
+      epic = null;
+      return null;
     case "delete_season_history":
       histories = histories.filter(({ account }) => account !== (args as { account: string }).account);
       return null;

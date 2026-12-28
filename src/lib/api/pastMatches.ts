@@ -45,6 +45,26 @@ export interface SeasonHistory {
   ratings: { playlist: string; at: string; mmr: number }[];
 }
 
+/** Totals of the whole account. Dates are plain days (`2016-07-20`). */
+export interface EpicTotals {
+  matches: number;
+  firstMatch: string;
+  lastMatch: string | null;
+  daysPlayed: number | null;
+  ranked: number | null;
+  duel: number | null;
+  doubles: number | null;
+  standard: number | null;
+  soloStandard: number | null;
+  premiumPasses: number | null;
+  trades: number | null;
+  cratesOpened: number | null;
+  items: number | null;
+  itemsEver: number | null;
+  /** Day Epic took the numbers. */
+  updated: string | null;
+}
+
 export async function getHistoryImport(): Promise<HistoryImportStatus> {
   return invokeCommand("get_history_import", {});
 }
@@ -93,4 +113,18 @@ export async function saveSeasonHistory(history: SeasonHistory): Promise<void> {
 
 export async function deleteSeasonHistory(account: string): Promise<void> {
   return invokeCommand("delete_season_history", { account });
+}
+
+export async function getEpicTotals(): Promise<EpicTotals | null> {
+  return invokeCommand("get_epic_totals", {});
+}
+
+/** Fails with `notAReport` when the file is not the PDF Epic sends. */
+export async function saveEpicReport(file: File): Promise<void> {
+  const pdf = Array.from(new Uint8Array(await file.arrayBuffer()));
+  return invokeCommand("save_epic_report", { pdf });
+}
+
+export async function deleteEpicTotals(): Promise<void> {
+  return invokeCommand("delete_epic_totals", {});
 }

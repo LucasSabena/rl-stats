@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.6.0] - 2026-12-28
+
+### Added
+- Account totals in Profile (matches since day one, days played, ranked by
+  mode, inventory), read from the PDF Epic sends to players who ask for their
+  data. Kept in `app_settings` as `epic_totals`, out of exports and cloud sync.
+
 ## [4.5.0] - 2026-12-22
 
 ### Added

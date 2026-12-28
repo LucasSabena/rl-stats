@@ -131,5 +131,31 @@
       "save": "With the profile on screen, press Ctrl+S and save the page.",
       "choose": "Choose the .html file you saved."
     }
+  },
+  "epic": {
+    "title": "Your whole account, according to Epic",
+    "hint": "Totals since your first match, from before the app was there. Ask Epic by email, from the address of your account, and they send you a PDF.",
+    "ask": "Write to Epic",
+    "choose": "Choose the PDF",
+    "saved": "Totals saved",
+    "notAReport": "That PDF is not Epic's report",
+    "notAReportHint": "It has to be the file with your Rocket League data that they sent you.",
+    "matches": "Matches",
+    "since": "Since {{date}}",
+    "days": "Days you played",
+    "perDay": "{{count}} matches a day",
+    "ranked": "Ranked matches",
+    "share": "{{percent}}% of the total",
+    "passes": "Premium Rocket Passes",
+    "items": "Items in inventory",
+    "itemsEver": "{{total}} ever owned",
+    "trades": "Trades",
+    "crates": "Crates opened",
+    "byMode": "Ranked by mode",
+    "others": "Other modes",
+    "source": "From Epic, as of {{date}}. They are not added to your stats because they say nothing about each match.",
+    "forget": "Delete these totals",
+    "forgetTitle": "Delete the totals from Epic?",
+    "forgetDescription": "Your matches are not touched. To get them back, choose the PDF again."
   }
 }

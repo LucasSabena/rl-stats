@@ -1,6 +1,7 @@
 //! Matches and seasons from before the app was there.
 
 use super::*;
+use crate::core::history_import::epic_report::EpicTotals;
 use crate::core::history_import::{uid_of, ImportSource, ImportedMatch, ImportedPlayer};
 use crate::core::models::{derive_match_status, GoalScoredData, StatfeedTarget};
 use chrono::Duration;
@@ -690,5 +691,37 @@ pub fn delete_season_history(pool: &DbPool, account: &str) -> AppResult<()> {
         "DELETE FROM rating_history WHERE account = ?1",
         params![account],
     )?;
+    Ok(())
+}
+
+const EPIC_TOTALS: &str = "epic_totals";
+
+/// Totals of the account since it was created, from the report Epic sent.
+pub fn epic_totals(pool: &DbPool) -> AppResult<Option<EpicTotals>> {
+    let conn = get_conn(pool)?;
+    let totals: Option<String> = conn
+        .query_row(
+            "SELECT value FROM app_settings WHERE key = ?1",
+            params![EPIC_TOTALS],
+            |row| row.get(0),
+        )
+        .optional()?;
+    Ok(totals.map(|json| serde_json::from_str(&json)).transpose()?)
+}
+
+/// Saves the totals, or forgets them.
+pub fn set_epic_totals(pool: &DbPool, totals: Option<&EpicTotals>) -> AppResult<()> {
+    let conn = get_conn(pool)?;
+    match totals {
+        Some(totals) => conn.execute(
+            "INSERT INTO app_settings (key, value) VALUES (?1, ?2)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            params![EPIC_TOTALS, serde_json::to_string(totals)?],
+        )?,
+        None => conn.execute(
+            "DELETE FROM app_settings WHERE key = ?1",
+            params![EPIC_TOTALS],
+        )?,
+    };
     Ok(())
 }
